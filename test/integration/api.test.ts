@@ -542,7 +542,9 @@ describe("networks, invites, devices, desired state and audit", () => {
     await expect(heartbeat(inviteToken, MACHINE_ID, reconnect)).rejects.toThrow(
       /blocked/,
     );
-    expect(reconnect.close).toHaveBeenCalled();
+    // The link stays open long enough for the RPC error to be delivered.
+    expect(reconnect.close).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(reconnect.close).toHaveBeenCalled());
   });
 
   it("never writes secrets or tokens into the audit log", async () => {

@@ -264,6 +264,9 @@ export interface HeartbeatInput {
   client: ManagedClient;
 }
 
+/** Time for a heartbeat rejection to be sent before the link is closed. */
+const BLOCKED_CLOSE_DELAY_MS = 250;
+
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -717,7 +720,10 @@ export class DeviceService {
     const existing = await this.findByMachine(network.id, input.machineId);
     if (existing) {
       if (existing.state === "blocked") {
-        input.client.close("device is blocked");
+        // Close only after the error response is on the wire. Closing here
+        // drops it, and the client cannot tell a block from a lost connection
+        // (the Android app deletes its cached config on this message).
+        setTimeout(() => input.client.close("device is blocked"), BLOCKED_CLOSE_DELAY_MS).unref();
         throw new Error("device is blocked");
       }
       const identityChanged =
