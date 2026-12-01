@@ -692,14 +692,22 @@ export class DeviceService {
         if (this.lastInviteTouch.size > 10_000) this.lastInviteTouch.clear();
         await touchInvite(this.options.db, invite.id, now);
       }
+      // Compare before bind(): bind() replaces the previous connection, so a
+      // new session can only be detected while the old one is still bound.
+      const newSession = this.options.sessions.get(existing.id) !== input.client;
       this.options.sessions.bind(device.id, input.client);
+      // A new config-server connection is the one moment the panel learns that
+      // the device's instance may have vanished (client restart/crash). Check
+      // it right away instead of waiting for the reconcile timer; ensureInner
+      // only pushes when the reported config does not match the desired one.
       if (
         device.state === "approved" &&
-        (device.appliedRevision === null ||
+        (newSession ||
+          device.appliedRevision === null ||
           (device.desiredRevision ?? 0) > (device.appliedRevision ?? 0) ||
           (device.lastPushError ?? "") !== "")
       ) {
-        this.options.push.schedule(device.id, "heartbeat");
+        this.options.push.schedule(device.id, newSession ? "new session" : "heartbeat");
       }
       this.publishDevice(device, "heartbeat");
       return { device, created: false };

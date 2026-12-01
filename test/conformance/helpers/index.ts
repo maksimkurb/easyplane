@@ -73,6 +73,8 @@ export const PORTS = {
   dr: 22096,
   /** Policy spike: LAN host behind a subnet router, raw ACL matrix. */
   sp: 22097,
+  /** New-session config check against a real easytier-core. */
+  hb: 22098,
 } as const;
 
 /** Fixed addresses of the rendezvous conformance topology (docker-compose.test.yml). */
