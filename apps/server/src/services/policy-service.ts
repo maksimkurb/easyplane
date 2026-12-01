@@ -68,6 +68,10 @@ import type { RealtimeHub } from "../realtime/hub.js";
 import type { AuditService } from "./audit.js";
 import type { PushService } from "./push-service.js";
 import type { RequestActor } from "./device-service.js";
+import {
+  propagateTagChange,
+  type CredentialGroupSync,
+} from "./tag-propagation.js";
 
 export interface PolicyVersionDto {
   id: string;
@@ -295,6 +299,8 @@ export interface PolicyServiceOptions {
   push: PushService;
   /** Live browser fan-out; optional so unit tests can omit it. */
   realtime?: RealtimeHub;
+  /** Credential lifecycle (credentials networks); optional in unit tests. */
+  credentials?: CredentialGroupSync;
 }
 
 interface LoadedInput {
@@ -1599,21 +1605,63 @@ export class PolicyService {
   }
 
   async deleteTag(actor: RequestActor, tagId: string): Promise<void> {
+    const tag = (await listTags(this.db, actor.orgId)).find((row) => row.id === tagId);
+    if (!tag) notFound("tag not found");
+    // Collect the members before the row (and its device_tags links) is gone:
+    // their credential groups and ACLs both lose the tag.
+    const affectedDeviceIds = (await listDeviceTags(this.db, actor.orgId))
+      .filter((link) => link.tagName === tag.name)
+      .map((link) => link.deviceId);
     const removed = await deleteTag(this.db, actor.orgId, tagId);
     if (!removed) notFound("tag not found");
+    // WireGuard clients keep tags in their own column (there is no join table),
+    // so deleting the tag row does not clear them. A stale tag would keep the
+    // hub declaring the group and sending its secret to the portal client.
+    await this.removeTagFromWireguardClients(actor.orgId, tag.name);
+    await propagateTagChange(
+      {
+        db: this.db,
+        push: this.options.push,
+        ...(this.options.credentials
+          ? { credentials: this.options.credentials }
+          : {}),
+      },
+      {
+        orgId: actor.orgId,
+        actorUserId: actor.userId,
+        tagNames: [tag.name],
+        affectedDeviceIds,
+        reason: "tag deleted",
+      },
+    );
     await this.options.audit.record({
       orgId: actor.orgId,
       actorUserId: actor.userId,
       action: "tag.deleted",
       targetType: "tag",
       targetId: tagId,
-      metadata: {},
+      metadata: { name: tag.name, deviceCount: affectedDeviceIds.length },
     });
     this.options.realtime?.publish({
       type: "tag.updated",
       orgId: actor.orgId,
       data: { tagId, deleted: true },
     });
+  }
+
+  /** Drops a deleted tag from every WireGuard client of the organisation. */
+  private async removeTagFromWireguardClients(
+    orgId: string,
+    tagName: string,
+  ): Promise<void> {
+    const bare = tagName.replace(/^tag:/i, "").toLowerCase();
+    for (const client of await listOrgWireguardClients(this.db, orgId)) {
+      const tags = client.tags.filter(
+        (tag) => tag.replace(/^tag:/i, "").toLowerCase() !== bare,
+      );
+      if (tags.length === client.tags.length) continue;
+      await updateWireguardClient(this.db, client.id, { tags });
+    }
   }
 
   /** Bulk assignment: exactly these devices carry the tag afterwards. */
@@ -1630,7 +1678,33 @@ export class PolicyService {
     for (const deviceId of deviceIds) {
       if (!byId.has(deviceId)) invalid(`device ${deviceId} is not in this organisation`);
     }
+    const before = new Set(
+      (await listDeviceTags(this.db, actor.orgId))
+        .filter((link) => link.tagName === tag.name)
+        .map((link) => link.deviceId),
+    );
+    const after = new Set(deviceIds);
+    const affectedDeviceIds = [
+      ...[...before].filter((deviceId) => !after.has(deviceId)),
+      ...[...after].filter((deviceId) => !before.has(deviceId)),
+    ];
     await setTagDevices(this.db, tagId, deviceIds);
+    await propagateTagChange(
+      {
+        db: this.db,
+        push: this.options.push,
+        ...(this.options.credentials
+          ? { credentials: this.options.credentials }
+          : {}),
+      },
+      {
+        orgId: actor.orgId,
+        actorUserId: actor.userId,
+        tagNames: [tag.name],
+        affectedDeviceIds,
+        reason: "tag devices updated",
+      },
+    );
     await this.options.audit.record({
       orgId: actor.orgId,
       actorUserId: actor.userId,

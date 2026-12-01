@@ -62,6 +62,7 @@ import { AppError, conflict, invalid, notFound } from "./errors.js";
 import type { RequestActor } from "./device-service.js";
 import { instanceIdFor, type PushService } from "./push-service.js";
 import { recordSettingsRevision } from "./settings-revision.js";
+import { propagateTagChange } from "./tag-propagation.js";
 
 export interface WireguardClientDto {
   id: string;
@@ -547,6 +548,7 @@ export class WireguardService {
     this.assertPerClientPortal(hub);
     const normalized = this.normalizeTags(tags);
     await this.assertTagsKnown(actor.orgId, normalized);
+    const previousTags = [...client.tags];
     const updated = await updateWireguardClient(this.options.db, client.id, {
       tags: normalized,
     });
@@ -565,7 +567,19 @@ export class WireguardService {
       network,
       `settings:wg_client_tags|${client.name}`,
     );
-    this.options.push.schedule(hub.id, "wireguard client tags updated");
+    // The client's tags compile into other devices' ACLs (and the hub's
+    // declared groups / portal config), so the whole network is repushed.
+    await propagateTagChange(
+      { db: this.options.db, push: this.options.push },
+      {
+        orgId: actor.orgId,
+        actorUserId: actor.userId,
+        tagNames: [...new Set([...previousTags, ...normalized])],
+        affectedDeviceIds: [],
+        extraNetworkIds: [network.id],
+        reason: "wireguard client tags updated",
+      },
+    );
     this.publish(network.orgId, network.id, { clientId: client.id, hubDeviceId: hub.id, reason: "tags" });
     return dto(updated, hub);
   }

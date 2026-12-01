@@ -183,7 +183,14 @@ export async function createAppContext(
     },
   });
   pushService = push;
-  policies = new PolicyService({ db, secretBox, audit, push, realtime });
+  policies = new PolicyService({
+    db,
+    secretBox,
+    audit,
+    push,
+    realtime,
+    credentials: credentialService,
+  });
   routes = new RouteService({ db, audit, push, realtime });
   const policyService = policies;
   const routeService = routes;

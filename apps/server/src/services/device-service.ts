@@ -17,7 +17,6 @@ import {
   insertNetworkPeer,
   insertRevision,
   listApprovedDevicesByRole,
-  listApprovedDevicesInNetwork,
   listCredentialsForOrg,
   listDeviceRoutes,
   listDeviceTags,
@@ -92,8 +91,13 @@ import {
   type CredentialDto,
 } from "./credential-service.js";
 import type { InviteService } from "./invite-service.js";
-import { instanceIdFor, type PushService } from "./push-service.js";
+import {
+  instanceIdFor,
+  pushNetworkDevices,
+  type PushService,
+} from "./push-service.js";
 import { recordSettingsRevision } from "./settings-revision.js";
+import { propagateTagChange } from "./tag-propagation.js";
 
 export interface RequestActor {
   orgId: string;
@@ -1487,6 +1491,7 @@ export class DeviceService {
     const normalized = [
       ...new Set(requested.map((tag) => byBare.get(bare(tag)) as string)),
     ];
+    const previousTags = (await this.tagsByDevice(actor.orgId, deviceId)).get(deviceId) ?? [];
     await setDeviceTags(this.options.db, deviceId, normalized);
     const updated = await getDevice(this.options.db, actor.orgId, deviceId);
     if (!updated) notFound("device not found");
@@ -1498,24 +1503,31 @@ export class DeviceService {
       targetId: deviceId,
       metadata: { tags: normalized, networkId: network.id },
     });
-    if (network.accessMode === "credentials" && device.role === "member") {
-      // Credential groups are EasyTier ACL group names; keep them in sync with
-      // the device's tags so `source_groups` rules keep matching.
-      await this.options.credentials?.syncGroupsForDevice(
-        deviceId,
-        normalized,
-        actor.userId,
-        actor.orgId,
-      );
-    }
-    // A tag change changes the compiled ACL of other devices in the network.
+    // A tag change changes the compiled ACL of other devices in the network
+    // (tag -> device IP lists and ACL group names), so the whole network is
+    // repushed. Credential groups follow the device's tags.
+    await propagateTagChange(
+      {
+        db: this.options.db,
+        push: this.options.push,
+        ...(this.options.credentials
+          ? { credentials: this.options.credentials }
+          : {}),
+      },
+      {
+        orgId: actor.orgId,
+        actorUserId: actor.userId,
+        tagNames: [...new Set([...previousTags, ...normalized])],
+        affectedDeviceIds: [deviceId],
+        reason: "tags updated",
+      },
+    );
     const withRevision = await this.recordSettings(
       actor,
       updated,
       network,
       `settings:tags|${normalized.map((tag) => tag.replace(/^tag:/, "")).join(", ")}`,
     );
-    this.options.push.schedule(deviceId, "tags updated");
     this.publishDevice(withRevision, "tags-updated");
     return this.dto(withRevision, network, normalized);
   }
@@ -1794,10 +1806,7 @@ export class DeviceService {
   }
 
   private async repushNetwork(networkId: string, reason: string): Promise<void> {
-    const devices = await listApprovedDevicesInNetwork(this.options.db, networkId);
-    for (const device of devices) {
-      this.options.push.schedule(device.id, reason);
-    }
+    await pushNetworkDevices(this.options.db, this.options.push, networkId, reason);
   }
 
   /**
