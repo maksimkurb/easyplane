@@ -1503,9 +1503,17 @@ export class DeviceService {
       targetId: deviceId,
       metadata: { tags: normalized, networkId: network.id },
     });
+    const withRevision = await this.recordSettings(
+      actor,
+      updated,
+      network,
+      `settings:tags|${normalized.map((tag) => tag.replace(/^tag:/, "")).join(", ")}`,
+    );
     // A tag change changes the compiled ACL of other devices in the network
     // (tag -> device IP lists and ACL group names), so the whole network is
-    // repushed. Credential groups follow the device's tags.
+    // repushed. Credential groups follow the device's tags. This runs after the
+    // revision is recorded: an earlier push would apply the old revision and
+    // reconcile would then push again.
     await propagateTagChange(
       {
         db: this.options.db,
@@ -1521,12 +1529,6 @@ export class DeviceService {
         affectedDeviceIds: [deviceId],
         reason: "tags updated",
       },
-    );
-    const withRevision = await this.recordSettings(
-      actor,
-      updated,
-      network,
-      `settings:tags|${normalized.map((tag) => tag.replace(/^tag:/, "")).join(", ")}`,
     );
     this.publishDevice(withRevision, "tags-updated");
     return this.dto(withRevision, network, normalized);
