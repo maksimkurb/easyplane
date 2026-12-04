@@ -464,7 +464,7 @@ describe("device revisions and client-side deviations", () => {
     expect(latest.snapshot).toMatchObject({ exitNodes: ["10.99.0.42"] });
   });
 
-  it("adopts an existing local value quietly on upgrade (no deviation, no push)", async () => {
+  it("shows an existing local value as a deviation on upgrade, without a push", async () => {
     await enrol("legacy");
     await test.context.pool.query(
       "UPDATE devices SET config_baseline = NULL WHERE id = $1",
@@ -477,7 +477,9 @@ describe("device revisions and client-side deviations", () => {
     expect(result.status).toBe("already-in-sync");
     expect(clients.legacy.runCalls).toBe(beforeRuns);
     expect((await revisions("legacy")).length).toBe(beforeRevisions);
-    expect(await deviations("legacy")).toHaveLength(0);
+    expect(await deviations("legacy")).toMatchObject([
+      { panelValue: [], clientValue: ["10.99.0.200"] },
+    ]);
     expect(clients.legacy.lastRun?.config.exitNodes).toEqual(["10.99.0.200"]);
   });
 });

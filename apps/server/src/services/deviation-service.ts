@@ -29,12 +29,6 @@ export interface ConfigBaseline {
   panelExitNodes: string[];
   /** Last observed client value. */
   exitNodes: string[];
-  /**
-   * True when this baseline was adopted quietly on upgrade, so a client value
-   * that already differs from the revision keeps working without appearing as
-   * a change. Cleared as soon as the panel changes the setting.
-   */
-  quietCarry: boolean;
   /** A panel-side push is pending; suppress detection until it lands. */
   pendingPush: boolean;
   observedAt: string;
@@ -84,7 +78,6 @@ export class DeviationService {
       exitNodes: Array.isArray(record.exitNodes)
         ? record.exitNodes.filter((entry): entry is string => typeof entry === "string")
         : [],
-      quietCarry: record.quietCarry === true,
       pendingPush: record.pendingPush === true,
       observedAt:
         typeof record.observedAt === "string"
@@ -93,20 +86,9 @@ export class DeviationService {
     };
   }
 
-  /** Baseline value carried silently after an upgrade, if still applicable. */
-  private carriedExitNodes(
-    baseline: ConfigBaseline | null,
-    panelExitNodes: readonly string[],
-  ): string[] | null {
-    if (!baseline?.quietCarry) return null;
-    if (!sameExitNodeList(baseline.panelExitNodes, panelExitNodes)) return null;
-    if (sameExitNodeList(baseline.exitNodes, panelExitNodes)) return null;
-    return baseline.exitNodes;
-  }
-
   /**
-   * Effective `exit_nodes` for a push: an active client deviation wins, then a
-   * quiet upgrade carry, then the revision value.
+   * Effective `exit_nodes` for a push: an active client deviation wins, then the
+   * revision value.
    */
   async effectiveExitNodes(
     device: Device,
@@ -123,7 +105,7 @@ export class DeviationService {
       const value = deviation.clientValue;
       if (Array.isArray(value)) return normalizeExitNodeIps(value as string[]);
     }
-    return this.carriedExitNodes(this.readBaseline(device), panel) ?? panel;
+    return panel;
   }
 
   /** Resolved virtual IPv4 addresses the current revision selects. */
@@ -277,7 +259,6 @@ export class DeviationService {
         revision: input.latest.revision,
         panelExitNodes: panel,
         exitNodes: client,
-        quietCarry: false,
         pendingPush: false,
         observedAt: new Date().toISOString(),
       });
@@ -285,22 +266,22 @@ export class DeviationService {
     }
     if (baseline?.pendingPush) return { changed: false };
 
-    if (!baseline) {
-      // Upgrade/first observation: a local value with no panel selection keeps
-      // working silently; a panel selection wins. No deviation, no push.
-      const quietCarry = panel.length === 0 && !sameExitNodeList(client, panel);
+    // First observation (upgrade): a panel selection wins and nothing to report
+    // is no change. A local exit without a panel selection falls through and
+    // becomes a visible deviation, without a push.
+    if (!baseline && (panel.length > 0 || client.length === 0)) {
       await this.writeBaseline(input.device.id, {
         revision: input.latest.revision,
         panelExitNodes: panel,
         exitNodes: client,
-        quietCarry,
         pendingPush: false,
         observedAt: new Date().toISOString(),
       });
-      return { changed: quietCarry };
+      return { changed: false };
     }
 
-    const panelChanged = !sameExitNodeList(baseline.panelExitNodes, panel);
+    const panelChanged =
+      baseline !== null && !sameExitNodeList(baseline.panelExitNodes, panel);
     if (panelChanged) {
       // A panel-side revision changed the value; do not adopt the old client
       // value while it is being pushed.
@@ -314,7 +295,6 @@ export class DeviationService {
         revision: input.latest.revision,
         panelExitNodes: panel,
         exitNodes: client,
-        quietCarry: false,
         pendingPush: input.mode === "pre_push",
         observedAt: new Date().toISOString(),
       });
@@ -332,7 +312,6 @@ export class DeviationService {
         revision: input.latest.revision,
         panelExitNodes: panel,
         exitNodes: client,
-        quietCarry: false,
         pendingPush: false,
         observedAt: new Date().toISOString(),
       });
@@ -360,20 +339,6 @@ export class DeviationService {
         revision: input.latest.revision,
         panelExitNodes: panel,
         exitNodes: client,
-        quietCarry: false,
-        pendingPush: false,
-        observedAt: new Date().toISOString(),
-      });
-      return { changed: false };
-    }
-
-    if (baseline.quietCarry) {
-      // Keep the value adopted at upgrade without surfacing it as a change.
-      await this.writeBaseline(input.device.id, {
-        revision: input.latest.revision,
-        panelExitNodes: panel,
-        exitNodes: client,
-        quietCarry: true,
         pendingPush: false,
         observedAt: new Date().toISOString(),
       });
@@ -395,7 +360,6 @@ export class DeviationService {
       revision: input.latest.revision,
       panelExitNodes: panel,
       exitNodes: client,
-      quietCarry: false,
       pendingPush: false,
       observedAt: new Date().toISOString(),
     });
@@ -421,7 +385,6 @@ export class DeviationService {
       revision: input.revision,
       panelExitNodes: input.panelExitNodes,
       exitNodes: observed,
-      quietCarry: false,
       pendingPush: false,
       observedAt: new Date().toISOString(),
     });

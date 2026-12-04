@@ -411,7 +411,9 @@ describe("device revisions and client-side exit changes (real easytier-core)", (
     expect(result.status).toBe("already-in-sync");
     expect(await pushedAudits(user.id)).toBe(beforePushes);
     expect((await revisions(user.id)).length).toBe(beforeRevisions);
-    expect(await deviations(user.id)).toHaveLength(0);
+    expect(await deviations(user.id)).toMatchObject([
+      { panelValue: [], clientValue: [localExit] },
+    ]);
     expect((await deviceConfig()).config?.exitNodes).toEqual([localExit]);
   });
 });
