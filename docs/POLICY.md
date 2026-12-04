@@ -490,11 +490,15 @@ Implemented semantics:
    `lastPushError`; the panel refreshes the permission when the file becomes
    writable again. Only peer observations remain as a detection signal in that
    mode (CIDR, no exit flag).
-6. **Exit nodes are consent only.** The panel never pushes `exitNodes` to a
-   client and never sets `enable_exit_node` on an advertiser for a *declared*
-   exit node (it is already local). The badge distinguishes "proposed" from
-   "approved". Actual egress needs the client's own `exit_nodes` setting plus an
-   OS route into the TUN; docs/DEPLOY.md §4b has the OpenWrt recipes.
+6. **Exit nodes: consent plus a device-owned selection.** The panel never sets
+   `enable_exit_node` on an advertiser for a *declared* exit node (it is already
+   local). The badge distinguishes "proposed" from "approved". An admin can
+   point a client at an approved exit with **Exit to internet via**; that writes
+   the client's `exit_nodes` as a revision and pushes it. A client that changes
+   `exit_nodes` itself is not overwritten: the value is stored as a deviation
+   (`device_deviations`), applied to every later push, never turned into a
+   revision, and can be reverted from the device page. Actual egress still
+   needs an OS route into the TUN; docs/DEPLOY.md §4b has the OpenWrt recipes.
 7. **File identity matters.** Renaming `<instance-id>.toml` keeps the same
    instance id and a push overwrites the renamed file in place (`NO_DELETE`
    only). Changing `instance_id` makes the panel create a second instance; the
@@ -546,9 +550,9 @@ the `policy`/`devices` query topics.
 
 ## 9. Known gaps
 
-- Per-client exit-node selection is not managed: approving a declared exit node
-  records consent but the panel never pushes `exitNodes`, so egress still needs
-  the client's own setting and OS route.
+- Per-client exit-node selection is managed (stage 1), but egress still needs
+  the client's OS route into the TUN. Other device-owned settings (stage 3) and
+  the "ask/accept" deviation UI (stage 2) are not implemented yet.
 - A read-only instance file cannot be read by the control plane (upstream
   refuses `GetNetworkInstanceConfig`), so a declaration there is invisible
   except as a peer-observed CIDR; the exit-node flag cannot be detected at all.

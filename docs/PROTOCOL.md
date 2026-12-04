@@ -426,8 +426,20 @@ so the server can verify or stop exactly the instance it owns. [verified]
 
 ### 10.4 Desired vs applied, idempotent push
 
-The desired config is stored per device as an append-only revision. The
-EasyTier `network_secret` is **not** stored in revision rows: it lives on the
+The desired config is stored per device as an append-only revision. Each
+revision also carries a secret-free `snapshot` of the *effective* config at that
+moment (compiled ACL, peers, routes, exit nodes, listeners, portal clients), so
+the panel can diff any two revisions even when a network-level change edited no
+raw device field. A revision is only appended when that effective snapshot
+changed; reconciles and reconnects do not create duplicates.
+
+Client-side changes are **not** revisions. A value a device reports that differs
+from the current revision is stored in `device_deviations` (field, revision,
+panel value, client value, observed time). An accepted deviation overrides the
+revision on every push, causes no push and no revision by itself, and is cleared
+when the client returns to the revision value or an admin changes/reverts the
+setting. The EasyTier `network_secret` is **not** stored in revision rows or
+snapshots: it lives on the
 network row (AES-256-GCM) and is merged in when a config is built.
 
 Push path:
@@ -449,7 +461,10 @@ are compared. [verified — revision 2 and rollback revision 3 are read back fro
 the real client]
 
 Rollback is append-only: restoring revision *n* creates a new revision with a
-copy of that content and `rollback_of_revision = n`. [verified]
+copy of that content and `rollback_of_revision = n`. It restores the device's
+own settings; compiled network-wide parts (ACL, peers, routes, resolved exit
+addresses) are recomputed from current network state. A deviation for a setting
+the rollback actually changes is cleared (the panel wins). [verified]
 
 `RetainNetworkInstance` is not part of the push path (see §8).
 

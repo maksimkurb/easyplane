@@ -455,9 +455,13 @@ Notes and limits:
 - Do **not** rename the file or change `instance_id`: the panel's deterministic
   id no longer matches, so it starts a second instance next to yours and cannot
   attribute the declaration. Keep `<instance-id>.toml` in the config dir.
-- Approved exit nodes are **consent only**. The panel never pushes `exit_nodes`
-  to clients. Working egress needs the client to name the exit node *and* an OS
-  route into the tunnel — see the OpenWrt section below.
+- Approved exit nodes are **consent only**: approval does not make any client
+  use the node. The **Exit to internet via** selector on a client writes that
+  client's `exit_nodes` (a panel revision, then a push). A value the client
+  changes itself is kept as a deviation, survives panel restarts and later
+  pushes, and is never written into revision history; the device page offers
+  **Use panel value** to revert it. Working egress still needs an OS route into
+  the tunnel — see the OpenWrt section below.
 
 ### OpenWrt / Linux clients and exit nodes
 
@@ -504,9 +508,10 @@ gets the approved subnet CIDRs in `enable_manual_routes` and the panel never
 installs anything else. This is the default panel behaviour and is what the
 conformance suite verifies. *[verified]*
 
-For all variants the declaration lives on the router; clients only need the
-approved route/exit-node configuration. The panel deliberately does not manage
-per-client `exit_nodes` yet (see docs/POLICY.md §9).
+For all variants the declaration lives on the router. A client can be pointed
+at it with **Exit to internet via** on the device page; the panel then pushes
+that client's `exit_nodes`. Clients that change the value themselves keep it as
+a deviation without a revision or a restart (see docs/POLICY.md §7).
 
 
 ## 4c. Importing an existing network
