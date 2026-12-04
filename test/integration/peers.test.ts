@@ -411,10 +411,10 @@ describe("network peers: hub endpoints, raw URLs, roles and repushes", () => {
     );
     expect(frame.data.networkId).toBe(networkId);
 
-    // The hub's own settings change is a history entry; peers resolving the new
-    // address is network state and creates no revision for them.
-    expect(await revisionCount("a")).toBe(hubBefore + 1);
-    expect(await revisionCount("b")).toBe(peerBefore);
+    // A changed advertised endpoint edits no field of the hub's own pushed
+    // config; the devices that now dial it do get a new revision.
+    expect(await revisionCount("a")).toBe(hubBefore);
+    expect(await revisionCount("b")).toBe(peerBefore + 1);
 
     const audit = await test.app.inject({
       method: "GET",

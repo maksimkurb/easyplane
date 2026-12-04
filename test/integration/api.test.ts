@@ -305,7 +305,11 @@ describe("networks, invites, devices, desired state and audit", () => {
       url: `/api/devices/${deviceId}/revisions`,
       headers: headers(),
       payload: {
-        config: { noTun: true, peerUrls: ["tcp://peer.example:11010"] },
+        config: {
+          noTun: true,
+          mtu: 1400,
+          peerUrls: ["tcp://peer.example:11010"],
+        },
         note: "enable no-tun",
       },
     });
@@ -320,6 +324,7 @@ describe("networks, invites, devices, desired state and audit", () => {
       sync: "in-sync",
     });
     expect(activeFake.lastRun?.config?.noTun).toBe(true);
+    expect(activeFake.lastRun?.config?.mtu).toBe(1400);
     // Revision-content peer URLs are deprecated: the peer list is compiled from
     // the network's peer entries at push time (this network has none).
     expect(activeFake.lastRun?.config?.peerUrls).toEqual([]);

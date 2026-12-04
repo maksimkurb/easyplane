@@ -75,6 +75,8 @@ export const PORTS = {
   sp: 22097,
   /** New-session config check against a real easytier-core. */
   hb: 22098,
+  /** Device revisions + client-side exit deviations. */
+  revisions: 22099,
 } as const;
 
 /** Fixed addresses of the rendezvous conformance topology (docker-compose.test.yml). */
