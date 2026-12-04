@@ -4772,6 +4772,10 @@
                           "approved"
                         ]
                       },
+                      "exitNodeDeviceId": {
+                        "nullable": true,
+                        "type": "string"
+                      },
                       "configManagedLocally": {
                         "type": "boolean"
                       },
@@ -4870,6 +4874,7 @@
                       "credential",
                       "tags",
                       "exitNode",
+                      "exitNodeDeviceId",
                       "configManagedLocally",
                       "reportedState",
                       "reportedStateAt",
@@ -5210,6 +5215,10 @@
                         "approved"
                       ]
                     },
+                    "exitNodeDeviceId": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "configManagedLocally": {
                       "type": "boolean"
                     },
@@ -5308,6 +5317,7 @@
                     "credential",
                     "tags",
                     "exitNode",
+                    "exitNodeDeviceId",
                     "configManagedLocally",
                     "reportedState",
                     "reportedStateAt",
@@ -5722,6 +5732,10 @@
                         "approved"
                       ]
                     },
+                    "exitNodeDeviceId": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "configManagedLocally": {
                       "type": "boolean"
                     },
@@ -5820,6 +5834,7 @@
                     "credential",
                     "tags",
                     "exitNode",
+                    "exitNodeDeviceId",
                     "configManagedLocally",
                     "reportedState",
                     "reportedStateAt",
@@ -6176,6 +6191,10 @@
                         "approved"
                       ]
                     },
+                    "exitNodeDeviceId": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "configManagedLocally": {
                       "type": "boolean"
                     },
@@ -6274,6 +6293,7 @@
                     "credential",
                     "tags",
                     "exitNode",
+                    "exitNodeDeviceId",
                     "configManagedLocally",
                     "reportedState",
                     "reportedStateAt",
@@ -6613,6 +6633,10 @@
                         "approved"
                       ]
                     },
+                    "exitNodeDeviceId": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "configManagedLocally": {
                       "type": "boolean"
                     },
@@ -6711,6 +6735,7 @@
                     "credential",
                     "tags",
                     "exitNode",
+                    "exitNodeDeviceId",
                     "configManagedLocally",
                     "reportedState",
                     "reportedStateAt",
@@ -7050,6 +7075,10 @@
                         "approved"
                       ]
                     },
+                    "exitNodeDeviceId": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "configManagedLocally": {
                       "type": "boolean"
                     },
@@ -7148,6 +7177,7 @@
                     "credential",
                     "tags",
                     "exitNode",
+                    "exitNodeDeviceId",
                     "configManagedLocally",
                     "reportedState",
                     "reportedStateAt",
@@ -7516,6 +7546,10 @@
                             "approved"
                           ]
                         },
+                        "exitNodeDeviceId": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "configManagedLocally": {
                           "type": "boolean"
                         },
@@ -7614,6 +7648,7 @@
                         "credential",
                         "tags",
                         "exitNode",
+                        "exitNodeDeviceId",
                         "configManagedLocally",
                         "reportedState",
                         "reportedStateAt",
@@ -8037,6 +8072,10 @@
                         "approved"
                       ]
                     },
+                    "exitNodeDeviceId": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "configManagedLocally": {
                       "type": "boolean"
                     },
@@ -8135,6 +8174,7 @@
                     "credential",
                     "tags",
                     "exitNode",
+                    "exitNodeDeviceId",
                     "configManagedLocally",
                     "reportedState",
                     "reportedStateAt",
@@ -8495,6 +8535,10 @@
                         "approved"
                       ]
                     },
+                    "exitNodeDeviceId": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "configManagedLocally": {
                       "type": "boolean"
                     },
@@ -8593,6 +8637,7 @@
                     "credential",
                     "tags",
                     "exitNode",
+                    "exitNodeDeviceId",
                     "configManagedLocally",
                     "reportedState",
                     "reportedStateAt",
@@ -8972,6 +9017,10 @@
                         "approved"
                       ]
                     },
+                    "exitNodeDeviceId": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "configManagedLocally": {
                       "type": "boolean"
                     },
@@ -9070,6 +9119,1088 @@
                     "credential",
                     "tags",
                     "exitNode",
+                    "exitNodeDeviceId",
+                    "configManagedLocally",
+                    "reportedState",
+                    "reportedStateAt",
+                    "desiredRevision",
+                    "appliedRevision",
+                    "policyVersion",
+                    "appliedAt",
+                    "lastPushAt",
+                    "lastPushError",
+                    "lastSeenAt",
+                    "approvedAt",
+                    "blockedAt",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/{deviceId}/exit-node": {
+      "get": {
+        "operationId": "listDeviceExitNodeTargets",
+        "tags": [
+          "devices"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "deviceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "selected": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "deviceId": {
+                          "type": "string"
+                        },
+                        "hostname": {
+                          "type": "string"
+                        },
+                        "ipv4": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "eligible": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "deviceId",
+                        "hostname",
+                        "ipv4",
+                        "eligible"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "targets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "deviceId": {
+                            "type": "string"
+                          },
+                          "hostname": {
+                            "type": "string"
+                          },
+                          "ipv4": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "eligible": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "deviceId",
+                          "hostname",
+                          "ipv4",
+                          "eligible"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "selected",
+                    "targets"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateDeviceExitNode",
+        "tags": [
+          "devices"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "deviceId": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
+                "required": [
+                  "deviceId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "deviceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "networkId": {
+                      "type": "string"
+                    },
+                    "networkName": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "approved",
+                        "blocked"
+                      ]
+                    },
+                    "online": {
+                      "type": "string",
+                      "enum": [
+                        "online",
+                        "offline"
+                      ]
+                    },
+                    "sync": {
+                      "type": "string",
+                      "enum": [
+                        "not-applicable",
+                        "in-sync",
+                        "stale",
+                        "error"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "machineId": {
+                      "type": "string"
+                    },
+                    "hostname": {
+                      "type": "string"
+                    },
+                    "dnsName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "magicDnsName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "magicDnsZone": {
+                      "type": "string"
+                    },
+                    "magicDnsEnabled": {
+                      "type": "boolean"
+                    },
+                    "easytierVersion": {
+                      "type": "string"
+                    },
+                    "os": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "distribution": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "version",
+                        "distribution"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "sourceIp": {
+                      "type": "string"
+                    },
+                    "virtualIpv4": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "inviteId": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "ownerUserId": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "description": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "advertisedEndpoints": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "listenPort": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "externalPort": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "publicIps": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "isHub": {
+                      "type": "boolean"
+                    },
+                    "wgListenPort": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "wireguardClientCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "wgPortalMode": {
+                      "type": "string",
+                      "enum": [
+                        "per-client",
+                        "legacy",
+                        "unknown"
+                      ]
+                    },
+                    "wgPortalState": {
+                      "type": "string",
+                      "enum": [
+                        "disabled",
+                        "starting",
+                        "running",
+                        "unsupported",
+                        "error"
+                      ],
+                      "description": "WireGuard portal lifecycle state as last observed by the panel"
+                    },
+                    "wgPortalError": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "wgLegacyClientCidr": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "driftReason": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "driftAttempts": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "driftRetryAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "anchor",
+                        "member"
+                      ]
+                    },
+                    "effectiveRole": {
+                      "type": "string",
+                      "enum": [
+                        "anchor",
+                        "member"
+                      ]
+                    },
+                    "knowsSecret": {
+                      "type": "boolean"
+                    },
+                    "accessMode": {
+                      "type": "string",
+                      "enum": [
+                        "shared_secret",
+                        "credentials"
+                      ]
+                    },
+                    "credential": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "networkId": {
+                          "type": "string"
+                        },
+                        "deviceId": {
+                          "type": "string"
+                        },
+                        "credentialId": {
+                          "type": "string"
+                        },
+                        "publicKey": {
+                          "type": "string"
+                        },
+                        "groups": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "allowRelay": {
+                          "type": "boolean"
+                        },
+                        "allowedProxyCidrs": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "reusable": {
+                          "type": "boolean"
+                        },
+                        "expiry": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "revoked",
+                            "expired"
+                          ]
+                        },
+                        "revocationReason": {
+                          "type": "string"
+                        },
+                        "revokedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "networkId",
+                        "deviceId",
+                        "credentialId",
+                        "publicKey",
+                        "groups",
+                        "allowRelay",
+                        "allowedProxyCidrs",
+                        "reusable",
+                        "expiry",
+                        "status",
+                        "revocationReason",
+                        "revokedAt",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "tags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "exitNode": {
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "proposed",
+                        "approved"
+                      ]
+                    },
+                    "exitNodeDeviceId": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "configManagedLocally": {
+                      "type": "boolean"
+                    },
+                    "reportedState": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    },
+                    "reportedStateAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "desiredRevision": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "appliedRevision": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "policyVersion": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "appliedAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "lastPushAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "lastPushError": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "lastSeenAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "approvedAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "blockedAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "networkId",
+                    "networkName",
+                    "state",
+                    "online",
+                    "sync",
+                    "label",
+                    "machineId",
+                    "hostname",
+                    "dnsName",
+                    "magicDnsName",
+                    "magicDnsZone",
+                    "magicDnsEnabled",
+                    "easytierVersion",
+                    "os",
+                    "sourceIp",
+                    "virtualIpv4",
+                    "inviteId",
+                    "ownerUserId",
+                    "description",
+                    "advertisedEndpoints",
+                    "listenPort",
+                    "externalPort",
+                    "publicIps",
+                    "isHub",
+                    "wgListenPort",
+                    "wireguardClientCount",
+                    "wgPortalMode",
+                    "wgPortalState",
+                    "wgPortalError",
+                    "wgLegacyClientCidr",
+                    "driftReason",
+                    "driftAttempts",
+                    "driftRetryAt",
+                    "role",
+                    "effectiveRole",
+                    "knowsSecret",
+                    "accessMode",
+                    "credential",
+                    "tags",
+                    "exitNode",
+                    "exitNodeDeviceId",
+                    "configManagedLocally",
+                    "reportedState",
+                    "reportedStateAt",
+                    "desiredRevision",
+                    "appliedRevision",
+                    "policyVersion",
+                    "appliedAt",
+                    "lastPushAt",
+                    "lastPushError",
+                    "lastSeenAt",
+                    "approvedAt",
+                    "blockedAt",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/{deviceId}/deviations": {
+      "get": {
+        "operationId": "listDeviceDeviations",
+        "tags": [
+          "devices"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "deviceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "field": {
+                        "type": "string"
+                      },
+                      "baseRevision": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "panelValue": {},
+                      "clientValue": {},
+                      "origin": {
+                        "type": "string",
+                        "enum": [
+                          "client",
+                          "baseline"
+                        ]
+                      },
+                      "firstSeenAt": {
+                        "type": "string"
+                      },
+                      "lastSeenAt": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "field",
+                      "baseRevision",
+                      "panelValue",
+                      "clientValue",
+                      "origin",
+                      "firstSeenAt",
+                      "lastSeenAt"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/{deviceId}/deviations/{field}/revert": {
+      "post": {
+        "operationId": "revertDeviceDeviation",
+        "tags": [
+          "devices"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "deviceId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "field",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "networkId": {
+                      "type": "string"
+                    },
+                    "networkName": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "approved",
+                        "blocked"
+                      ]
+                    },
+                    "online": {
+                      "type": "string",
+                      "enum": [
+                        "online",
+                        "offline"
+                      ]
+                    },
+                    "sync": {
+                      "type": "string",
+                      "enum": [
+                        "not-applicable",
+                        "in-sync",
+                        "stale",
+                        "error"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "machineId": {
+                      "type": "string"
+                    },
+                    "hostname": {
+                      "type": "string"
+                    },
+                    "dnsName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "magicDnsName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "magicDnsZone": {
+                      "type": "string"
+                    },
+                    "magicDnsEnabled": {
+                      "type": "boolean"
+                    },
+                    "easytierVersion": {
+                      "type": "string"
+                    },
+                    "os": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "distribution": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "version",
+                        "distribution"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "sourceIp": {
+                      "type": "string"
+                    },
+                    "virtualIpv4": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "inviteId": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "ownerUserId": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "description": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "advertisedEndpoints": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "listenPort": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "externalPort": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "publicIps": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "isHub": {
+                      "type": "boolean"
+                    },
+                    "wgListenPort": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "wireguardClientCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "wgPortalMode": {
+                      "type": "string",
+                      "enum": [
+                        "per-client",
+                        "legacy",
+                        "unknown"
+                      ]
+                    },
+                    "wgPortalState": {
+                      "type": "string",
+                      "enum": [
+                        "disabled",
+                        "starting",
+                        "running",
+                        "unsupported",
+                        "error"
+                      ],
+                      "description": "WireGuard portal lifecycle state as last observed by the panel"
+                    },
+                    "wgPortalError": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "wgLegacyClientCidr": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "driftReason": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "driftAttempts": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "driftRetryAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "anchor",
+                        "member"
+                      ]
+                    },
+                    "effectiveRole": {
+                      "type": "string",
+                      "enum": [
+                        "anchor",
+                        "member"
+                      ]
+                    },
+                    "knowsSecret": {
+                      "type": "boolean"
+                    },
+                    "accessMode": {
+                      "type": "string",
+                      "enum": [
+                        "shared_secret",
+                        "credentials"
+                      ]
+                    },
+                    "credential": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "networkId": {
+                          "type": "string"
+                        },
+                        "deviceId": {
+                          "type": "string"
+                        },
+                        "credentialId": {
+                          "type": "string"
+                        },
+                        "publicKey": {
+                          "type": "string"
+                        },
+                        "groups": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "allowRelay": {
+                          "type": "boolean"
+                        },
+                        "allowedProxyCidrs": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "reusable": {
+                          "type": "boolean"
+                        },
+                        "expiry": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "revoked",
+                            "expired"
+                          ]
+                        },
+                        "revocationReason": {
+                          "type": "string"
+                        },
+                        "revokedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "networkId",
+                        "deviceId",
+                        "credentialId",
+                        "publicKey",
+                        "groups",
+                        "allowRelay",
+                        "allowedProxyCidrs",
+                        "reusable",
+                        "expiry",
+                        "status",
+                        "revocationReason",
+                        "revokedAt",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "tags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "exitNode": {
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "proposed",
+                        "approved"
+                      ]
+                    },
+                    "exitNodeDeviceId": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "configManagedLocally": {
+                      "type": "boolean"
+                    },
+                    "reportedState": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    },
+                    "reportedStateAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "desiredRevision": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "appliedRevision": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "policyVersion": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "appliedAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "lastPushAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "lastPushError": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "lastSeenAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "approvedAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "blockedAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "networkId",
+                    "networkName",
+                    "state",
+                    "online",
+                    "sync",
+                    "label",
+                    "machineId",
+                    "hostname",
+                    "dnsName",
+                    "magicDnsName",
+                    "magicDnsZone",
+                    "magicDnsEnabled",
+                    "easytierVersion",
+                    "os",
+                    "sourceIp",
+                    "virtualIpv4",
+                    "inviteId",
+                    "ownerUserId",
+                    "description",
+                    "advertisedEndpoints",
+                    "listenPort",
+                    "externalPort",
+                    "publicIps",
+                    "isHub",
+                    "wgListenPort",
+                    "wireguardClientCount",
+                    "wgPortalMode",
+                    "wgPortalState",
+                    "wgPortalError",
+                    "wgLegacyClientCidr",
+                    "driftReason",
+                    "driftAttempts",
+                    "driftRetryAt",
+                    "role",
+                    "effectiveRole",
+                    "knowsSecret",
+                    "accessMode",
+                    "credential",
+                    "tags",
+                    "exitNode",
+                    "exitNodeDeviceId",
                     "configManagedLocally",
                     "reportedState",
                     "reportedStateAt",
@@ -9145,7 +10276,8 @@
                           "manual",
                           "rollback",
                           "policy",
-                          "settings"
+                          "settings",
+                          "system"
                         ]
                       },
                       "policyVersion": {
@@ -9159,6 +10291,11 @@
                         "type": "integer",
                         "minimum": -9007199254740991,
                         "maximum": 9007199254740991
+                      },
+                      "snapshot": {
+                        "nullable": true,
+                        "type": "object",
+                        "additionalProperties": {}
                       },
                       "createdBy": {
                         "nullable": true,
@@ -9181,6 +10318,7 @@
                       "source",
                       "policyVersion",
                       "rollbackOfRevision",
+                      "snapshot",
                       "createdBy",
                       "createdByEmail",
                       "createdAt"
@@ -9270,7 +10408,8 @@
                             "manual",
                             "rollback",
                             "policy",
-                            "settings"
+                            "settings",
+                            "system"
                           ]
                         },
                         "policyVersion": {
@@ -9284,6 +10423,11 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "snapshot": {
+                          "nullable": true,
+                          "type": "object",
+                          "additionalProperties": {}
                         },
                         "createdBy": {
                           "nullable": true,
@@ -9306,6 +10450,7 @@
                         "source",
                         "policyVersion",
                         "rollbackOfRevision",
+                        "snapshot",
                         "createdBy",
                         "createdByEmail",
                         "createdAt"
@@ -9606,6 +10751,10 @@
                             "approved"
                           ]
                         },
+                        "exitNodeDeviceId": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "configManagedLocally": {
                           "type": "boolean"
                         },
@@ -9704,6 +10853,7 @@
                         "credential",
                         "tags",
                         "exitNode",
+                        "exitNodeDeviceId",
                         "configManagedLocally",
                         "reportedState",
                         "reportedStateAt",
@@ -9798,7 +10948,8 @@
                             "manual",
                             "rollback",
                             "policy",
-                            "settings"
+                            "settings",
+                            "system"
                           ]
                         },
                         "policyVersion": {
@@ -9812,6 +10963,11 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "snapshot": {
+                          "nullable": true,
+                          "type": "object",
+                          "additionalProperties": {}
                         },
                         "createdBy": {
                           "nullable": true,
@@ -9834,6 +10990,7 @@
                         "source",
                         "policyVersion",
                         "rollbackOfRevision",
+                        "snapshot",
                         "createdBy",
                         "createdByEmail",
                         "createdAt"
@@ -10134,6 +11291,10 @@
                             "approved"
                           ]
                         },
+                        "exitNodeDeviceId": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "configManagedLocally": {
                           "type": "boolean"
                         },
@@ -10232,6 +11393,7 @@
                         "credential",
                         "tags",
                         "exitNode",
+                        "exitNodeDeviceId",
                         "configManagedLocally",
                         "reportedState",
                         "reportedStateAt",
@@ -14221,6 +15383,10 @@
                         "approved"
                       ]
                     },
+                    "exitNodeDeviceId": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "configManagedLocally": {
                       "type": "boolean"
                     },
@@ -14319,6 +15485,7 @@
                     "credential",
                     "tags",
                     "exitNode",
+                    "exitNodeDeviceId",
                     "configManagedLocally",
                     "reportedState",
                     "reportedStateAt",
@@ -14683,6 +15850,10 @@
                         "approved"
                       ]
                     },
+                    "exitNodeDeviceId": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "configManagedLocally": {
                       "type": "boolean"
                     },
@@ -14781,6 +15952,7 @@
                     "credential",
                     "tags",
                     "exitNode",
+                    "exitNodeDeviceId",
                     "configManagedLocally",
                     "reportedState",
                     "reportedStateAt",
@@ -15142,6 +16314,10 @@
                         "approved"
                       ]
                     },
+                    "exitNodeDeviceId": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "configManagedLocally": {
                       "type": "boolean"
                     },
@@ -15240,6 +16416,7 @@
                     "credential",
                     "tags",
                     "exitNode",
+                    "exitNodeDeviceId",
                     "configManagedLocally",
                     "reportedState",
                     "reportedStateAt",

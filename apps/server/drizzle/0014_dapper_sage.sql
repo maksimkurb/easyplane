@@ -1,0 +1,1 @@
+ALTER TABLE "networks" ADD COLUMN "secret_rotated_at" timestamp with time zone;

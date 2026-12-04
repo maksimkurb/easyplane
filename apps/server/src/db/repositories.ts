@@ -5,6 +5,7 @@ import {
   auditLog,
   configRevisions,
   credentials,
+  deviceDeviations,
   deviceRoutes,
   deviceTags,
   devices,
@@ -333,6 +334,7 @@ export async function updateNetwork(
       | "ipv4Cidr"
       | "defaultConfig"
       | "secretCiphertext"
+      | "secretRotatedAt"
       | "magicDnsEnabled"
       | "magicDnsZone"
       | "policyVersion"
@@ -659,6 +661,17 @@ export async function listRevisionsWithAuthor(
     .leftJoin(users, eq(users.id, configRevisions.createdBy))
     .where(eq(configRevisions.deviceId, deviceId))
     .orderBy(desc(configRevisions.revision));
+}
+
+export async function updateRevisionSnapshot(
+  db: DbExecutor,
+  id: string,
+  snapshot: Record<string, unknown>,
+): Promise<void> {
+  await db
+    .update(configRevisions)
+    .set({ snapshot })
+    .where(eq(configRevisions.id, id));
 }
 
 export async function getRevision(
@@ -1685,4 +1698,135 @@ export async function recordWireguardStatus(
     .update(wireguardClients)
     .set({ reportedStatus: status, reportedStatusAt: at, updatedAt: at })
     .where(eq(wireguardClients.id, id));
+}
+
+export async function getLatestRevision(
+  db: DbExecutor,
+  deviceId: string,
+): Promise<typeof configRevisions.$inferSelect | undefined> {
+  const rows = await db
+    .select()
+    .from(configRevisions)
+    .where(eq(configRevisions.deviceId, deviceId))
+    .orderBy(desc(configRevisions.revision))
+    .limit(1);
+  return rows[0];
+}
+
+/** Devices whose denormalised exit target mirror points at `targetDeviceId`. */
+export async function listDevicesUsingExitNode(
+  db: DbExecutor,
+  targetDeviceId: string,
+): Promise<Device[]> {
+  return db
+    .select()
+    .from(devices)
+    .where(eq(devices.exitDeviceId, targetDeviceId))
+    .orderBy(asc(devices.createdAt), asc(devices.id));
+}
+
+export async function getActiveDeviation(
+  db: DbExecutor,
+  deviceId: string,
+  field: string,
+): Promise<typeof deviceDeviations.$inferSelect | undefined> {
+  const rows = await db
+    .select()
+    .from(deviceDeviations)
+    .where(
+      and(
+        eq(deviceDeviations.deviceId, deviceId),
+        eq(deviceDeviations.field, field),
+        isNull(deviceDeviations.resolvedAt),
+      ),
+    )
+    .limit(1);
+  return rows[0];
+}
+
+export async function listActiveDeviations(
+  db: DbExecutor,
+  deviceId: string,
+): Promise<(typeof deviceDeviations.$inferSelect)[]> {
+  return db
+    .select()
+    .from(deviceDeviations)
+    .where(
+      and(
+        eq(deviceDeviations.deviceId, deviceId),
+        isNull(deviceDeviations.resolvedAt),
+      ),
+    )
+    .orderBy(asc(deviceDeviations.firstSeenAt), asc(deviceDeviations.id));
+}
+
+export async function insertDeviation(
+  db: DbExecutor,
+  values: typeof deviceDeviations.$inferInsert,
+): Promise<typeof deviceDeviations.$inferSelect> {
+  const rows = await db.insert(deviceDeviations).values(values).returning();
+  if (!rows[0]) throw new Error("failed to create device deviation");
+  return rows[0];
+}
+
+export async function updateDeviation(
+  db: DbExecutor,
+  id: string,
+  values: Partial<typeof deviceDeviations.$inferInsert>,
+): Promise<typeof deviceDeviations.$inferSelect | undefined> {
+  const rows = await db
+    .update(deviceDeviations)
+    .set({ ...values, updatedAt: new Date() })
+    .where(eq(deviceDeviations.id, id))
+    .returning();
+  return rows[0];
+}
+
+export async function resolveDeviation(
+  db: DbExecutor,
+  id: string,
+  input: {
+    resolution: "client_returned" | "admin_changed" | "reverted" | "superseded";
+    resolvedBy?: string | null;
+    now?: Date;
+  },
+): Promise<void> {
+  await db
+    .update(deviceDeviations)
+    .set({
+      resolvedAt: input.now ?? new Date(),
+      resolvedBy: input.resolvedBy ?? null,
+      resolution: input.resolution,
+      updatedAt: input.now ?? new Date(),
+    })
+    .where(eq(deviceDeviations.id, id));
+}
+
+/** Resolves every active deviation of one field (used when the panel wins). */
+export async function resolveDeviationsForField(
+  db: DbExecutor,
+  deviceId: string,
+  field: string,
+  input: {
+    resolution: "client_returned" | "admin_changed" | "reverted" | "superseded";
+    resolvedBy?: string | null;
+  },
+): Promise<number> {
+  const rows = await db
+    .update(deviceDeviations)
+    .set({
+      resolvedAt: new Date(),
+      resolvedBy: input.resolvedBy ?? null,
+      resolution: input.resolution,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(deviceDeviations.deviceId, deviceId),
+        eq(deviceDeviations.field, field),
+        isNull(deviceDeviations.resolvedAt),
+      ),
+    )
+    .returning({ id: deviceDeviations.id });
+  return rows.length;
 }

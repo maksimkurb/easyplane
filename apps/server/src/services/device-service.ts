@@ -16,7 +16,9 @@ import {
   insertDevice,
   insertNetworkPeer,
   insertRevision,
+  approvedRoutesForNetwork,
   listApprovedDevicesByRole,
+  listDevicesInNetwork,
   listCredentialsForOrg,
   listDeviceRoutes,
   listDeviceTags,
@@ -55,6 +57,12 @@ import {
 } from "../domain/device-description.js";
 import { effectiveRole, knowsNetworkSecret } from "../domain/credentials.js";
 import { isValidHubPort } from "../domain/hub.js";
+import {
+  EXIT_NODES_FIELD,
+  eligibleExitNodeTargets,
+  isEligibleExitNodeTarget,
+  resolveExitNodeIps,
+} from "../domain/exit-nodes.js";
 import {
   isConfigReadOnly,
   normalizeDesiredConfig,
@@ -96,8 +104,10 @@ import {
   pushNetworkDevices,
   type PushService,
 } from "./push-service.js";
-import { recordSettingsRevision } from "./settings-revision.js";
 import { propagateTagChange } from "./tag-propagation.js";
+import type { DeviationService } from "./deviation-service.js";
+import type { RevisionService } from "./revision-service.js";
+import { exitDeviceIdFromConfig } from "./revision-service.js";
 
 export interface RequestActor {
   orgId: string;
@@ -181,6 +191,11 @@ export interface DeviceDto extends DeviceStatus {
    */
   exitNode: "none" | "proposed" | "approved";
   /**
+   * Device this one uses as its internet exit (mirror of the latest revision's
+   * `exitNodes[0]`), or null. The revision is the source of truth.
+   */
+  exitNodeDeviceId: string | null;
+  /**
    * True when the client's instance file is read-only (external `-c`): the
    * panel cannot read or overwrite its config (docs/POLICY.md §7.1).
    */
@@ -206,12 +221,31 @@ export interface RevisionDto {
   revision: number;
   config: Record<string, unknown>;
   note: string;
-  source: "approval" | "manual" | "rollback" | "policy" | "settings";
+  source: "approval" | "manual" | "rollback" | "policy" | "settings" | "system";
   policyVersion: number | null;
   rollbackOfRevision: number | null;
+  /** Secret-free effective snapshot; null on pre-snapshot revisions. */
+  snapshot: Record<string, unknown> | null;
   createdBy: string | null;
   createdByEmail: string | null;
   createdAt: string;
+}
+
+export interface ExitNodeTargetDto {
+  deviceId: string;
+  /** DNS name (or reported hostname) shown in the selector. */
+  hostname: string;
+  /** Virtual IPv4 resolved at push time; null when the target has none. */
+  ipv4: string | null;
+  /** False while a selected target no longer meets the consent rules. */
+  eligible: boolean;
+}
+
+export interface ExitNodeOptionsDto {
+  /** Current selection, even when it is no longer eligible. */
+  selected: ExitNodeTargetDto | null;
+  /** Devices that may be selected right now. */
+  targets: ExitNodeTargetDto[];
 }
 
 export interface HeartbeatInput {
@@ -277,6 +311,10 @@ export interface DeviceServiceOptions {
   listClients?: () => ManagedClient[];
   /** Credential lifecycle (credentials networks); optional in unit tests. */
   credentials?: CredentialService;
+  /** Panel-side revision recorder; optional in unit tests. */
+  revisions?: RevisionService;
+  /** Client-side deviations; optional in unit tests. */
+  deviations?: DeviationService;
 }
 
 /**
@@ -296,6 +334,23 @@ function exitNodeStateFor(
     if (route.source === "device_declared") proposed = true;
   }
   return proposed ? "proposed" : "none";
+}
+
+function exitTargetIdsFromRevision(config: unknown): string[] {
+  if (!config || typeof config !== "object") return [];
+  const value = (config as Record<string, unknown>).exitNodes;
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((entry): entry is string => typeof entry === "string" && UUID_RE.test(entry))
+    .filter((entry, index, all) => all.indexOf(entry) === index);
+}
+
+function exitTargetIdFromRevision(config: unknown): string | null {
+  return exitTargetIdsFromRevision(config)[0] ?? null;
+}
+
+function sameExitTargetList(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((value, index) => value === b[index]);
 }
 
 /**
@@ -582,6 +637,7 @@ export class DeviceService {
       credential: credential ? credentialToDto(credential, now) : null,
       tags,
       exitNode,
+      exitNodeDeviceId: device.exitDeviceId,
       configManagedLocally: isConfigReadOnly(device.reportedState),
       reportedState: device.reportedState,
       reportedStateAt: device.reportedStateAt?.toISOString() ?? null,
@@ -604,9 +660,10 @@ export class DeviceService {
     revision: number;
     config: Record<string, unknown>;
     note: string;
-    source: "approval" | "manual" | "rollback" | "policy" | "settings";
+    source: "approval" | "manual" | "rollback" | "policy" | "settings" | "system";
     policyVersion: number | null;
     rollbackOfRevision: number | null;
+    snapshot?: Record<string, unknown> | null;
     createdBy: string | null;
     createdAt: Date;
   }, createdByEmail: string | null = null): RevisionDto {
@@ -619,6 +676,7 @@ export class DeviceService {
       source: revision.source,
       policyVersion: revision.policyVersion,
       rollbackOfRevision: revision.rollbackOfRevision,
+      snapshot: revision.snapshot ?? null,
       createdBy: revision.createdBy,
       createdByEmail,
       createdAt: revision.createdAt.toISOString(),
@@ -957,22 +1015,18 @@ export class DeviceService {
     const revisions = await listRevisions(this.options.db, device.id);
     let desiredRevision = device.desiredRevision;
     if (revisions.length === 0) {
-      const defaults: Partial<DesiredConfig> = {
+      const config = normalizeDesiredConfig(network.defaultConfig, {
         networkLength: cidrPrefix(network.ipv4Cidr),
-      };
-      const config = normalizeDesiredConfig(network.defaultConfig, defaults);
-      const revision = await insertRevision(this.options.db, {
-        orgId: actor.orgId,
-        networkId: network.id,
-        deviceId: device.id,
-        revision: 1,
-        config,
-        note: "initial config on approval",
-        source: "approval",
-        policyVersion: network.policyVersion,
-        createdBy: actor.userId,
       });
-      desiredRevision = revision.revision;
+      const recorded = await this.recordPanelRevision(
+        actor,
+        { ...device, dnsName, virtualIpv4: address },
+        network,
+        config,
+        "initial config on approval",
+        "approval",
+      );
+      desiredRevision = recorded.revision;
     }
 
     const now = new Date();
@@ -1001,6 +1055,9 @@ export class DeviceService {
         desiredRevision,
       },
     });
+    // Publish the approval before any push can fail: the panel must show the
+    // device as approved first, the push result only afterwards.
+    this.publishDevice(updated, "approved");
     this.options.push.schedule(device.id, "approved");
     if (credentialMode && updated.role === "member") {
       // Members join with a per-device key; anchors get it in the next push.
@@ -1014,8 +1071,7 @@ export class DeviceService {
     }
     // Other devices must stop dialling this one if it is blocked later, and
     // must receive a newly approved hub's endpoints.
-    await this.repushNetwork(network.id, "device approved");
-    this.publishDevice(updated, "approved");
+    await this.repushNetwork(network.id, "device approved", actor);
     const tags = await this.tagsByDevice(actor.orgId, device.id);
     return this.dto(updated, network, tags.get(device.id) ?? []);
   }
@@ -1124,7 +1180,7 @@ export class DeviceService {
     }
     this.publishDevice(updated, "blocked", { online: "offline" });
     // A blocked hub no longer contributes endpoints to the other devices.
-    await this.repushNetwork(device.networkId, "device blocked");
+    await this.repushNetwork(device.networkId, "device blocked", actor);
     const tags = await this.tagsByDevice(actor.orgId, deviceId);
     return this.dto(updated, network, tags.get(deviceId) ?? []);
   }
@@ -1182,7 +1238,7 @@ export class DeviceService {
         },
       });
     }
-    await this.repushNetwork(device.networkId, "device deleted");
+    await this.repushNetwork(device.networkId, "device deleted", actor);
   }
 
   /**
@@ -1299,6 +1355,139 @@ export class DeviceService {
     return this.options.push.retry(deviceId);
   }
 
+  /**
+   * Options for the "exit to internet via" control: every eligible exit target
+   * plus the current selection (which may have become ineligible, e.g. the
+   * target was blocked or its offer was rejected).
+   */
+  async listExitNodeTargets(
+    actor: RequestActor,
+    deviceId: string,
+  ): Promise<ExitNodeOptionsDto> {
+    const device = await getDevice(this.options.db, actor.orgId, deviceId);
+    if (!device) notFound("device not found");
+    const network = await getNetworkById(this.options.db, device.networkId);
+    if (!network) notFound("network not found");
+    const [devices, routes, latest] = await Promise.all([
+      listDevicesInNetwork(this.options.db, network.id),
+      approvedRoutesForNetwork(this.options.db, network.id),
+      listRevisions(this.options.db, deviceId),
+    ]);
+    const toTarget = (entry: Device, eligible: boolean): ExitNodeTargetDto => ({
+      deviceId: entry.id,
+      hostname: entry.dnsName ?? entry.hostname,
+      ipv4: entry.virtualIpv4,
+      eligible,
+    });
+    const targets = eligibleExitNodeTargets(
+      devices,
+      device.id,
+      network.id,
+      routes,
+    ).map((entry) => toTarget(entry, true));
+    const selectedId = exitTargetIdFromRevision(latest[0]?.config);
+    const selectedDevice = selectedId
+      ? devices.find((entry) => entry.id === selectedId)
+      : undefined;
+    const selected = selectedDevice
+      ? toTarget(
+          selectedDevice,
+          isEligibleExitNodeTarget(
+            selectedDevice,
+            device.id,
+            network.id,
+            routes,
+          ),
+        )
+      : null;
+    return { selected, targets };
+  }
+
+  /**
+   * Selects (or clears) the device this one uses as its internet exit. The
+   * panel records a new revision (the revision is the source of truth), clears
+   * any client deviation for this setting, and pushes. A client value is never
+   * written here.
+   */
+  async setExitNode(
+    actor: RequestActor,
+    deviceId: string,
+    targetDeviceId: string | null,
+  ): Promise<DeviceDto> {
+    const device = await getDevice(this.options.db, actor.orgId, deviceId);
+    if (!device) notFound("device not found");
+    const network = await getNetworkById(this.options.db, device.networkId);
+    if (!network) notFound("network not found");
+
+    let target: Device | undefined;
+    if (targetDeviceId !== null) {
+      target = await getDevice(this.options.db, actor.orgId, targetDeviceId);
+      if (!target) notFound("exit device not found");
+      if (target.id === device.id) {
+        invalid("a device cannot use itself as an internet exit");
+      }
+      if (target.networkId !== device.networkId) {
+        invalid("the exit device must belong to the same network");
+      }
+      const routes = await approvedRoutesForNetwork(this.options.db, network.id);
+      if (!isEligibleExitNodeTarget(target, device.id, network.id, routes)) {
+        invalid(
+          "the selected device is not an eligible internet exit: it must be an approved device in this network that offers an approved exit node",
+        );
+      }
+    }
+
+    const revisions = await listRevisions(this.options.db, deviceId);
+    const latest = revisions[0];
+    const currentExit = exitTargetIdFromRevision(latest?.config);
+    if (currentExit === targetDeviceId) {
+      const tags = await this.tagsByDevice(actor.orgId, deviceId);
+      return this.dto(device, network, tags.get(deviceId) ?? []);
+    }
+    const config = normalizeDesiredConfig(latest?.config ?? network.defaultConfig, {
+      networkLength: cidrPrefix(network.ipv4Cidr),
+    });
+    config.exitNodes = targetDeviceId ? [targetDeviceId] : [];
+    // The admin decision wins before the revision is compared, so a revision is
+    // created even when the client's deviation had the same effective value.
+    await this.options.deviations?.clearForAdminChange(
+      actor.orgId,
+      deviceId,
+      EXIT_NODES_FIELD,
+      actor.userId,
+      "exit node selected",
+    );
+    await this.recordPanelRevision(
+      actor,
+      device,
+      network,
+      config,
+      target
+        ? `settings:exit_node|${target.dnsName ?? target.hostname}`
+        : "settings:exit_node_none",
+      "settings",
+    );
+    const updated = (await getDevice(this.options.db, actor.orgId, deviceId)) ?? device;
+    await this.options.deviations?.expectPanelPush(updated);
+    await this.options.audit.record({
+      orgId: actor.orgId,
+      actorUserId: actor.userId,
+      action: "device.exit_node_updated",
+      targetType: "device",
+      targetId: deviceId,
+      metadata: {
+        networkId: network.id,
+        previousExitNodeDeviceId: currentExit,
+        exitNodeDeviceId: targetDeviceId,
+        exitNodeHostname: target ? (target.dnsName ?? target.hostname) : null,
+      },
+    });
+    this.options.push.schedule(deviceId, "exit node updated");
+    this.publishDevice(updated, "exit-node-updated");
+    const tags = await this.tagsByDevice(actor.orgId, deviceId);
+    return this.dto(updated, network, tags.get(deviceId) ?? []);
+  }
+
   async createRevision(
     actor: RequestActor,
     deviceId: string,
@@ -1330,28 +1519,73 @@ export class DeviceService {
     }
 
     const revisions = await listRevisions(this.options.db, deviceId);
-    const revisionNumber = nextRevisionNumber(
-      revisions.map((revision) => ({
-        revision: revision.revision,
-        config: revision.config,
-      })),
-    );
-    const revision = await insertRevision(this.options.db, {
-      orgId: actor.orgId,
-      networkId: network.id,
-      deviceId,
-      revision: revisionNumber,
+    const latest = revisions[0];
+    const currentExitIds = exitTargetIdsFromRevision(latest?.config);
+    const requestedExitIds =
+      input.config.exitNodes !== undefined ? config.exitNodes : currentExitIds;
+    if (input.config.exitNodes !== undefined) {
+      for (const requested of requestedExitIds) {
+        if (!UUID_RE.test(requested)) {
+          invalid(
+            "exitNodes must contain device ids, not addresses; the panel resolves the virtual IPv4",
+          );
+        }
+        if (currentExitIds.includes(requested)) continue;
+        const candidate = await getDevice(this.options.db, actor.orgId, requested);
+        if (!candidate) {
+          invalid("exitNodes must reference a device in this network");
+        }
+        if (candidate.id === device.id) {
+          invalid("a device cannot use itself as an internet exit");
+        }
+        if (candidate.networkId !== network.id) {
+          invalid("the exit device must belong to the same network");
+        }
+        const routes = await approvedRoutesForNetwork(this.options.db, network.id);
+        if (!isEligibleExitNodeTarget(candidate, device.id, network.id, routes)) {
+          invalid(
+            "the selected device is not an eligible internet exit: it must be an approved device in this network that offers an approved exit node",
+          );
+        }
+      }
+    }
+    config.exitNodes = requestedExitIds;
+    const exitChanged = !sameExitTargetList(currentExitIds, requestedExitIds);
+    const addressChanged =
+      config.virtualIpv4 !== undefined &&
+      config.virtualIpv4 !== device.virtualIpv4;
+
+    if (exitChanged) {
+      await this.options.deviations?.clearForAdminChange(
+        actor.orgId,
+        deviceId,
+        EXIT_NODES_FIELD,
+        actor.userId,
+        "config revision changed exit nodes",
+      );
+    }
+    const recorded = await this.recordPanelRevision(
+      actor,
+      device,
+      network,
       config,
-      note: input.note ?? "",
-      source: "manual",
-      policyVersion: network.policyVersion,
-      createdBy: actor.userId,
-    });
+      input.note ?? "",
+      "manual",
+    );
+    const revision =
+      (await getRevision(this.options.db, deviceId, recorded.revision)) ?? latest;
+    if (!revision) throw new AppError(500, "failed to create device revision");
     const updated = await updateDevice(this.options.db, deviceId, {
-      desiredRevision: revision.revision,
+      desiredRevision: recorded.revision,
       ...(config.virtualIpv4 ? { virtualIpv4: config.virtualIpv4 } : {}),
     });
     if (!updated) throw new AppError(500, "failed to update device");
+    if (exitChanged) {
+      await this.options.deviations?.expectPanelPush(updated);
+    }
+    if (addressChanged) {
+      await this.repushExitNodeUsers(deviceId, "exit node address changed", actor);
+    }
     await this.options.audit.record({
       orgId: actor.orgId,
       actorUserId: actor.userId,
@@ -1359,10 +1593,12 @@ export class DeviceService {
       targetType: "device",
       targetId: deviceId,
       metadata: {
-        revision: revision.revision,
+        revision: recorded.revision,
+        created: recorded.created,
         note: revision.note,
         virtualIpv4: config.virtualIpv4 ?? null,
         policyVersion: revision.policyVersion,
+        exitNodeDeviceIds: config.exitNodes,
       },
     });
     this.options.push.schedule(deviceId, "revision created");
@@ -1370,7 +1606,11 @@ export class DeviceService {
     const tags = await this.tagsByDevice(actor.orgId, deviceId);
     return {
       revision: this.revisionToDto(revision),
-      device: await this.dto(updated, network, tags.get(deviceId) ?? []),
+      device: await this.dto(
+        (await getDevice(this.options.db, actor.orgId, deviceId)) ?? updated,
+        network,
+        tags.get(deviceId) ?? [],
+      ),
     };
   }
 
@@ -1387,6 +1627,7 @@ export class DeviceService {
     if (!target) notFound(`revision ${targetRevision} not found`);
 
     const revisions = await listRevisions(this.options.db, deviceId);
+    const latest = revisions[0];
     const plan = planRollback(
       revisions.map((revision) => ({
         revision: revision.revision,
@@ -1399,23 +1640,51 @@ export class DeviceService {
       const used = await usedVirtualIps(this.options.db, network.id);
       this.validateAddress(network, config.virtualIpv4, used, device.virtualIpv4);
     }
-    const revision = await insertRevision(this.options.db, {
-      orgId: actor.orgId,
-      networkId: network.id,
-      deviceId,
-      revision: plan.revision,
+    const currentExitIds = exitTargetIdsFromRevision(latest?.config);
+    const restoredExitIds = exitTargetIdsFromRevision(config);
+    const exitChanged = !sameExitTargetList(currentExitIds, restoredExitIds);
+    const addressChanged =
+      config.virtualIpv4 !== undefined &&
+      config.virtualIpv4 !== device.virtualIpv4;
+
+    if (exitChanged) {
+      await this.options.deviations?.clearForAdminChange(
+        actor.orgId,
+        deviceId,
+        EXIT_NODES_FIELD,
+        actor.userId,
+        "rollback changed exit nodes",
+      );
+    }
+    const recorded = await this.recordPanelRevision(
+      actor,
+      device,
+      network,
       config,
-      note: `rollback to revision ${targetRevision}`,
-      source: "rollback",
-      policyVersion: target.policyVersion,
-      rollbackOfRevision: plan.rollbackOfRevision,
-      createdBy: actor.userId,
-    });
+      `rollback to revision ${targetRevision}`,
+      "rollback",
+      target.policyVersion,
+      plan.rollbackOfRevision,
+    );
+    const revision =
+      (await getRevision(this.options.db, deviceId, recorded.revision)) ?? latest;
+    if (!revision) throw new AppError(500, "failed to create device revision");
     const updated = await updateDevice(this.options.db, deviceId, {
-      desiredRevision: revision.revision,
+      desiredRevision: recorded.revision,
       ...(config.virtualIpv4 ? { virtualIpv4: config.virtualIpv4 } : {}),
     });
     if (!updated) throw new AppError(500, "failed to update device");
+    // Rollback restores the device's own settings from the target revision.
+    // Compiled network-wide parts (ACL, peers, routes, the target's address)
+    // are recomputed from current network state, not from history. An active
+    // deviation for a setting the rollback actually changes is cleared: the
+    // panel decision wins. Other deviations stay.
+    if (exitChanged) {
+      await this.options.deviations?.expectPanelPush(updated);
+    }
+    if (addressChanged) {
+      await this.repushExitNodeUsers(deviceId, "exit node address changed", actor);
+    }
     await this.options.audit.record({
       orgId: actor.orgId,
       actorUserId: actor.userId,
@@ -1423,17 +1692,23 @@ export class DeviceService {
       targetType: "device",
       targetId: deviceId,
       metadata: {
-        revision: revision.revision,
+        revision: recorded.revision,
+        created: recorded.created,
         rollbackOf: targetRevision,
         policyVersion: revision.policyVersion,
+        clearedExitDeviation: exitChanged,
       },
     });
-    this.options.push.schedule(deviceId, "rollback");
+    if (recorded.created) this.options.push.schedule(deviceId, "rollback");
     this.publishDevice(updated, "rollback");
     const tags = await this.tagsByDevice(actor.orgId, deviceId);
     return {
       revision: this.revisionToDto(revision),
-      device: await this.dto(updated, network, tags.get(deviceId) ?? []),
+      device: await this.dto(
+        (await getDevice(this.options.db, actor.orgId, deviceId)) ?? updated,
+        network,
+        tags.get(deviceId) ?? [],
+      ),
     };
   }
 
@@ -1528,6 +1803,9 @@ export class DeviceService {
         push: this.options.push,
         ...(this.options.credentials
           ? { credentials: this.options.credentials }
+          : {}),
+        ...(this.options.revisions
+          ? { revisions: this.options.revisions }
           : {}),
       },
       {
@@ -1653,7 +1931,7 @@ export class DeviceService {
       network,
       "settings:endpoints",
     );
-    await this.repushNetwork(network.id, "peer endpoints updated");
+    await this.repushNetwork(network.id, "peer endpoints updated", actor);
     this.options.realtime?.publish({
       type: "network.updated",
       orgId: actor.orgId,
@@ -1753,7 +2031,7 @@ export class DeviceService {
       network,
       isHub ? "settings:hub_updated" : "settings:hub_disabled",
     );
-    await this.repushNetwork(network.id, isHub ? "hub enabled" : "hub disabled");
+    await this.repushNetwork(network.id, isHub ? "hub enabled" : "hub disabled", actor);
     this.options.realtime?.publish({
       type: "network.updated",
       orgId: actor.orgId,
@@ -1800,12 +2078,7 @@ export class DeviceService {
     note: string,
   ): Promise<Device> {
     try {
-      await recordSettingsRevision(this.options.db, {
-        actor: { orgId: actor.orgId, userId: actor.userId },
-        device,
-        network,
-        note,
-      });
+      await this.recordPanelRevision(actor, device, network, undefined, note, "settings");
     } catch (error) {
       this.options.logger.warn("failed to record a settings revision", {
         deviceId: device.id,
@@ -1815,8 +2088,110 @@ export class DeviceService {
     return (await getDevice(this.options.db, actor.orgId, device.id)) ?? device;
   }
 
-  private async repushNetwork(networkId: string, reason: string): Promise<void> {
-    await pushNetworkDevices(this.options.db, this.options.push, networkId, reason);
+  /**
+   * One panel-side revision writer. When the snapshot did not change the
+   * service returns the current revision and nothing is appended; the caller
+   * may still have changed a field that is not compiled (audit only).
+   */
+  private async recordPanelRevision(
+    actor: RequestActor,
+    device: Device,
+    network: Network,
+    config: DesiredConfig | undefined,
+    note: string,
+    source: "manual" | "rollback" | "settings" | "approval",
+    policyVersion?: number | null,
+    rollbackOfRevision?: number,
+  ): Promise<{ revision: number; created: boolean }> {
+    if (this.options.revisions) {
+      const result = await this.options.revisions.record({
+        actor: {
+          orgId: actor.orgId,
+          userId: actor.userId,
+          source,
+          note,
+        },
+        device,
+        network,
+        ...(config ? { config } : {}),
+        ...(policyVersion !== undefined ? { policyVersion } : {}),
+        ...(rollbackOfRevision !== undefined ? { rollbackOfRevision } : {}),
+        backfillLegacy: false,
+      });
+      return { revision: result.revision, created: result.created };
+    }
+    // Fallback for unit tests that construct the service without a revision
+    // recorder: keep the old append-only behaviour.
+    const revisions = await listRevisions(this.options.db, device.id);
+    const latest = revisions[0];
+    const effective =
+      config ??
+      normalizeDesiredConfig(latest?.config ?? network.defaultConfig, {
+        networkLength: cidrPrefix(network.ipv4Cidr),
+      });
+    const revisionNumber = nextRevisionNumber(
+      revisions.map((row) => ({ revision: row.revision, config: row.config })),
+    );
+    const revision = await insertRevision(this.options.db, {
+      orgId: actor.orgId,
+      networkId: network.id,
+      deviceId: device.id,
+      revision: revisionNumber,
+      config: effective as unknown as Record<string, unknown>,
+      note: note.slice(0, 500),
+      source,
+      policyVersion: policyVersion ?? latest?.policyVersion ?? network.policyVersion,
+      rollbackOfRevision: rollbackOfRevision ?? null,
+      createdBy: actor.userId,
+    });
+    await updateDevice(this.options.db, device.id, {
+      desiredRevision: revision.revision,
+      exitDeviceId: exitDeviceIdFromConfig(effective),
+    });
+    return { revision: revision.revision, created: true };
+  }
+
+  private async repushNetwork(
+    networkId: string,
+    reason: string,
+    actor?: RequestActor,
+  ): Promise<void> {
+    await pushNetworkDevices(
+      this.options.db,
+      this.options.push,
+      networkId,
+      reason,
+      this.options.revisions,
+      actor
+        ? {
+            orgId: actor.orgId,
+            userId: actor.userId,
+            source: "settings",
+            note: reason,
+          }
+        : undefined,
+    );
+  }
+
+  /**
+   * Recomputes the devices that selected `targetDeviceId` after its virtual
+   * address changed, and schedules their pushes.
+   */
+  private async repushExitNodeUsers(
+    targetDeviceId: string,
+    reason: string,
+    actor?: RequestActor,
+  ): Promise<void> {
+    if (!this.options.revisions) return;
+    const created = await this.options.revisions.recomputeExitNodeUsers(
+      targetDeviceId,
+      {
+        userId: actor?.userId ?? null,
+        source: "system",
+        note: reason,
+      },
+    );
+    for (const deviceId of created) this.options.push.schedule(deviceId, reason);
   }
 
   /**

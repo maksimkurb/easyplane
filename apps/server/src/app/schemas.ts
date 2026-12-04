@@ -201,6 +201,8 @@ export const deviceSchema = z.object({
   tags: z.array(z.string()),
   /** Exit-node badge: advertised-and-pending vs approved. */
   exitNode: z.enum(["none", "proposed", "approved"]),
+  /** Device used as this device's internet exit, or null. */
+  exitNodeDeviceId: z.string().nullable(),
   /** Client's instance file is read-only (the panel cannot read/change it). */
   configManagedLocally: z.boolean(),
   reportedState: z.record(z.string(), z.unknown()),
@@ -296,9 +298,11 @@ export const revisionSchema = z.object({
   revision: z.number().int(),
   config: z.record(z.string(), z.unknown()),
   note: z.string(),
-  source: z.enum(["approval", "manual", "rollback", "policy", "settings"]),
+  source: z.enum(["approval", "manual", "rollback", "policy", "settings", "system"]),
   policyVersion: z.number().int().nullable(),
   rollbackOfRevision: z.number().int().nullable(),
+  /** Secret-free effective snapshot; null on pre-snapshot revisions. */
+  snapshot: z.record(z.string(), z.unknown()).nullable(),
   createdBy: z.string().nullable(),
   createdByEmail: z.string().nullable(),
   createdAt: z.string(),
@@ -475,6 +479,38 @@ export const rotateNetworkSecretResponseSchema = z.object({
   /** The bundled rendezvous node must use the same secret. */
   rendezvousNote: z.string().optional(),
 });
+
+export const exitNodeTargetSchema = z.object({
+  deviceId: z.string(),
+  hostname: z.string(),
+  ipv4: z.string().nullable(),
+  eligible: z.boolean(),
+});
+
+export const deviceExitNodeOptionsSchema = z.object({
+  selected: exitNodeTargetSchema.nullable(),
+  targets: z.array(exitNodeTargetSchema),
+});
+
+export const updateDeviceExitNodeSchema = z
+  .object({
+    /** Target device id, or null to stop using an internet exit. */
+    deviceId: z.string().uuid().nullable(),
+  })
+  .strict();
+
+export const deviationSchema = z.object({
+  id: z.string(),
+  field: z.string(),
+  baseRevision: z.number().int(),
+  panelValue: z.unknown(),
+  clientValue: z.unknown(),
+  origin: z.enum(["client", "baseline"]),
+  firstSeenAt: z.string(),
+  lastSeenAt: z.string(),
+});
+
+export const deviationsSchema = z.array(deviationSchema);
 
 export const createRevisionSchema = z
   .object({

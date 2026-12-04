@@ -64,6 +64,17 @@ export function allocateIpv4(cidr: string, used: Iterable<string>): string | nul
   return null;
 }
 
+/** True when an IPv4 address lies inside a CIDR (including network/broadcast). */
+export function ipv4InCidr(address: string, cidr: string): boolean {
+  try {
+    const { base, size } = parseCidr(cidr);
+    const value = parseIpv4(address);
+    return value >= base && value < base + size;
+  } catch {
+    return false;
+  }
+}
+
 /** Prefix length encoded in a CIDR (e.g. 24 for 10.144.144.0/24). */
 export function cidrPrefix(cidr: string): number {
   return parseCidr(cidr).prefix;

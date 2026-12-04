@@ -5,6 +5,7 @@ import { credentialPublicKey } from "../security/credential-keys.js";
 import { managedCredentialsMatch } from "./credentials.js";
 import { vpnPortalConfigMatches, describeVpnPortalMismatch } from "./wireguard.js";
 import { cidrPrefix, parseIpv4 } from "./ip.js";
+import { sameExitNodeList } from "./exit-nodes.js";
 import { canonicalAcl } from "./policy/canonical.js";
 import { z } from "zod";
 
@@ -52,6 +53,11 @@ export const desiredConfigSchema = z
      */
     proxyCidrs: z.array(z.string().min(1).max(64)).max(256).default([]),
     routes: z.array(z.string().min(1).max(64)).max(256).default([]),
+    /**
+     * Exit targets selected in the panel, as device ids (resolved to virtual
+     * IPv4 at compile time). Empty list = no exit. Legacy revisions may contain
+     * addresses; they are treated as inert.
+     */
     exitNodes: z.array(z.string().min(1).max(128)).max(256).default([]),
     /**
      * Install the network's approved subnet routes towards this device
@@ -137,6 +143,11 @@ export interface BuildNetworkConfigOptions {
   enableExitNode?: boolean;
   /** Routes installed towards the overlay (accept routes). */
   manualRoutes?: string[];
+  /**
+   * Effective internet exits (virtual IPv4) after applying an accepted client
+   * deviation. Omitted means "no exit".
+   */
+  exitNodes?: string[];
   /** Compiled ACL for this device, if a policy exists. */
   acl?: acl.Acl;
   /**
@@ -202,6 +213,7 @@ export function buildNetworkConfig(
     relayNetworkWhitelist: options.stored.relayNetworkWhitelist,
     proxyCidrs: options.proxyCidrs ?? [],
     enableExitNode: options.enableExitNode,
+    exitNodes: options.exitNodes ?? [],
     routes: options.manualRoutes ?? [],
     // Always constrain route installation: EasyTier otherwise installs every
     // proxy CIDR a peer advertises. An empty list means "install nothing",
@@ -213,7 +225,6 @@ export function buildNetworkConfig(
 
   return {
     ...base,
-    exitNodes: [],
     ...(options.managedCredentials !== undefined
       ? { managedCredentials: options.managedCredentials }
       : {}),
@@ -316,6 +327,10 @@ export function configMatchesDesired(
   };
   if (!sameSet(remote.proxyCidrs ?? [], desired.proxyCidrs ?? [])) return false;
   if (!sameSet(remote.routes ?? [], desired.routes ?? [])) return false;
+
+  // `exit_nodes` is an ordered priority list; the first reachable exit wins,
+  // so a reordering is a real change and must not be normalised away.
+  if (!sameExitNodeList(remote.exitNodes, desired.exitNodes)) return false;
 
   if (canonicalAcl(remote.acl) !== canonicalAcl(desired.acl)) return false;
 
@@ -425,6 +440,7 @@ export function describeConfigMismatch(
   }
   check("proxyCidrs", [...(remote.proxyCidrs ?? [])].sort(), [...(desired.proxyCidrs ?? [])].sort());
   check("routes", [...(remote.routes ?? [])].sort(), [...(desired.routes ?? [])].sort());
+  check("exitNodes", remote.exitNodes ?? [], desired.exitNodes ?? []);
   check(
     "listenerUrls",
     [...(remote.listenerUrls ?? [])].map((u) => u.replace(/\/+$/, "")).sort(),

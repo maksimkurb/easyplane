@@ -64,6 +64,9 @@ import type { MetricsRegistry } from "../observability/metrics.js";
 import { METRIC_NAMES } from "../observability/metrics.js";
 import type { AuditService } from "./audit.js";
 import type { DeviceSessionRegistry } from "./device-sessions.js";
+import type { DeviationService } from "./deviation-service.js";
+import type { RevisionService } from "./revision-service.js";
+import { resolveExitNodeIps } from "../domain/exit-nodes.js";
 
 export interface PushResult {
   status: "pushed" | "already-in-sync" | "skipped" | "error";
@@ -125,6 +128,10 @@ export interface PushServiceOptions {
    * list of a network that opted in (`networks.use_rendezvous`).
    */
   rendezvousEndpoints?: readonly string[];
+  /** Client-side deviations from the current revision. */
+  deviations?: DeviationService;
+  /** Panel-side revision recorder used by `pushNetworkDevices`. */
+  revisions?: RevisionService;
   /**
    * Credential-mode hooks (docs/CREDENTIALS.md). Wired to CredentialService.
    * An anchor receives every active member credential in
@@ -157,18 +164,39 @@ export function instanceIdFor(networkId: string, deviceId: string): string {
   return deterministicUuid("easyplane.network-instance", networkId, deviceId);
 }
 
-/** Schedules a push for every approved device of a network. */
+/**
+ * Schedules a push for every approved device of a network. When a revision
+ * service is supplied, the effective config is recomputed first: only devices
+ * whose compiled config actually changed get a revision (docs: every effective
+ * change is a revision, no duplicates from recomputation).
+ */
 export async function pushNetworkDevices(
   db: DbExecutor,
   push: PushService,
   networkId: string,
   reason: string,
+  revisions?: RevisionService,
+  meta?: {
+    orgId?: string;
+    userId?: string | null;
+    source?: "system" | "settings" | "policy";
+    note?: string;
+  },
 ): Promise<number> {
   const rows = await db.query.devices.findMany({
     where: (table, { and, eq }) =>
       and(eq(table.networkId, networkId), eq(table.state, "approved")),
     orderBy: (table, { asc }) => [asc(table.createdAt), asc(table.id)],
   });
+  const revisionService = revisions ?? push.revisions;
+  if (revisionService) {
+    await revisionService.recomputeNetwork(networkId, {
+      ...(meta?.orgId ? { orgId: meta.orgId } : {}),
+      userId: meta?.userId ?? null,
+      source: meta?.source ?? "system",
+      note: meta?.note ?? reason,
+    });
+  }
   for (const device of rows) push.schedule(device.id, reason);
   return rows.length;
 }
@@ -189,6 +217,11 @@ export class PushService {
   private readonly lastLoggedDrift = new Map<string, string>();
   private timer: NodeJS.Timeout | undefined;
   private stopped = true;
+
+  /** Exposed so `pushNetworkDevices` can reuse it without threading a param. */
+  get revisions(): RevisionService | undefined {
+    return this.options.revisions;
+  }
 
   constructor(private readonly options: PushServiceOptions) {}
 
@@ -279,7 +312,7 @@ export class PushService {
   }
 
   private async ensureInner(deviceId: string): Promise<PushResult> {
-    const device = await getDeviceById(this.options.db, deviceId);
+    let device = await getDeviceById(this.options.db, deviceId);
     if (!device) return { status: "skipped", reason: "device not found" };
     if (device.state !== "approved") {
       return { status: "skipped", reason: `device is ${device.state}` };
@@ -350,6 +383,22 @@ export class PushService {
                 deviceId,
                 error: error instanceof Error ? error.message : String(error),
               });
+            }
+            if (this.options.deviations) {
+              const changed = await this.options.deviations.reconcileExitNodes({
+                device,
+                network,
+                latest: {
+                  revision: latest.revision,
+                  config: latest.config,
+                },
+                reported: reported.config,
+                mode: "observe",
+              });
+              if (changed) {
+                device =
+                  (await getDeviceById(this.options.db, deviceId)) ?? device;
+              }
             }
             const desired = await this.desiredConfigFor(
               device,
@@ -435,12 +484,20 @@ export class PushService {
     network: Network,
     rawConfig: Record<string, unknown>,
     policyVersion: number | null,
-  ): Promise<{ config: manage.NetworkConfig; portalFingerprint: string | null }> {    const [approvedRoutes, deviceRoutes, compiledAcl, peerRecords] = await Promise.all([
+  ): Promise<{ config: manage.NetworkConfig; portalFingerprint: string | null }> {
+    const [approvedRoutes, deviceRoutes, compiledAcl, peerRecords] = await Promise.all([
       approvedRoutesForNetwork(this.options.db, network.id),
       listDeviceRoutes(this.options.db, device.id),
       this.aclFor(network, device, policyVersion),
       listNetworkPeerRecords(this.options.db, network.id),
     ]);
+    const exitNodes = this.options.deviations
+      ? await this.options.deviations.effectiveExitNodes(
+          device,
+          rawConfig,
+          network,
+        )
+      : await this.panelExitNodes(device, network, rawConfig, approvedRoutes);
     const role = effectiveRole(network.accessMode, device.role);
     const credentialMode = network.accessMode === "credentials";
     let managedCredentials: manage.ManagedCredentialConfig[] | undefined;
@@ -522,6 +579,7 @@ export class PushService {
       deviceRoutes,
       compiledAcl,
       peerUrls,
+      exitNodes,
       { managedCredentials, memberCredentialSecret, role },
       vpnPortal,
     );
@@ -570,6 +628,30 @@ export class PushService {
     );
   }
 
+  /**
+   * Fallback when no DeviationService is wired (unit tests): resolve the
+   * revision's target ids directly. The app path uses the deviation service,
+   * which also applies accepted client values.
+   */
+  private async panelExitNodes(
+    device: Device,
+    network: Network,
+    rawConfig: Record<string, unknown>,
+    approvedRoutes: Awaited<ReturnType<typeof approvedRoutesForNetwork>>,
+  ): Promise<string[]> {
+    const stored = normalizeDesiredConfig(rawConfig);
+    if (stored.exitNodes.length === 0) return [];
+    const devices = await this.options.db.query.devices.findMany({
+      where: (table, { eq }) => eq(table.networkId, network.id),
+    });
+    return resolveExitNodeIps(
+      { id: device.id, networkId: network.id },
+      stored.exitNodes,
+      devices,
+      approvedRoutes,
+    );
+  }
+
   private buildConfig(
     device: Device,
     network: Network,
@@ -579,6 +661,7 @@ export class PushService {
     deviceRoutes: Awaited<ReturnType<typeof listDeviceRoutes>>,
     compiledAcl: acl.Acl | undefined,
     peerUrls: string[],
+    exitNodes: string[],
     credentials: {
       managedCredentials?: manage.ManagedCredentialConfig[];
       memberCredentialSecret?: string;
@@ -627,6 +710,7 @@ export class PushService {
       manualRoutes: stored.acceptRoutes
         ? acceptedRoutesFor(approvedRoutes, device.id)
         : [],
+      exitNodes,
       acl: compiledAcl,
       p2pOnly: network.p2pOnly,
       // Credential mode always needs secure mode: it carries the Noise key
@@ -664,7 +748,7 @@ export class PushService {
     deviceId: string,
     options: { drift?: { fingerprint: string; reason: string } } = {},
   ): Promise<PushResult> {
-    const device = await getDeviceById(this.options.db, deviceId);
+    let device = await getDeviceById(this.options.db, deviceId);
     if (!device) return { status: "skipped", reason: "device not found" };
     if (device.state !== "approved") {
       return { status: "skipped", reason: `device is ${device.state}` };
@@ -692,6 +776,33 @@ export class PushService {
     const revisions = await listRevisions(this.options.db, deviceId);
     const latest = revisions[0];
     if (!latest) return { status: "skipped", reason: "no desired config" };
+
+    // Read before pushing so a just-made client change is not erased by this
+    // push. The value is kept as a deviation and compiled into the config, so
+    // no extra restart is needed.
+    if (this.options.deviations) {
+      try {
+        const listed = await client.remote.listNetworkInstance();
+        if (listed.includes(instanceId)) {
+          const reported = await client.remote.getNetworkInstanceConfig(instanceId);
+          const changed = await this.options.deviations.reconcileExitNodes({
+            device,
+            network,
+            latest: { revision: latest.revision, config: latest.config },
+            reported: reported.config,
+            mode: "pre_push",
+          });
+          if (changed) {
+            device = (await getDeviceById(this.options.db, deviceId)) ?? device;
+          }
+        }
+      } catch (error) {
+        this.options.logger.debug("pre-push config read failed", {
+          deviceId,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
 
     let desired: { config: manage.NetworkConfig; portalFingerprint: string | null };
     try {
@@ -796,6 +907,26 @@ export class PushService {
       manualRoutesEnforcedAt: now,
       ...(reportedState !== device.reportedState ? { reportedState } : {}),
     });
+    if (this.options.deviations) {
+      const panelExitNodes = await this.options.deviations.panelExitNodes(
+        device,
+        latest.config,
+        network,
+      );
+      let reportedExitNodes: string[] | null = null;
+      try {
+        const reported = await client.remote.getNetworkInstanceConfig(instanceId);
+        reportedExitNodes = reported.config?.exitNodes ?? [];
+      } catch {
+        reportedExitNodes = null;
+      }
+      await this.options.deviations.recordPostPush({
+        device,
+        revision: latest.revision,
+        panelExitNodes,
+        reportedExitNodes,
+      });
+    }
     await this.options.audit.record({
       orgId: device.orgId,
       actorType: "system",

@@ -61,8 +61,8 @@ import type { DeviceSessionRegistry } from "./device-sessions.js";
 import { AppError, conflict, invalid, notFound } from "./errors.js";
 import type { RequestActor } from "./device-service.js";
 import { instanceIdFor, type PushService } from "./push-service.js";
-import { recordSettingsRevision } from "./settings-revision.js";
 import { propagateTagChange } from "./tag-propagation.js";
+import type { RevisionService } from "./revision-service.js";
 
 export interface WireguardClientDto {
   id: string;
@@ -123,6 +123,8 @@ export interface WireguardServiceOptions {
   sessions: DeviceSessionRegistry;
   logger: Logger;
   realtime?: RealtimeHub;
+  /** Panel-side revision recorder; optional in unit tests. */
+  revisions?: RevisionService;
 }
 
 function statusRecord(row: WireguardClient): Record<string, unknown> {
@@ -298,12 +300,19 @@ export class WireguardService {
     note: string,
   ): Promise<void> {
     try {
-      await recordSettingsRevision(this.options.db, {
-        actor: { orgId: actor.orgId, userId: actor.userId },
-        device: hub,
-        network,
-        note,
-      });
+      if (this.options.revisions) {
+        await this.options.revisions.record({
+          actor: {
+            orgId: actor.orgId,
+            userId: actor.userId,
+            source: "settings",
+            note,
+          },
+          device: hub,
+          network,
+          backfillLegacy: false,
+        });
+      }
     } catch (error) {
       this.options.logger.warn("failed to record a WireGuard revision", {
         deviceId: hub.id,

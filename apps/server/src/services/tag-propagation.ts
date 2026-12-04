@@ -12,6 +12,7 @@ import {
   type PolicyDocument,
 } from "../domain/policy/index.js";
 import { pushNetworkDevices, type PushService } from "./push-service.js";
+import type { RevisionService } from "./revision-service.js";
 
 /**
  * The credential service surface needed to keep EasyTier ACL groups in sync
@@ -31,6 +32,7 @@ export interface TagPropagationDeps {
   db: DbExecutor;
   push: PushService;
   credentials?: CredentialGroupSync;
+  revisions?: RevisionService;
 }
 
 export interface TagChange {
@@ -103,7 +105,19 @@ export async function propagateTagChange(
   }
 
   for (const networkId of networkIds) {
-    await pushNetworkDevices(deps.db, deps.push, networkId, change.reason);
+    await pushNetworkDevices(
+      deps.db,
+      deps.push,
+      networkId,
+      change.reason,
+      deps.revisions,
+      {
+        orgId: change.orgId,
+        userId: change.actorUserId,
+        source: "system",
+        note: change.reason,
+      },
+    );
   }
 }
 

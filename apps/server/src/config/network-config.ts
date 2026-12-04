@@ -32,6 +32,8 @@ export interface MinimalNetworkConfigOptions {
   enableManualRoutes?: boolean;
   /** Use the device as an exit node (`--enable-exit-node`). */
   enableExitNode?: boolean;
+  /** Internet exits this instance sends traffic to, as virtual IPv4 addresses. */
+  exitNodes?: string[];
   /** Compiled ACL; `undefined` leaves EasyTier's ACL filter disabled. */
   acl?: acl.Acl;
 }
@@ -71,7 +73,7 @@ export function buildMinimalNetworkConfig(options: MinimalNetworkConfigOptions):
     enableManualRoutes:
       options.enableManualRoutes ?? (options.routes ?? []).length > 0,
     enableExitNode: options.enableExitNode,
-    exitNodes: [],
+    exitNodes: options.exitNodes ?? [],
     mappedListeners: [],
     portForwards: [],
     managedCredentials: [],

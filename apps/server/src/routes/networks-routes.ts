@@ -151,6 +151,14 @@ export function registerNetworkRoutes(
           "magic dns updated",
         );
       }
+      if (network.ipv4Cidr !== before.ipv4Cidr) {
+        await pushNetworkDevices(
+          context.db,
+          context.push,
+          request.params.networkId,
+          "network cidr updated",
+        );
+      }
       if (
         network.useRendezvous !== before.useRendezvous ||
         network.p2pOnly !== before.p2pOnly

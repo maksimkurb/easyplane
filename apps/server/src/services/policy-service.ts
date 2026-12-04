@@ -62,6 +62,7 @@ import { canonicalAcl } from "../domain/policy/canonical.js";
 import { cidrPrefix } from "../domain/ip.js";
 import { normalizeCidr } from "../domain/routes.js";
 import { nextRevisionNumber } from "../domain/revisions.js";
+import type { RevisionService } from "./revision-service.js";
 import type { SecretBox } from "../security/crypto.js";
 import { AppError, invalid, notFound } from "./errors.js";
 import type { RealtimeHub } from "../realtime/hub.js";
@@ -301,6 +302,8 @@ export interface PolicyServiceOptions {
   realtime?: RealtimeHub;
   /** Credential lifecycle (credentials networks); optional in unit tests. */
   credentials?: CredentialGroupSync;
+  /** Panel-side revision recorder; optional in unit tests. */
+  revisions?: RevisionService;
 }
 
 interface LoadedInput {
@@ -1133,7 +1136,13 @@ export class PolicyService {
     let revisionsCreated = 0;
     const revisionVersion = mode === "open" ? 0 : version;
     for (const device of approvedDevices) {
-      await this.createPolicyRevision(actor, network, device, revisionVersion);
+      const created = await this.createPolicyRevision(
+        actor,
+        updated,
+        device,
+        revisionVersion,
+      );
+      if (!created) continue;
       revisionsCreated += 1;
       this.options.push.schedule(device.id, "policy updated");
     }
@@ -1172,7 +1181,24 @@ export class PolicyService {
     network: Network,
     device: { id: string },
     version: number,
-  ): Promise<void> {
+  ): Promise<boolean> {
+    if (this.options.revisions) {
+      const row = await getDeviceById(this.db, device.id);
+      if (!row) return false;
+      const result = await this.options.revisions.record({
+        actor: {
+          orgId: actor.orgId,
+          userId: actor.userId,
+          source: "policy",
+          note: `policy v${version}`,
+        },
+        device: row,
+        network,
+        policyVersion: version,
+        backfillLegacy: true,
+      });
+      return result.created;
+    }
     const revisions = await listRevisions(this.db, device.id);
     const latest = revisions[0];
     const config = latest
@@ -1200,6 +1226,7 @@ export class PolicyService {
       createdBy: actor.userId,
     });
     await updateDevice(this.db, device.id, { desiredRevision: revision.revision });
+    return true;
   }
 
   /** Switches the access mode without touching the stored document. */
@@ -1218,8 +1245,16 @@ export class PolicyService {
       (device) => device.networkId === networkId,
     );
     const revisionVersion = mode === "open" ? 0 : network.policyVersion;
+    let revisionsCreated = 0;
     for (const device of approvedDevices) {
-      await this.createPolicyRevision(actor, network, device, revisionVersion);
+      const created = await this.createPolicyRevision(
+        actor,
+        updated,
+        device,
+        revisionVersion,
+      );
+      if (!created) continue;
+      revisionsCreated += 1;
       this.options.push.schedule(device.id, `policy mode ${mode}`);
     }
     await this.options.audit.record({
@@ -1234,9 +1269,9 @@ export class PolicyService {
       type: "policy.updated",
       orgId: actor.orgId,
       networkId,
-      data: { networkId, version: revisionVersion, revisionsCreated: approvedDevices.length, mode },
+      data: { networkId, version: revisionVersion, revisionsCreated, mode },
     });
-    return { version: revisionVersion, mode, revisionsCreated: approvedDevices.length };
+    return { version: revisionVersion, mode, revisionsCreated };
   }
 
   /** Removes the network policy: EasyTier's ACL filter is disabled again. */
@@ -1253,8 +1288,11 @@ export class PolicyService {
     const approvedDevices = (await listDevicesForReconcile(this.db, actor.orgId)).filter(
       (device) => device.networkId === networkId,
     );
+    let revisionsCreated = 0;
     for (const device of approvedDevices) {
-      await this.createPolicyRevision(actor, network, device, 0);
+      const created = await this.createPolicyRevision(actor, updated, device, 0);
+      if (!created) continue;
+      revisionsCreated += 1;
       this.options.push.schedule(device.id, "policy disabled");
     }
     await this.options.audit.record({
@@ -1269,9 +1307,9 @@ export class PolicyService {
       type: "policy.updated",
       orgId: actor.orgId,
       networkId,
-      data: { networkId, version: 0, revisionsCreated: approvedDevices.length, mode: "open" },
+      data: { networkId, version: 0, revisionsCreated, mode: "open" },
     });
-    return { revisionsCreated: approvedDevices.length };
+    return { revisionsCreated };
   }
 
   /** Validates an unsaved document and answers "can A reach B on port P?". */

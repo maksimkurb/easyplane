@@ -9,8 +9,10 @@ import {
   approveDeviceSchema,
   createRevisionResponseSchema,
   createRevisionSchema,
+  deviceExitNodeOptionsSchema,
   deviceSchema,
   deviceStateSchema,
+  deviationsSchema,
   okSchema,
   paramsDeviceSchema,
   paramsRevisionSchema,
@@ -20,6 +22,7 @@ import {
   setDeviceRoleSchema,
   updateDeviceDescriptionSchema,
   updateDeviceEndpointsSchema,
+  updateDeviceExitNodeSchema,
   updateDeviceHubSchema,
 } from "../app/schemas.js";
 import { pushNetworkDevices } from "../services/push-service.js";
@@ -349,6 +352,114 @@ export function registerDeviceRoutes(
           externalPort: request.body.externalPort,
           endpoints: request.body.endpoints,
         },
+      );
+    },
+  );
+
+  typed.get(
+    "/api/devices/:deviceId/exit-node",
+    {
+      schema: {
+        operationId: "listDeviceExitNodeTargets",
+        tags: ["devices"],
+        params: paramsDeviceSchema,
+        response: { 200: deviceExitNodeOptionsSchema },
+      },
+    },
+    async (request) => {
+      // Readable by anyone who can see the device; only changing it is admin.
+      const auth = requireAuth(request);
+      return context.devices.listExitNodeTargets(
+        {
+          orgId: auth.organisation.id,
+          userId: auth.user.id,
+          role: auth.user.role,
+        },
+        request.params.deviceId,
+      );
+    },
+  );
+
+  typed.put(
+    "/api/devices/:deviceId/exit-node",
+    {
+      schema: {
+        operationId: "updateDeviceExitNode",
+        tags: ["devices"],
+        params: paramsDeviceSchema,
+        body: updateDeviceExitNodeSchema,
+        response: { 200: deviceSchema },
+      },
+    },
+    async (request) => {
+      // Selecting an exit changes the device's internet path: admin only.
+      const auth = requireRole(request, ["admin"]);
+      return context.devices.setExitNode(
+        {
+          orgId: auth.organisation.id,
+          userId: auth.user.id,
+          role: auth.user.role,
+        },
+        request.params.deviceId,
+        request.body.deviceId,
+      );
+    },
+  );
+
+  typed.get(
+    "/api/devices/:deviceId/deviations",
+    {
+      schema: {
+        operationId: "listDeviceDeviations",
+        tags: ["devices"],
+        params: paramsDeviceSchema,
+        response: { 200: deviationsSchema },
+      },
+    },
+    async (request) => {
+      const auth = requireAuth(request);
+      const device = await context.devices.get(
+        {
+          orgId: auth.organisation.id,
+          userId: auth.user.id,
+          role: auth.user.role,
+        },
+        request.params.deviceId,
+      );
+      void device;
+      return context.deviations.list(request.params.deviceId);
+    },
+  );
+
+  typed.post(
+    "/api/devices/:deviceId/deviations/:field/revert",
+    {
+      schema: {
+        operationId: "revertDeviceDeviation",
+        tags: ["devices"],
+        params: z.object({
+          deviceId: z.string().uuid(),
+          field: z.string().min(1).max(64),
+        }),
+        response: { 200: deviceSchema },
+      },
+    },
+    async (request) => {
+      const auth = requireRole(request, ["admin"]);
+      await context.deviations.revert(
+        auth.organisation.id,
+        auth.user.id,
+        request.params.deviceId,
+        request.params.field,
+      );
+      await context.push.retry(request.params.deviceId);
+      return context.devices.get(
+        {
+          orgId: auth.organisation.id,
+          userId: auth.user.id,
+          role: auth.user.role,
+        },
+        request.params.deviceId,
       );
     },
   );

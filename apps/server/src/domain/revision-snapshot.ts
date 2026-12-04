@@ -1,0 +1,166 @@
+import type { acl } from "@easyplane/proto";
+
+import type { DesiredConfig } from "./desired-config.js";
+import { canonicalAcl } from "./policy/canonical.js";
+import {
+  acceptedRoutesFor,
+  approvedExitNode,
+  approvedSubnetCidrs,
+  declaredExitNode,
+  declaredSubnetCidrs,
+  type RouteRecord,
+} from "./routes.js";
+import { effectiveListenerUrls } from "./hub.js";
+
+/**
+ * Secret-free effective view of one device at one revision. Two snapshots are
+ * what the history UI diffs; they deliberately include the compiled parts
+ * (ACL, peers, routes, exit nodes) that are not stored in the raw revision, so
+ * a network-level change shows up as a readable difference on every device it
+ * actually affected.
+ *
+ * Never put `network_secret`, credential private keys, WireGuard private keys
+ * or managed-credential secrets in here.
+ */
+export interface RevisionSnapshot {
+  schema: 1;
+  networkName: string;
+  networkSecretRotatedAt: string | null;
+  hostname: string;
+  virtualIpv4: string | null;
+  networkLength: number | null;
+  accessMode: string;
+  networkingMethod: string;
+  publicServerUrl: string;
+  dhcp: boolean;
+  noTun: boolean;
+  mtu: number | null;
+  disableP2p: boolean | null;
+  latencyFirst: boolean | null;
+  acceptRoutes: boolean;
+  listeners: string[];
+  peers: string[];
+  relayNetworkWhitelist: string[];
+  proxyCidrs: string[];
+  routes: string[];
+  exitNodes: string[];
+  exitNodeEnabled: boolean;
+  magicDns: boolean;
+  p2pOnly: boolean;
+  secureMode: boolean;
+  /** Canonical ACL string; null means "no filter". */
+  acl: string | null;
+  /** Portal shape without the private key. */
+  wireGuardPortal: {
+    listenPort: number;
+    clients: Array<{ name: string; virtualIpv4: string; groups: string[] }>;
+  } | null;
+}
+
+export interface RevisionSnapshotInput {
+  network: {
+    networkName: string;
+    ipv4Cidr: string;
+    accessMode: string;
+    magicDnsEnabled: boolean;
+    p2pOnly: boolean;
+    useRendezvous: boolean;
+    secretRotatedAt?: Date | string | null;
+  };
+  device: {
+    id: string;
+    hostname: string;
+    dnsName: string | null;
+    virtualIpv4: string | null;
+    isHub: boolean;
+    listenPort: number | null;
+  };
+  config: DesiredConfig;
+  policyVersion: number | null;
+  peerUrls: readonly string[];
+  acl: acl.Acl | undefined;
+  approvedRoutes: readonly RouteRecord[];
+  deviceRoutes: readonly RouteRecord[];
+  /** Resolved virtual IPv4 addresses, in priority order. */
+  exitNodes: readonly string[];
+  wireGuardPortal?: {
+    listenPort: number;
+    clients: ReadonlyArray<{
+      name: string;
+      virtualIpv4: string;
+      groups: readonly string[];
+    }>;
+  };
+}
+
+export function buildRevisionSnapshot(
+  input: RevisionSnapshotInput,
+): RevisionSnapshot {
+  return {
+    schema: 1,
+    networkName: input.network.networkName,
+    networkSecretRotatedAt: input.network.secretRotatedAt
+      ? new Date(input.network.secretRotatedAt).toISOString()
+      : null,
+    hostname: input.device.dnsName ?? input.device.hostname,
+    virtualIpv4: input.device.virtualIpv4,
+    networkLength: input.config.networkLength ?? null,
+    accessMode: input.network.accessMode,
+    networkingMethod: input.config.networkingMethod,
+    publicServerUrl: input.config.publicServerUrl,
+    dhcp: input.config.dhcp,
+    noTun: input.config.noTun,
+    mtu: input.config.mtu ?? null,
+    disableP2p: input.config.disableP2p ?? null,
+    latencyFirst: input.config.latencyFirst ?? null,
+    acceptRoutes: input.config.acceptRoutes,
+    listeners: effectiveListenerUrls(input.config.listenerUrls, input.device),
+    peers: [...new Set(input.peerUrls)],
+    relayNetworkWhitelist: [...input.config.relayNetworkWhitelist],
+    proxyCidrs: [
+      ...new Set([
+        ...approvedSubnetCidrs(input.approvedRoutes, input.device.id),
+        ...declaredSubnetCidrs(input.deviceRoutes, input.device.id),
+      ]),
+    ].sort(),
+    routes: input.config.acceptRoutes
+      ? acceptedRoutesFor(input.approvedRoutes, input.device.id)
+      : [],
+    exitNodes: [...input.exitNodes],
+    exitNodeEnabled:
+      approvedExitNode(input.approvedRoutes, input.device.id) ||
+      declaredExitNode(input.deviceRoutes, input.device.id),
+    magicDns: input.network.magicDnsEnabled,
+    p2pOnly: input.network.p2pOnly,
+    secureMode:
+      input.network.useRendezvous || input.network.accessMode === "credentials",
+    acl: canonicalAcl(input.acl) || null,
+    wireGuardPortal: input.wireGuardPortal
+      ? {
+          listenPort: input.wireGuardPortal.listenPort,
+          clients: input.wireGuardPortal.clients.map((client) => ({
+            name: client.name,
+            virtualIpv4: client.virtualIpv4,
+            groups: [...client.groups],
+          })),
+        }
+      : null,
+  };
+}
+
+/** Deterministic JSON for equality checks and stable UI rendering. */
+export function snapshotJson(snapshot: RevisionSnapshot): string {
+  return JSON.stringify(sortKeys(snapshot));
+}
+
+function sortKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortKeys);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, entry]) => [key, sortKeys(entry)]),
+    );
+  }
+  return value;
+}

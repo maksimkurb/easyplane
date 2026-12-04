@@ -56,6 +56,12 @@ export const revisionSourceEnum = pgEnum("revision_source", [
   "policy",
   /** A user changed node settings (hub, WireGuard portal, tags, DNS name). */
   "settings",
+  /**
+   * The panel recomputed the effective config because network state changed
+   * (routes, peers, ACL, hub addresses, target re-addressing). The actor may be
+   * null; the note/reason says what happened.
+   */
+  "system",
 ]);
 
 /** A route a device asks to serve (subnet proxy) or be (exit node). */
@@ -180,6 +186,12 @@ export const networks = pgTable(
     /** AES-256-GCM ciphertext of the EasyTier `network_secret`. */
     secretCiphertext: text("secret_ciphertext").notNull(),
     /**
+     * When the secret was last rotated/aligned. Non-secret metadata that makes
+     * a secret change visible in revision snapshots and diffs without storing
+     * or hashing the secret itself.
+     */
+    secretRotatedAt: timestamp("secret_rotated_at", { withTimezone: true }),
+    /**
      * How devices authenticate. `shared_secret` (default): every device knows
      * the secret. `credentials`: anchors hold the secret and publish trusted
      * device keys; members join with a per-device, revocable credential.
@@ -296,6 +308,14 @@ export const devices = pgTable(
     /** Address reserved for this device in the network CIDR. */
     virtualIpv4: text("virtual_ipv4"),
     /**
+     * Denormalised mirror of the latest revision's exit target (`exitNodes[0]`
+     * when it is a device id). The revision is the source of truth; this column
+     * exists so lists and eligibility checks do not need one query per device.
+     * `ON DELETE SET NULL` cannot be expressed here because the same table owns
+     * the reference; deletion is handled by the service.
+     */
+    exitDeviceId: uuid("exit_device_id"),
+    /**
      * Unique, DNS-safe hostname inside the network. Authoritative for the
      * EasyTier `hostname` pushed to the client and for MagicDNS names.
      */
@@ -389,6 +409,14 @@ export const devices = pgTable(
     manualRoutesEnforcedAt: timestamp("manual_routes_enforced_at", {
       withTimezone: true,
     }),
+    /**
+     * Last reported config right after a successful push (or the first read
+     * after an upgrade). Secret-free. Used as the baseline for detecting
+     * client-side deviations without mistaking a push echo for a change.
+     * Shape: `{ revision, panelExitNodes, exitNodes, observedAt }`.
+     */
+    configBaseline: jsonb("config_baseline")
+      .$type<Record<string, unknown>>(),
     /** Last push failure, cleared on a successful push. */
     lastPushError: text("last_push_error"),
     lastPushAt: timestamp("last_push_at", { withTimezone: true }),
@@ -422,6 +450,7 @@ export const devices = pgTable(
     ),
     index("devices_state_idx").on(table.state),
     index("devices_org_idx").on(table.orgId),
+    index("devices_exit_device_idx").on(table.exitDeviceId),
   ],
 );
 
@@ -713,6 +742,13 @@ export const configRevisions = pgTable(
     policyVersion: integer("policy_version"),
     note: text("note").notNull().default(""),
     source: revisionSourceEnum("source").notNull().default("manual"),
+    /**
+     * Secret-free effective config snapshot (the raw revision + compiled ACL,
+     * peers, routes, exit nodes, listeners, portal). Diffing two snapshots is
+     * what the history UI shows. Null on revisions written before snapshots
+     * existed; a quiet baseline is filled lazily, never as a change.
+     */
+    snapshot: jsonb("snapshot").$type<Record<string, unknown>>(),
     rollbackOfRevision: integer("rollback_of_revision"),
     createdBy: uuid("created_by").references(() => users.id, {
       onDelete: "set null",
@@ -725,6 +761,65 @@ export const configRevisions = pgTable(
       table.revision,
     ),
     index("config_revisions_network_idx").on(table.networkId),
+  ],
+);
+
+/**
+ * A client-side change to a device-owned setting. A deviation is not a
+ * revision: revisions only describe panel-side decisions. The effective
+ * config is the current revision plus the active deviations (stage 1:
+ * `exit_nodes`), so a client value survives panel restarts and repushes until
+ * the client returns to the revision value or an admin reverts/changes it.
+ */
+export const deviceDeviations = pgTable(
+  "device_deviations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organisations.id, { onDelete: "cascade" }),
+    networkId: uuid("network_id")
+      .notNull()
+      .references(() => networks.id, { onDelete: "cascade" }),
+    deviceId: uuid("device_id")
+      .notNull()
+      .references(() => devices.id, { onDelete: "cascade" }),
+    /** Stable field name (`exit_nodes`). */
+    field: text("field").notNull(),
+    /** Revision the deviation was observed against. */
+    baseRevision: integer("base_revision").notNull(),
+    /** Value the panel revision specifies (non-secret, canonical form). */
+    panelValue: jsonb("panel_value").$type<unknown>().notNull(),
+    /** Value the client reports (non-secret, canonical form). */
+    clientValue: jsonb("client_value").$type<unknown>().notNull(),
+    /**
+     * `client` for an observed change, `baseline` for a value adopted quietly
+     * on upgrade. Both are honoured on every push; only the UI label differs.
+     */
+    origin: text("origin").$type<"client" | "baseline">().notNull().default("client"),
+    firstSeenAt: timestamp("first_seen_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    resolvedBy: uuid("resolved_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    /** `client_returned` | `admin_changed` | `reverted` | `superseded`. */
+    resolution: text("resolution"),
+    createdAt,
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("device_deviations_active_uq")
+      .on(table.deviceId, table.field)
+      .where(sql`${table.resolvedAt} IS NULL`),
+    index("device_deviations_device_idx").on(table.deviceId),
+    index("device_deviations_network_idx").on(table.networkId),
   ],
 );
 

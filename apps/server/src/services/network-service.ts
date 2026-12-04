@@ -926,6 +926,7 @@ export class NetworkService {
     }
     const updated = await updateNetwork(this.db, id, {
       secretCiphertext: this.secretBox.encrypt(this.rendezvous.secret),
+      secretRotatedAt: new Date(),
     });
     if (!updated) notFound("network not found");
     await this.audit.record({
@@ -1243,6 +1244,7 @@ export class NetworkService {
     const secret = generateNetworkSecret();
     const updated = await updateNetwork(this.db, id, {
       secretCiphertext: this.secretBox.encrypt(secret),
+      secretRotatedAt: new Date(),
     });
     if (!updated) throw new AppError(500, "failed to update network");
     await this.audit.record({

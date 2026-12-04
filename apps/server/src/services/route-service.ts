@@ -31,6 +31,7 @@ import { AppError, conflict, invalid, notFound } from "./errors.js";
 import type { RealtimeHub } from "../realtime/hub.js";
 import type { AuditService } from "./audit.js";
 import { pushNetworkDevices, type PushService } from "./push-service.js";
+import type { RevisionService } from "./revision-service.js";
 import type { RequestActor } from "./device-service.js";
 
 export interface DeviceRouteDto {
@@ -69,6 +70,8 @@ export interface RouteServiceOptions {
   push: PushService;
   /** Live browser fan-out; optional so unit tests can omit it. */
   realtime?: RealtimeHub;
+  /** Panel-side revision recorder; optional in unit tests. */
+  revisions?: RevisionService;
 }
 
 const REPORT_KEY = "routeReport";
@@ -290,6 +293,16 @@ export class RouteService {
       this.options.push,
       route.networkId,
       `route ${input.state}`,
+      this.options.revisions,
+      {
+        orgId: actor.orgId,
+        userId: actor.userId,
+        source: "system",
+        note:
+          route.kind === "exit_node"
+            ? `exit node offer ${input.state}`
+            : `subnet route ${input.state}`,
+      },
     );
     this.options.realtime?.publish({
       type: "route.updated",

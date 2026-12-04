@@ -104,6 +104,25 @@ export {
   type DesiredConfig,
 } from "./domain/desired-config.js";
 export {
+  EXIT_NODES_FIELD,
+  eligibleExitNodeTargets,
+  exitNodeIpv4For,
+  isDeclaredApprovedExitNode,
+  isEligibleExitNodeTarget,
+  normalizeExitNodeIps,
+  resolveExitNodeIps,
+  sameExitNodeList,
+  type ExitNodeRouteRecord,
+  type ExitNodeSourceDevice,
+  type ExitNodeTargetDevice,
+} from "./domain/exit-nodes.js";
+export {
+  buildRevisionSnapshot,
+  snapshotJson,
+  type RevisionSnapshot,
+  type RevisionSnapshotInput,
+} from "./domain/revision-snapshot.js";
+export {
   buildManagedCredentials,
   buildMemberSecureMode,
   credentialExpiry,
@@ -254,6 +273,18 @@ export {
   type RevisionDto,
 } from "./services/device-service.js";
 export { DeviceSessionRegistry } from "./services/device-sessions.js";
+export {
+  DeviationService,
+  type ConfigBaseline,
+  type DeviationDto,
+} from "./services/deviation-service.js";
+export {
+  RevisionService,
+  exitDeviceIdFromConfig,
+  type RecordedRevision,
+  type RevisionActor,
+  type RevisionSource,
+} from "./services/revision-service.js";
 export { InviteService, type InviteDto } from "./services/invite-service.js";
 export { NetworkService, type NetworkDto, type NetworkPeerDto } from "./services/network-service.js";
 export {

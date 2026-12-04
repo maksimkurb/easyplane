@@ -17,6 +17,8 @@ import { SecretBox } from "../security/crypto.js";
 import { AuditService } from "../services/audit.js";
 import { CredentialService } from "../services/credential-service.js";
 import { DeviceService } from "../services/device-service.js";
+import { DeviationService } from "../services/deviation-service.js";
+import { RevisionService } from "../services/revision-service.js";
 import { DeviceSessionRegistry } from "../services/device-sessions.js";
 import { InviteService } from "../services/invite-service.js";
 import { NetworkService } from "../services/network-service.js";
@@ -51,6 +53,8 @@ export interface AppContext {
   invites: InviteService;
   credentials: CredentialService;
   deviceSessions: DeviceSessionRegistry;
+  revisions: RevisionService;
+  deviations: DeviationService;
   push: PushService;
   devices: DeviceService;
   policies: PolicyService;
@@ -152,6 +156,16 @@ export async function createAppContext(
   let policies: PolicyService | undefined;
   let routes: RouteService | undefined;
   let devicesService: DeviceService | undefined;
+  const deviations = new DeviationService({ db, audit, logger });
+  const revisions = new RevisionService({
+    db,
+    logger,
+    rendezvousEndpoints: env.rendezvous.endpoints,
+    compileAcl: async (network, deviceId, policyVersion) => {
+      if (!policies) return undefined;
+      return policies.compileForVersion(network, deviceId, policyVersion);
+    },
+  });
   const push = new PushService({
     db,
     secretBox,
@@ -161,6 +175,8 @@ export async function createAppContext(
     reportIntervalMs: env.routeReportIntervalMs,
     metrics,
     rendezvousEndpoints: env.rendezvous.endpoints,
+    deviations,
+    revisions,
     credentials: {
       publishableMaterial: (networkId) =>
         credentialService.publishableMaterial(networkId),
@@ -190,8 +206,9 @@ export async function createAppContext(
     push,
     realtime,
     credentials: credentialService,
+    revisions,
   });
-  routes = new RouteService({ db, audit, push, realtime });
+  routes = new RouteService({ db, audit, push, realtime, revisions });
   const policyService = policies;
   const routeService = routes;
 
@@ -210,6 +227,8 @@ export async function createAppContext(
     heartbeatPersistIntervalMs: env.heartbeatPersistIntervalMs,
     listClients: () => controlPlane?.listClients() ?? [],
     credentials: credentialService,
+    revisions,
+    deviations,
   });
   devicesService = devices;
 
@@ -221,6 +240,7 @@ export async function createAppContext(
     sessions: deviceSessions,
     logger,
     realtime,
+    revisions,
   });
 
   const topology = new TopologyService({
@@ -313,6 +333,8 @@ export async function createAppContext(
     invites,
     credentials: credentialService,
     deviceSessions,
+    revisions,
+    deviations,
     push,
     devices,
     policies: policyService,
