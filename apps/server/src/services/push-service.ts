@@ -242,7 +242,12 @@ export class PushService {
     this.stopped = true;
     if (this.timer) clearInterval(this.timer);
     this.timer = undefined;
-    await Promise.allSettled([...this.inFlight.values()]);
+    // A finished push may have a queued follow-up: drop those, and wait for
+    // anything that still started, so nothing touches the database afterwards.
+    while (this.inFlight.size > 0) {
+      this.queued.clear();
+      await Promise.allSettled([...this.inFlight.values()]);
+    }
   }
 
   /** Fire-and-forget push; concurrent requests for one device are coalesced. */

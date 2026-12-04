@@ -283,8 +283,9 @@ export class DeviationService {
     const panelChanged =
       baseline !== null && !sameExitNodeList(baseline.panelExitNodes, panel);
     if (panelChanged) {
-      // A panel-side revision changed the value; do not adopt the old client
-      // value while it is being pushed.
+      // A panel-side revision changed the value; until the client runs it, its
+      // old value is stale, not a client change. This holds whoever observes the
+      // change first: a push or a reconcile pass racing ahead of it.
       if (deviation) {
         await resolveDeviation(this.options.db, deviation.id, {
           resolution: "admin_changed",
@@ -295,7 +296,7 @@ export class DeviationService {
         revision: input.latest.revision,
         panelExitNodes: panel,
         exitNodes: client,
-        pendingPush: input.mode === "pre_push",
+        pendingPush: !sameExitNodeList(client, panel),
         observedAt: new Date().toISOString(),
       });
       return { changed: true };

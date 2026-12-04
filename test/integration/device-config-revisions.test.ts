@@ -477,6 +477,11 @@ describe("device revisions and client-side deviations", () => {
     expect(result.status).toBe("already-in-sync");
     expect(clients.legacy.runCalls).toBe(beforeRuns);
     expect((await revisions("legacy")).length).toBe(beforeRevisions);
+    // The retry may join a check that was already running with the old config.
+    await waitFor(
+      () => deviations("legacy"),
+      (list) => list.length === 1,
+    );
     expect(await deviations("legacy")).toMatchObject([
       { panelValue: [], clientValue: ["10.99.0.200"] },
     ]);

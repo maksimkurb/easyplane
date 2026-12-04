@@ -126,6 +126,16 @@ export async function createEmptyTestDatabase(): Promise<TestDatabase> {
       await handle.close();
       const cleanup = new Pool({ connectionString: adminUrl, max: 1 });
       try {
+        // pool.end() can resolve before the server backends are gone; forcing
+        // the drop then kills a closing client and surfaces as an uncaught error.
+        for (let attempt = 0; attempt < 50; attempt += 1) {
+          const { rows } = await cleanup.query<{ open: number }>(
+            "SELECT count(*)::int AS open FROM pg_stat_activity WHERE datname = $1",
+            [database],
+          );
+          if (rows[0]?.open === 0) break;
+          await sleep(100);
+        }
         await cleanup.query(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`);
       } finally {
         await cleanup.end();
