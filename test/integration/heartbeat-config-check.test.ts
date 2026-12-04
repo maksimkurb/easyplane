@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { manage } from "@easyplane/proto";
 import type { ManagedClient } from "@easyplane/server";
@@ -354,6 +354,14 @@ describe("new config-server connection: immediate config check with a real clien
     active = undefined;
   });
 
+  // Two clients with the same machine id must not heartbeat concurrently:
+  // each reconnect would look like a new session and falsify the scheduling
+  // assertions below.
+  afterEach(() => {
+    active?.close();
+    active = undefined;
+  });
+
   afterAll(async () => {
     active?.close();
     try {
@@ -381,6 +389,52 @@ describe("new config-server connection: immediate config check with a real clien
     expect(client.stats.runRequests).toBe(0);
     expect(client.instances.get(instanceId)).toBe(desiredConfig);
     expect((await storedDevice()).lastPushError).toBeNull();
+  });
+
+  it("clears a stale push error after a matching config is confirmed", async () => {
+    // The production case: a push failed (e.g. heartbeat timeout), the device
+    // reconnected and already runs the desired config. The error is stale, but
+    // nothing used to clear it, so the UI kept showing it forever.
+    await test.database.pool.query(
+      "UPDATE devices SET last_push_error = $1 WHERE id = $2",
+      ["heartbeat timeout", deviceId],
+    );
+    const publish = vi.spyOn(test.context.realtime, "publish");
+
+    const client = await connect(new Map([[instanceId, desiredConfig]]));
+    try {
+      await poll(
+        "stale push error cleared",
+        () => storedDevice(),
+        (device) => device.lastPushError === null,
+      );
+      // The panel must be told, exactly like after a push result change.
+      await poll(
+        "device.updated with a cleared push error",
+        () =>
+          publish.mock.calls
+            .map(([event]) => event)
+            .filter(
+              (event) =>
+                event.type === "device.updated" &&
+                event.deviceId === deviceId &&
+                (
+                  event.data as { lastPushError?: string | null }
+                ).lastPushError === null,
+            ),
+        (events) => events.length > 0,
+      );
+    } finally {
+      publish.mockRestore();
+    }
+
+    // The heartbeat handler schedules a check only while an error is pending.
+    // Once cleared, a long run of heartbeats must not schedule another push.
+    const schedule = vi.spyOn(test.context.push, "schedule");
+    await sleep(1_200);
+    expect(schedule).not.toHaveBeenCalled();
+    schedule.mockRestore();
+    expect(client.instances.get(instanceId)).toBe(desiredConfig);
   });
 
   it("pushes a new config right away when the running instance is stale", async () => {

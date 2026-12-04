@@ -362,6 +362,22 @@ export class PushService {
                 await this.clearDrift(deviceId, "config matches desired");
                 device.reportedState = withoutDriftState(device.reportedState);
               }
+              // The device verifiably runs the desired config, so an earlier
+              // push failure (e.g. "heartbeat timeout" around a reconnect) is
+              // stale: clear it or the panel keeps reporting a push error
+              // forever and the heartbeat handler keeps scheduling checks. A
+              // stored WireGuard portal rejection is a real, still-current
+              // problem, though; keep its error until the portal is retried.
+              if (
+                device.lastPushError &&
+                !readPortalApplyError(device.reportedState)
+              ) {
+                await updateDevice(this.options.db, device.id, {
+                  lastPushError: null,
+                });
+                device.lastPushError = null;
+                await this.notifyChanged(deviceId, "config-in-sync");
+              }
               // A device that echoes our per-client portal back is a newer
               // build even if its version string is missing/garbled; remember
               // that so the UI and the client endpoints stop treating it as
