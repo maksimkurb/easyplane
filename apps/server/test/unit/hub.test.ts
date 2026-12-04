@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   HUB_PUBLIC_IP_ADD_STABLE_MS,
   HUB_PUBLIC_IP_REMOVE_STABLE_MS,
+  HUB_PUBLIC_IP_RETAINED_REMOVE_STABLE_MS,
   buildNetworkConfig,
   configMatchesDesired,
   effectiveHubEndpoints,
@@ -293,7 +294,7 @@ describe("hub public address hysteresis", () => {
     expect(retired.publicIps).toEqual([C]);
   });
 
-  it("re-adds a retired address immediately and never removes it again", () => {
+  it("re-adds a retired address immediately and removes it only after a day", () => {
     // State after the 30-minute removal above: A is advertised, B is retired.
     const removed = { publicIps: [A], state: { retained: [B] } };
 
@@ -306,11 +307,27 @@ describe("hub public address hysteresis", () => {
       readded.publicIps,
       [A],
       readded.state,
+      HUB_PUBLIC_IP_REMOVE_STABLE_MS,
+    );
+    expect(goneAgain.changed).toBe(false);
+    const stillThere = step(
+      goneAgain.publicIps,
+      [A],
+      goneAgain.state,
       HUB_PUBLIC_IP_REMOVE_STABLE_MS * 10,
     );
-    // Retained addresses survive any absence: no second network restart.
-    expect(goneAgain.changed).toBe(false);
-    expect(goneAgain.publicIps).toEqual([B, A]);
+    // A long-period flap does not restart the network again...
+    expect(stillThere.changed).toBe(false);
+    expect(stillThere.publicIps).toEqual([B, A]);
+    // ...but a dead address still goes away after a day of absence.
+    const dead = step(
+      stillThere.publicIps,
+      [A],
+      stillThere.state,
+      HUB_PUBLIC_IP_REMOVE_STABLE_MS + HUB_PUBLIC_IP_RETAINED_REMOVE_STABLE_MS,
+    );
+    expect(dead.changed).toBe(true);
+    expect(dead.publicIps).toEqual([A]);
   });
 
   it("keeps the stored set when STUN reports nothing", () => {

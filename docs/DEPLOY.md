@@ -568,7 +568,8 @@ first address of a new hub is used immediately) and a stored address is dropped
 after thirty minutes of continuous absence. An address that only appears
 intermittently while the hub has another valid address is therefore kept once
 adopted instead of being removed and re-added on every flap; an address that
-was retired once and returns is retained permanently. The extra dial target is
+was retired once and returns is re-added at once and then dropped only after 24
+hours of absence. The extra dial target is
 harmless, while the removal/re-add cycle would restart the network each time.
 Nothing is otherwise inferred from DNS or IPs: a raw URL is offered for linking
 only when it exactly equals a device's stored extra endpoint, and linking adds

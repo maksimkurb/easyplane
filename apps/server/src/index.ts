@@ -200,6 +200,7 @@ export {
   HUB_PUBLIC_IP_ADD_STABLE_MS,
   HUB_PUBLIC_IP_OBSERVATION_KEY,
   HUB_PUBLIC_IP_REMOVE_STABLE_MS,
+  HUB_PUBLIC_IP_RETAINED_REMOVE_STABLE_MS,
   autoHubEndpoints,
   effectiveHubEndpoints,
   effectiveHubExternalPort,

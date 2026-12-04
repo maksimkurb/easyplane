@@ -353,7 +353,7 @@ describe("hub public addresses: hysteresis prevents network restarts", () => {
 
   it("keeps a retired address if it returns, without a second restart cycle", async () => {
     // HUB_EXTRA was removed above and is now retired. Seeing it again adds it
-    // back at once, and it is never removed again.
+    // back at once, and a short absence no longer removes it.
     const beforeReadd = leaf.state.runRequests;
     hub.state.publicIps = [HUB_REPLACEMENT, HUB_EXTRA];
     await collect();

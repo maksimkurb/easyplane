@@ -313,7 +313,7 @@ hub-and-spoke, leaves with `disable_p2p`):
   survives probes while the device is offline; it feeds the hub's automatic
   `tcp://<public IP>:<external port>` peer endpoint. For hubs the advertised set
   is stabilised (new address after two minutes, removal after thirty minutes of
-  absence, retired addresses retained) so a STUN answer that comes and goes does
+  absence, or 24 hours for an address that has come back after removal) so a STUN answer that comes and goes does
   not restart the whole network on every probe;
 - stopping a container produces `device.updated{online:offline, reason:
   session-closed}` on a live SSE stream, starting it produces an online

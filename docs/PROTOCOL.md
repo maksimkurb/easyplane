@@ -497,7 +497,7 @@ but the push compiler replaces it:
    persisted on the device, so an offline probe does not erase it). That list is
    stabilised against flapping: a new address is adopted after two minutes of
    continuous observation, a stored one is dropped after thirty minutes of
-   continuous absence, and a retired address that returns is kept. Private,
+   continuous absence (24 hours for one that has come back after removal). Private,
    loopback, link-local and CGNAT IPv4 ranges are never advertised;
 2. a **raw** external entry (`url` set) is pushed verbatim to every device,
    unless it is linked to the target device (`network_peers.device_id`), in

@@ -160,14 +160,17 @@ export function effectiveHubEndpoints(
  * - a confirmed address is dropped only after `HUB_PUBLIC_IP_REMOVE_STABLE_MS`
  *   of continuous absence (30 minutes, longer than the observed flap period),
  *   so a flapping address is not removed and re-added in a loop;
- * - an address that was removed and later observed again is retained from then
- *   on, so even a flap with a longer absence cannot cause repeated restarts.
+ * - an address that was removed and later observed again is re-added at once and
+ *   from then on needs `HUB_PUBLIC_IP_RETAINED_REMOVE_STABLE_MS` of absence (24
+ *   hours) to be removed, so a long-period flap cannot keep restarting peers
+ *   while a dead address still goes away eventually.
  *
  * The first-ever address set of a hub is adopted immediately (no reason to
  * delay a new hub), and a probe with no STUN answer keeps the stored set.
  */
 export const HUB_PUBLIC_IP_ADD_STABLE_MS = 2 * 60_000;
 export const HUB_PUBLIC_IP_REMOVE_STABLE_MS = 30 * 60_000;
+export const HUB_PUBLIC_IP_RETAINED_REMOVE_STABLE_MS = 24 * 60 * 60_000;
 /** Key of the observation state inside `devices.reported_state`. */
 export const HUB_PUBLIC_IP_OBSERVATION_KEY = "hubPublicIpObservation";
 /** Bound on the retained-address list (one entry per retired address). */
@@ -178,7 +181,7 @@ export interface HubPublicIpObservationState {
   candidates?: Record<string, string>;
   /** Confirmed addresses missing from probes: address -> first absence. */
   missingSince?: Record<string, string>;
-  /** Addresses removed once and later seen again; never removed again. */
+  /** Addresses removed once before; they get the longer removal window. */
   retained?: string[];
 }
 
@@ -265,6 +268,7 @@ export function observeHubPublicIps(
     return { publicIps: confirmed, state: previous ?? {}, changed: false };
   }
 
+  const retainedRemoveStableMs = HUB_PUBLIC_IP_RETAINED_REMOVE_STABLE_MS;
   const nowMs = now.getTime();
   const nowIso = now.toISOString();
   const retained = [...(previous?.retained ?? [])];
@@ -290,13 +294,12 @@ export function observeHubPublicIps(
   for (const address of confirmed) {
     if (observedSet.has(address)) continue;
     const since = validIso(previousMissing[address]) ?? nowIso;
-    if (
-      !retained.includes(address) &&
-      nowMs - Date.parse(since) >= removeStableMs
-    ) {
+    const window = retained.includes(address)
+      ? Math.max(removeStableMs, retainedRemoveStableMs)
+      : removeStableMs;
+    if (nowMs - Date.parse(since) >= window) {
       next.splice(next.indexOf(address), 1);
-      // Retired once: if it ever comes back it stays, so a long-period flap
-      // cannot remove and re-add it again.
+      // Remember it: if it comes back, removing it again takes much longer.
       if (!retained.includes(address)) retained.push(address);
       continue;
     }
@@ -306,8 +309,7 @@ export function observeHubPublicIps(
   for (const address of observed) {
     if (next.includes(address)) continue;
     if (retained.includes(address)) {
-      // It was here before and came back; adding is harmless and it must not
-      // be removed again.
+      // It was here before and came back: no candidate window.
       if (!next.includes(address)) next.push(address);
       continue;
     }
