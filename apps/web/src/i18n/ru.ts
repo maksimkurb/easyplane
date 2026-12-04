@@ -571,6 +571,13 @@ export const ruTranslation: Translation = {
       proposed: "Выход в интернет (заявлен)",
       hint: "Устройство сообщает, что может выпускать другие устройства в интернет. Одобрение лишь фиксирует согласие: на клиенте нужен ещё маршрут в системе.",
     },
+    exit: {
+      title: "Выход в интернет",
+      via: "Выход в интернет через",
+      none: "Нет",
+      fromDevice: "С устройства",
+      usePanel: "Значение панели",
+    },
     localConfig:
       "Устройство хранит настройки в локальном файле, поэтому панель не может прочитать или изменить его маршруты. Меняйте их на самом устройстве.",
     detail: {
@@ -1962,7 +1969,7 @@ export const ruTranslation: Translation = {
   },
   device: {
     history: {
-      hint: "Каждое сохранение — ревизия. Устройство работает на помеченной «Работает»; более новая применится при следующей успешной отправке.",
+      hint: "Изменения панели — ревизии. Устройство работает на помеченной «Работает»; более новая применится при следующей успешной отправке.",
       revision: "Ревизия",
       changeLabel: "Изменение",
       change: {
@@ -1971,6 +1978,7 @@ export const ruTranslation: Translation = {
         manual: "Конфигурация обновлена",
         policy: "Политика доступа обновлена (v{{version}})",
         policyShort: "Политика доступа обновлена",
+        system: "Пересчитано после изменения сети",
       },
       settings: {
         hub_updated: "Настройки опорного устройства изменены",
@@ -1993,6 +2001,40 @@ export const ruTranslation: Translation = {
       showAll: "Показать все ({{count}})",
       showFewer: "Свернуть",
       technical: "JSON конфигурации",
+      compare: "Сравнить",
+      compareTitle: "Сравнение ревизий",
+      from: "С",
+      to: "По",
+      noDiff: "Изменений нет",
+      fields: {
+        hostname: "Имя",
+        virtualIpv4: "Адрес",
+        networkName: "Сеть",
+        networkLength: "Префикс",
+        accessMode: "Режим доступа",
+        networkingMethod: "Способ подключения",
+        publicServerUrl: "Публичный сервер",
+        dhcp: "DHCP",
+        noTun: "Без TUN",
+        mtu: "MTU",
+        disableP2p: "P2P выключен",
+        latencyFirst: "Сначала задержка",
+        acceptRoutes: "Принятые маршруты",
+        listeners: "Слушатели",
+        peers: "Пиры",
+        relayNetworkWhitelist: "Ретранслируемые сети",
+        proxyCidrs: "Проксируемые подсети",
+        routes: "Установленные маршруты",
+        exitNodes: "Выход в интернет",
+        exitNodeEnabled: "Даёт выход",
+        magicDns: "MagicDNS",
+        p2pOnly: "Только P2P",
+        secureMode: "Защищённый режим",
+        acl: "Правила доступа",
+        wireGuardPortal: "Портал WireGuard",
+        "wireGuardPortal.listenPort": "Порт WireGuard",
+        "wireGuardPortal.clients": "Клиенты WireGuard",
+      },
     },
     hub: {
       description:

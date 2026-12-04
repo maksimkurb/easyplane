@@ -95,6 +95,8 @@ export type UpdateDeviceEndpoints200 = {
   credential: UpdateDeviceEndpoints200Credential;
   tags: string[];
   exitNode: UpdateDeviceEndpoints200ExitNode;
+  /** @nullable */
+  exitNodeDeviceId: string | null;
   configManagedLocally: boolean;
   reportedState: UpdateDeviceEndpoints200ReportedState;
   /** @nullable */

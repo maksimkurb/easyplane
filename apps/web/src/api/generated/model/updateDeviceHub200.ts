@@ -95,6 +95,8 @@ export type UpdateDeviceHub200 = {
   credential: UpdateDeviceHub200Credential;
   tags: string[];
   exitNode: UpdateDeviceHub200ExitNode;
+  /** @nullable */
+  exitNodeDeviceId: string | null;
   configManagedLocally: boolean;
   reportedState: UpdateDeviceHub200ReportedState;
   /** @nullable */

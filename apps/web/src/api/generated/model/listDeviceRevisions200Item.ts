@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.3.0-M3
  */
 import type { ListDeviceRevisions200ItemConfig } from './listDeviceRevisions200ItemConfig';
+import type { ListDeviceRevisions200ItemSnapshot } from './listDeviceRevisions200ItemSnapshot';
 import type { ListDeviceRevisions200ItemSource } from './listDeviceRevisions200ItemSource';
 
 export type ListDeviceRevisions200Item = {
@@ -31,6 +32,8 @@ export type ListDeviceRevisions200Item = {
      * @nullable
      */
   rollbackOfRevision: number | null;
+  /** @nullable */
+  snapshot: ListDeviceRevisions200ItemSnapshot;
   /** @nullable */
   createdBy: string | null;
   /** @nullable */

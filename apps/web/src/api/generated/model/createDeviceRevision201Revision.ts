@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.3.0-M3
  */
 import type { CreateDeviceRevision201RevisionConfig } from './createDeviceRevision201RevisionConfig';
+import type { CreateDeviceRevision201RevisionSnapshot } from './createDeviceRevision201RevisionSnapshot';
 import type { CreateDeviceRevision201RevisionSource } from './createDeviceRevision201RevisionSource';
 
 export type CreateDeviceRevision201Revision = {
@@ -31,6 +32,8 @@ export type CreateDeviceRevision201Revision = {
      * @nullable
      */
   rollbackOfRevision: number | null;
+  /** @nullable */
+  snapshot: CreateDeviceRevision201RevisionSnapshot;
   /** @nullable */
   createdBy: string | null;
   /** @nullable */

@@ -90,6 +90,8 @@ import type {
   ListAdoptableInstances200Item,
   ListAuditLog200Item,
   ListAuditLogParams,
+  ListDeviceDeviations200Item,
+  ListDeviceExitNodeTargets200,
   ListDeviceRevisions200Item,
   ListDeviceRoutes200Item,
   ListDevices200Item,
@@ -123,6 +125,7 @@ import type {
   RequestDeviceRoute201,
   RequestDeviceRouteBody,
   RevealNetworkSecret200,
+  RevertDeviceDeviation200,
   RevokeDeviceCredential200,
   RevokeInvite200,
   RollbackDeviceRevision201,
@@ -148,6 +151,8 @@ import type {
   UpdateDeviceDescriptionBody,
   UpdateDeviceEndpoints200,
   UpdateDeviceEndpointsBody,
+  UpdateDeviceExitNode200,
+  UpdateDeviceExitNodeBody,
   UpdateDeviceHub200,
   UpdateDeviceHubBody,
   UpdateDeviceWireguardPortal200,
@@ -4241,6 +4246,381 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getUpdateDeviceHubMutationOptions(options), queryClient);
+    }
+
+export type listDeviceExitNodeTargetsResponse200 = {
+  data: ListDeviceExitNodeTargets200
+  status: 200
+}
+
+export type listDeviceExitNodeTargetsResponseSuccess = (listDeviceExitNodeTargetsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listDeviceExitNodeTargetsResponse = (listDeviceExitNodeTargetsResponseSuccess)
+
+export const getListDeviceExitNodeTargetsUrl = (deviceId: string,) => {
+
+
+
+
+  return `/api/devices/${deviceId}/exit-node`
+}
+
+export const listDeviceExitNodeTargets = async (deviceId: string, options?: Parameters<typeof apiFetch>[1]): Promise<listDeviceExitNodeTargetsResponse> => {
+
+  return apiFetch<listDeviceExitNodeTargetsResponse>(getListDeviceExitNodeTargetsUrl(deviceId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDeviceExitNodeTargetsQueryKey = (deviceId: string,) => {
+    return [
+    `/api/devices/${deviceId}/exit-node`
+    ] as const;
+    }
+
+
+export const getListDeviceExitNodeTargetsQueryOptions = <TData = Awaited<ReturnType<typeof listDeviceExitNodeTargets>>, TError = unknown>(deviceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeviceExitNodeTargets>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDeviceExitNodeTargetsQueryKey(deviceId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDeviceExitNodeTargets>>> = ({ signal }) => listDeviceExitNodeTargets(deviceId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: deviceId !== null && deviceId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDeviceExitNodeTargets>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListDeviceExitNodeTargetsQueryResult = NonNullable<Awaited<ReturnType<typeof listDeviceExitNodeTargets>>>
+export type ListDeviceExitNodeTargetsQueryError = unknown
+
+
+export function useListDeviceExitNodeTargets<TData = Awaited<ReturnType<typeof listDeviceExitNodeTargets>>, TError = unknown>(
+ deviceId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeviceExitNodeTargets>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDeviceExitNodeTargets>>,
+          TError,
+          Awaited<ReturnType<typeof listDeviceExitNodeTargets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListDeviceExitNodeTargets<TData = Awaited<ReturnType<typeof listDeviceExitNodeTargets>>, TError = unknown>(
+ deviceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeviceExitNodeTargets>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDeviceExitNodeTargets>>,
+          TError,
+          Awaited<ReturnType<typeof listDeviceExitNodeTargets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListDeviceExitNodeTargets<TData = Awaited<ReturnType<typeof listDeviceExitNodeTargets>>, TError = unknown>(
+ deviceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeviceExitNodeTargets>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListDeviceExitNodeTargets<TData = Awaited<ReturnType<typeof listDeviceExitNodeTargets>>, TError = unknown>(
+ deviceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeviceExitNodeTargets>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListDeviceExitNodeTargetsQueryOptions(deviceId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type updateDeviceExitNodeResponse200 = {
+  data: UpdateDeviceExitNode200
+  status: 200
+}
+
+export type updateDeviceExitNodeResponseSuccess = (updateDeviceExitNodeResponse200) & {
+  headers: Headers;
+};
+;
+
+export type updateDeviceExitNodeResponse = (updateDeviceExitNodeResponseSuccess)
+
+export const getUpdateDeviceExitNodeUrl = (deviceId: string,) => {
+
+
+
+
+  return `/api/devices/${deviceId}/exit-node`
+}
+
+export const updateDeviceExitNode = async (deviceId: string,
+    updateDeviceExitNodeBody: UpdateDeviceExitNodeBody, options?: Parameters<typeof apiFetch>[1]): Promise<updateDeviceExitNodeResponse> => {
+
+  return apiFetch<updateDeviceExitNodeResponse>(getUpdateDeviceExitNodeUrl(deviceId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updateDeviceExitNodeBody)
+  }
+);}
+
+
+
+
+
+export const getUpdateDeviceExitNodeMutationKey = () => ['updateDeviceExitNode'] as const;
+
+export const getUpdateDeviceExitNodeMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDeviceExitNode>>, TError,UpdateDeviceExitNodeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateDeviceExitNode>>, TError,UpdateDeviceExitNodeMutationVariables, TContext> => {
+
+const mutationKey = getUpdateDeviceExitNodeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateDeviceExitNode>>, UpdateDeviceExitNodeMutationVariables> = (props) => {
+          const {deviceId,data} = props ?? {};
+
+          return  updateDeviceExitNode(deviceId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateDeviceExitNodeMutationResult = NonNullable<Awaited<ReturnType<typeof updateDeviceExitNode>>>
+    export type UpdateDeviceExitNodeMutationBody = UpdateDeviceExitNodeBody
+    export type UpdateDeviceExitNodeMutationError = unknown
+    export type UpdateDeviceExitNodeMutationVariables = {deviceId: string;data: UpdateDeviceExitNodeBody}
+
+    export const useUpdateDeviceExitNode = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDeviceExitNode>>, TError,UpdateDeviceExitNodeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateDeviceExitNode>>,
+        TError,
+        UpdateDeviceExitNodeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateDeviceExitNodeMutationOptions(options), queryClient);
+    }
+
+export type listDeviceDeviationsResponse200 = {
+  data: ListDeviceDeviations200Item[]
+  status: 200
+}
+
+export type listDeviceDeviationsResponseSuccess = (listDeviceDeviationsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listDeviceDeviationsResponse = (listDeviceDeviationsResponseSuccess)
+
+export const getListDeviceDeviationsUrl = (deviceId: string,) => {
+
+
+
+
+  return `/api/devices/${deviceId}/deviations`
+}
+
+export const listDeviceDeviations = async (deviceId: string, options?: Parameters<typeof apiFetch>[1]): Promise<listDeviceDeviationsResponse> => {
+
+  return apiFetch<listDeviceDeviationsResponse>(getListDeviceDeviationsUrl(deviceId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDeviceDeviationsQueryKey = (deviceId: string,) => {
+    return [
+    `/api/devices/${deviceId}/deviations`
+    ] as const;
+    }
+
+
+export const getListDeviceDeviationsQueryOptions = <TData = Awaited<ReturnType<typeof listDeviceDeviations>>, TError = unknown>(deviceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeviceDeviations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDeviceDeviationsQueryKey(deviceId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDeviceDeviations>>> = ({ signal }) => listDeviceDeviations(deviceId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: deviceId !== null && deviceId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDeviceDeviations>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListDeviceDeviationsQueryResult = NonNullable<Awaited<ReturnType<typeof listDeviceDeviations>>>
+export type ListDeviceDeviationsQueryError = unknown
+
+
+export function useListDeviceDeviations<TData = Awaited<ReturnType<typeof listDeviceDeviations>>, TError = unknown>(
+ deviceId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeviceDeviations>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDeviceDeviations>>,
+          TError,
+          Awaited<ReturnType<typeof listDeviceDeviations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListDeviceDeviations<TData = Awaited<ReturnType<typeof listDeviceDeviations>>, TError = unknown>(
+ deviceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeviceDeviations>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDeviceDeviations>>,
+          TError,
+          Awaited<ReturnType<typeof listDeviceDeviations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListDeviceDeviations<TData = Awaited<ReturnType<typeof listDeviceDeviations>>, TError = unknown>(
+ deviceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeviceDeviations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListDeviceDeviations<TData = Awaited<ReturnType<typeof listDeviceDeviations>>, TError = unknown>(
+ deviceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDeviceDeviations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListDeviceDeviationsQueryOptions(deviceId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type revertDeviceDeviationResponse200 = {
+  data: RevertDeviceDeviation200
+  status: 200
+}
+
+export type revertDeviceDeviationResponseSuccess = (revertDeviceDeviationResponse200) & {
+  headers: Headers;
+};
+;
+
+export type revertDeviceDeviationResponse = (revertDeviceDeviationResponseSuccess)
+
+export const getRevertDeviceDeviationUrl = (deviceId: string,
+    field: string,) => {
+
+
+
+
+  return `/api/devices/${deviceId}/deviations/${field}/revert`
+}
+
+export const revertDeviceDeviation = async (deviceId: string,
+    field: string, options?: Parameters<typeof apiFetch>[1]): Promise<revertDeviceDeviationResponse> => {
+
+  return apiFetch<revertDeviceDeviationResponse>(getRevertDeviceDeviationUrl(deviceId,field),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRevertDeviceDeviationMutationKey = () => ['revertDeviceDeviation'] as const;
+
+export const getRevertDeviceDeviationMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revertDeviceDeviation>>, TError,RevertDeviceDeviationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof revertDeviceDeviation>>, TError,RevertDeviceDeviationMutationVariables, TContext> => {
+
+const mutationKey = getRevertDeviceDeviationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revertDeviceDeviation>>, RevertDeviceDeviationMutationVariables> = (props) => {
+          const {deviceId,field} = props ?? {};
+
+          return  revertDeviceDeviation(deviceId,field,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevertDeviceDeviationMutationResult = NonNullable<Awaited<ReturnType<typeof revertDeviceDeviation>>>
+
+    export type RevertDeviceDeviationMutationError = unknown
+    export type RevertDeviceDeviationMutationVariables = {deviceId: string;field: string}
+
+    export const useRevertDeviceDeviation = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revertDeviceDeviation>>, TError,RevertDeviceDeviationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof revertDeviceDeviation>>,
+        TError,
+        RevertDeviceDeviationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRevertDeviceDeviationMutationOptions(options), queryClient);
     }
 
 export type listDeviceRevisionsResponse200 = {

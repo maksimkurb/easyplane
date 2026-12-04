@@ -95,6 +95,8 @@ export type SetDeviceRole200Device = {
   credential: SetDeviceRole200DeviceCredential;
   tags: string[];
   exitNode: SetDeviceRole200DeviceExitNode;
+  /** @nullable */
+  exitNodeDeviceId: string | null;
   configManagedLocally: boolean;
   reportedState: SetDeviceRole200DeviceReportedState;
   /** @nullable */

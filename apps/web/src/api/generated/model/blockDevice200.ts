@@ -95,6 +95,8 @@ export type BlockDevice200 = {
   credential: BlockDevice200Credential;
   tags: string[];
   exitNode: BlockDevice200ExitNode;
+  /** @nullable */
+  exitNodeDeviceId: string | null;
   configManagedLocally: boolean;
   reportedState: BlockDevice200ReportedState;
   /** @nullable */

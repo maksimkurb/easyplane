@@ -15,4 +15,5 @@ export const CreateDeviceRevision201RevisionSource = {
   rollback: 'rollback',
   policy: 'policy',
   settings: 'settings',
+  system: 'system',
 } as const;

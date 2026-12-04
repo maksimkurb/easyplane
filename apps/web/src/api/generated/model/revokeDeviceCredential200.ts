@@ -95,6 +95,8 @@ export type RevokeDeviceCredential200 = {
   credential: RevokeDeviceCredential200Credential;
   tags: string[];
   exitNode: RevokeDeviceCredential200ExitNode;
+  /** @nullable */
+  exitNodeDeviceId: string | null;
   configManagedLocally: boolean;
   reportedState: RevokeDeviceCredential200ReportedState;
   /** @nullable */

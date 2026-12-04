@@ -95,6 +95,8 @@ export type CreateDeviceRevision201Device = {
   credential: CreateDeviceRevision201DeviceCredential;
   tags: string[];
   exitNode: CreateDeviceRevision201DeviceExitNode;
+  /** @nullable */
+  exitNodeDeviceId: string | null;
   configManagedLocally: boolean;
   reportedState: CreateDeviceRevision201DeviceReportedState;
   /** @nullable */

@@ -75,6 +75,7 @@ function storyDevice(input: StoryDeviceInput): DeviceFixture {
     credential: null,
     tags: [],
     exitNode: "none",
+    exitNodeDeviceId: null,
     configManagedLocally: false,
     reportedState: {},
     reportedStateAt: at(2 * MINUTE),

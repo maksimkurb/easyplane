@@ -95,6 +95,8 @@ export type GetDevice200 = {
   credential: GetDevice200Credential;
   tags: string[];
   exitNode: GetDevice200ExitNode;
+  /** @nullable */
+  exitNodeDeviceId: string | null;
   configManagedLocally: boolean;
   reportedState: GetDevice200ReportedState;
   /** @nullable */

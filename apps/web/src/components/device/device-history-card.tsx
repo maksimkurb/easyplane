@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import {
   ChevronDownIcon,
   ChevronUpIcon,
+  Columns2Icon,
   HistoryIcon,
   PlusIcon,
   RotateCcwIcon,
@@ -34,7 +35,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { formatDateTime, formatRelativeTime } from "@/lib/format"
+import { diffRevisions, formatDiffValue } from "@/lib/revision-diff"
 import { groupConsecutive } from "@/lib/sequence"
 
 const INITIAL_REVISIONS = 5
@@ -55,6 +64,7 @@ export function DeviceHistoryCard({
   const { canManage } = useAuth()
   const queryClient = useQueryClient()
   const [newOpen, setNewOpen] = useState(false)
+  const [diffOpen, setDiffOpen] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const latest = revisions[0]
   const shown = expanded ? revisions : revisions.slice(0, INITIAL_REVISIONS)
@@ -89,6 +99,9 @@ export function DeviceHistoryCard({
         revision: revision.rollbackOfRevision ?? "?",
       })
     }
+    if (revision.source === "system") {
+      return revision.note?.trim() || t("device.history.change.system")
+    }
     const note = revision.note?.trim()
     if (revision.source === "settings" && note) {
       const [code, ...args] = note.replace(/^settings:/, "").split("|")
@@ -118,12 +131,22 @@ export function DeviceHistoryCard({
           </h2>
           <p className="text-[13px] text-fg-3">{t("device.history.hint")}</p>
         </div>
+        {revisions.length >= 2 ? (
+          <Button
+            className="max-sm:w-full max-sm:justify-center"
+            onClick={() => setDiffOpen(true)}
+            size="sm"
+            variant="outline"
+          >
+            <Columns2Icon className="size-4" />
+            {t("device.history.compare")}
+          </Button>
+        ) : null}
         {canManage && device.state === "approved" ? (
           <Button
             className="max-sm:w-full max-sm:justify-center"
             onClick={() => setNewOpen(true)}
             size="sm"
-            title={t("device.history.newHint")}
             variant="outline"
           >
             <PlusIcon className="size-4" />
@@ -267,6 +290,13 @@ export function DeviceHistoryCard({
         </details>
       ) : null}
 
+      <RevisionDiffDialog
+        key={revisions[0]?.revision ?? 0}
+        onOpenChange={setDiffOpen}
+        open={diffOpen}
+        revisions={revisions}
+      />
+
       <NewRevisionDialog
         deviceId={device.id}
         initial={latest?.config}
@@ -370,6 +400,119 @@ function NewRevisionDialog({
             </Button>
           </DialogFooter>
         </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+
+function RevisionDiffDialog({
+  revisions,
+  open,
+  onOpenChange,
+}: {
+  revisions: ListDeviceRevisions200Item[]
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const { t, i18n } = useTranslation()
+  const older = revisions[1]?.revision ?? revisions[0]?.revision ?? 0
+  const newer = revisions[0]?.revision ?? 0
+  const [from, setFrom] = useState(older)
+  const [to, setTo] = useState(newer)
+
+  const left = revisions.find((entry) => entry.revision === from)
+  const right = revisions.find((entry) => entry.revision === to)
+  const entries = diffRevisions(
+    (left?.snapshot as Record<string, unknown> | null) ?? left?.config,
+    (right?.snapshot as Record<string, unknown> | null) ?? right?.config
+  )
+  const fieldLabel = (key: string) =>
+    t(`device.history.fields.${key}`, {
+      defaultValue: key.replace(/\./g, " · "),
+    })
+
+  return (
+    <Dialog onOpenChange={onOpenChange} open={open}>
+      <DialogContent size="lg">
+        <DialogHeader>
+          <DialogTitle>{t("device.history.compareTitle")}</DialogTitle>
+        </DialogHeader>
+        <div className="grid grid-cols-2 gap-2 py-2 sm:gap-3">
+          {[
+            { value: from, set: setFrom, label: t("device.history.from") },
+            { value: to, set: setTo, label: t("device.history.to") },
+          ].map((entry) => (
+            <div className="min-w-0" key={entry.label}>
+              <p className="mb-1 text-xs text-fg-3">{entry.label}</p>
+              <Select
+                items={revisions.map((revision) => ({
+                  value: String(revision.revision),
+                  label: `${revision.revision}`,
+                }))}
+                onValueChange={(value) => value && entry.set(Number(value))}
+                value={String(entry.value)}
+              >
+                <SelectTrigger
+                  aria-label={entry.label}
+                  className="h-9 w-full"
+                  size="sm"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {revisions.map((revision) => (
+                    <SelectItem
+                      key={revision.revision}
+                      value={String(revision.revision)}
+                    >
+                      {revision.revision}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ))}
+        </div>
+        <div className="grid grid-cols-1 gap-1 text-xs text-fg-3 sm:grid-cols-2">
+          <span className="truncate">
+            {left?.createdByEmail ?? t("devices.detail.system")}
+            {left
+              ? ` · ${formatDateTime(left.createdAt, i18n.language)}`
+              : null}
+          </span>
+          <span className="truncate sm:text-right">
+            {right?.createdByEmail ?? t("devices.detail.system")}
+            {right
+              ? ` · ${formatDateTime(right.createdAt, i18n.language)}`
+              : null}
+          </span>
+        </div>
+        <div className="max-h-[60vh] overflow-auto rounded-lg border border-line">
+          {entries.length === 0 ? (
+            <p className="px-3 py-4 text-[13px] text-fg-3">
+              {t("device.history.noDiff")}
+            </p>
+          ) : (
+            entries.map((entry) => (
+              <div
+                className="grid gap-1 border-b border-line px-3 py-2 last:border-b-0 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-3"
+                key={entry.key}
+              >
+                <span className="text-xs font-medium text-fg-2">
+                  {fieldLabel(entry.key)}
+                </span>
+                <p className="min-w-0 font-mono text-xs break-words">
+                  <span className="text-fg-3 line-through">
+                    {formatDiffValue(entry.before)}
+                  </span>
+                  {" → "}
+                  <span>{formatDiffValue(entry.after)}</span>
+                </p>
+              </div>
+            ))
+          )}
+        </div>
       </DialogContent>
     </Dialog>
   )

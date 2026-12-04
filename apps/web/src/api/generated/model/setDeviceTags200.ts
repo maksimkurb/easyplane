@@ -95,6 +95,8 @@ export type SetDeviceTags200 = {
   credential: SetDeviceTags200Credential;
   tags: string[];
   exitNode: SetDeviceTags200ExitNode;
+  /** @nullable */
+  exitNodeDeviceId: string | null;
   configManagedLocally: boolean;
   reportedState: SetDeviceTags200ReportedState;
   /** @nullable */

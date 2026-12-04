@@ -95,6 +95,8 @@ export type ApproveDevice200 = {
   credential: ApproveDevice200Credential;
   tags: string[];
   exitNode: ApproveDevice200ExitNode;
+  /** @nullable */
+  exitNodeDeviceId: string | null;
   configManagedLocally: boolean;
   reportedState: ApproveDevice200ReportedState;
   /** @nullable */

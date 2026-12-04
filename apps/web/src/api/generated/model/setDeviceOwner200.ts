@@ -95,6 +95,8 @@ export type SetDeviceOwner200 = {
   credential: SetDeviceOwner200Credential;
   tags: string[];
   exitNode: SetDeviceOwner200ExitNode;
+  /** @nullable */
+  exitNodeDeviceId: string | null;
   configManagedLocally: boolean;
   reportedState: SetDeviceOwner200ReportedState;
   /** @nullable */

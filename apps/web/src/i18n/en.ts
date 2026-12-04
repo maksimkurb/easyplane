@@ -571,6 +571,13 @@ export const enTranslation = {
       proposed: "Internet exit (proposed)",
       hint: "The device says it can provide internet access. Approving only records consent: the client still needs the matching operating-system route.",
     },
+    exit: {
+      title: "Internet exit",
+      via: "Exit to internet via",
+      none: "None",
+      fromDevice: "From device",
+      usePanel: "Use panel value",
+    },
     localConfig:
       "This device keeps its configuration in a local file, so the panel cannot read or change its routes. Manage them on the device itself.",
     detail: {
@@ -1949,7 +1956,7 @@ export const enTranslation = {
   },
   device: {
     history: {
-      hint: "Every save is a revision. The device runs the one marked Running; a newer one is applied on the next successful push.",
+      hint: "Panel changes are revisions. The device runs the one marked Running; a newer one is applied on the next successful push.",
       revision: "Revision",
       changeLabel: "Change",
       change: {
@@ -1958,6 +1965,7 @@ export const enTranslation = {
         manual: "Configuration updated",
         policy: "Access policy updated (v{{version}})",
         policyShort: "Access policy updated",
+        system: "Recomputed after a network change",
       },
       settings: {
         hub_updated: "Hub settings changed",
@@ -1980,6 +1988,40 @@ export const enTranslation = {
       showAll: "Show all {{count}}",
       showFewer: "Show fewer",
       technical: "Configuration JSON",
+      compare: "Compare",
+      compareTitle: "Compare revisions",
+      from: "From",
+      to: "To",
+      noDiff: "No changes",
+      fields: {
+        hostname: "Name",
+        virtualIpv4: "Address",
+        networkName: "Network",
+        networkLength: "Prefix",
+        accessMode: "Access mode",
+        networkingMethod: "Connection method",
+        publicServerUrl: "Public server",
+        dhcp: "DHCP",
+        noTun: "No TUN device",
+        mtu: "MTU",
+        disableP2p: "P2P disabled",
+        latencyFirst: "Latency first",
+        acceptRoutes: "Accepted routes",
+        listeners: "Listeners",
+        peers: "Peers",
+        relayNetworkWhitelist: "Relay networks",
+        proxyCidrs: "Proxied subnets",
+        routes: "Installed routes",
+        exitNodes: "Internet exits",
+        exitNodeEnabled: "Provides an exit",
+        magicDns: "MagicDNS",
+        p2pOnly: "P2P only",
+        secureMode: "Secure mode",
+        acl: "Access rules",
+        wireGuardPortal: "WireGuard portal",
+        "wireGuardPortal.listenPort": "WireGuard port",
+        "wireGuardPortal.clients": "WireGuard clients",
+      },
     },
     hub: {
       description:

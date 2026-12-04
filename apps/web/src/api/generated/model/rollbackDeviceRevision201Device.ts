@@ -95,6 +95,8 @@ export type RollbackDeviceRevision201Device = {
   credential: RollbackDeviceRevision201DeviceCredential;
   tags: string[];
   exitNode: RollbackDeviceRevision201DeviceExitNode;
+  /** @nullable */
+  exitNodeDeviceId: string | null;
   configManagedLocally: boolean;
   reportedState: RollbackDeviceRevision201DeviceReportedState;
   /** @nullable */

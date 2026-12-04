@@ -95,6 +95,8 @@ export type RenameDevice200 = {
   credential: RenameDevice200Credential;
   tags: string[];
   exitNode: RenameDevice200ExitNode;
+  /** @nullable */
+  exitNodeDeviceId: string | null;
   configManagedLocally: boolean;
   reportedState: RenameDevice200ReportedState;
   /** @nullable */

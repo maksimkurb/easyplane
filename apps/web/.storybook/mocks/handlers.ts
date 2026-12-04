@@ -127,6 +127,60 @@ export const handlers = [
     if (deviceId === "__none__") return HttpResponse.json([])
     return HttpResponse.json(adoptableInstances)
   }),
+  http.get("/api/devices/:deviceId/exit-node", ({ params }) => {
+    const device = deviceById.get(String(params.deviceId))
+    if (!device) {
+      return HttpResponse.json({ error: "device not found" }, { status: 404 })
+    }
+    const targets = devices
+      .filter(
+        (entry) =>
+          entry.networkId === device.networkId &&
+          entry.id !== device.id &&
+          entry.state === "approved"
+      )
+      .map((entry) => ({
+        deviceId: entry.id,
+        hostname: entry.hostname,
+        ipv4: entry.virtualIpv4,
+        eligible: true,
+      }))
+    const selected = device.exitNodeDeviceId
+      ? targets.find((entry) => entry.deviceId === device.exitNodeDeviceId) ?? null
+      : null
+    return HttpResponse.json({ selected, targets })
+  }),
+  http.get("/api/devices/:deviceId/deviations", ({ params }) => {
+    const deviceId = String(params.deviceId)
+    if (deviceId !== "dev-nas-01") return HttpResponse.json([])
+    return HttpResponse.json([
+      {
+        id: "deviation-1",
+        field: "exit_nodes",
+        baseRevision: 14,
+        panelValue: [],
+        clientValue: ["10.42.0.24"],
+        origin: "client",
+        firstSeenAt: new Date(Date.now() - 60_000).toISOString(),
+        lastSeenAt: new Date().toISOString(),
+      },
+    ])
+  }),
+  http.put("/api/devices/:deviceId/exit-node", async ({ params, request }) => {
+    const device = deviceById.get(String(params.deviceId))
+    if (!device) {
+      return HttpResponse.json({ error: "device not found" }, { status: 404 })
+    }
+    const body = (await request.json()) as { deviceId: string | null }
+    return HttpResponse.json({ ...device, exitNodeDeviceId: body.deviceId })
+  }),
+  http.post("/api/devices/:deviceId/deviations/:field/revert", ({ params }) => {
+    const device = deviceById.get(String(params.deviceId))
+    if (!device) {
+      return HttpResponse.json({ error: "device not found" }, { status: 404 })
+    }
+    return HttpResponse.json(device)
+  }),
   http.get("/api/devices/:deviceId", ({ params }) => {
     const device = deviceById.get(String(params.deviceId))
     if (!device) {

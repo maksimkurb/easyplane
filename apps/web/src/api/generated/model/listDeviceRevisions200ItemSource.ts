@@ -15,4 +15,5 @@ export const ListDeviceRevisions200ItemSource = {
   rollback: 'rollback',
   policy: 'policy',
   settings: 'settings',
+  system: 'system',
 } as const;

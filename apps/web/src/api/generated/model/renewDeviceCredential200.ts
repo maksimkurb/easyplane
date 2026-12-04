@@ -95,6 +95,8 @@ export type RenewDeviceCredential200 = {
   credential: RenewDeviceCredential200Credential;
   tags: string[];
   exitNode: RenewDeviceCredential200ExitNode;
+  /** @nullable */
+  exitNodeDeviceId: string | null;
   configManagedLocally: boolean;
   reportedState: RenewDeviceCredential200ReportedState;
   /** @nullable */

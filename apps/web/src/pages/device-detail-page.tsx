@@ -44,6 +44,7 @@ import { ConfirmDialog } from "@/components/device/confirm-dialog"
 import { DeviceAccessCard } from "@/components/device-access-card"
 import { DeviceConnectionsCard } from "@/components/device/device-connections-card"
 import { DeviceDescriptionLine } from "@/components/device/device-description"
+import { DeviceExitCard } from "@/components/device/device-exit-card"
 import { DeviceDetailsCard } from "@/components/device/device-details-card"
 import { DeviceHistoryCard } from "@/components/device/device-history-card"
 import { DeviceIcon } from "@/components/device/device-icon"
@@ -447,6 +448,9 @@ export function DeviceDetailPage() {
                 />
               ) : null}
               <DeviceRoutesCard device={device} routes={routes} />
+              {device.state === "approved" ? (
+                <DeviceExitCard device={device} />
+              ) : null}
               <DeviceHubCard device={device} />
               {device.isHub ? <WireguardPortalCard device={device} /> : null}
               <DeviceHistoryCard device={device} revisions={revisions} />

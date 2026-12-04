@@ -95,6 +95,8 @@ export type ListDevices200Item = {
   credential: ListDevices200ItemCredential;
   tags: string[];
   exitNode: ListDevices200ItemExitNode;
+  /** @nullable */
+  exitNodeDeviceId: string | null;
   configManagedLocally: boolean;
   reportedState: ListDevices200ItemReportedState;
   /** @nullable */
