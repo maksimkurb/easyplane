@@ -561,10 +561,18 @@ therefore builds the peer list **per device at push time**:
 
 Changing endpoints/hub flags/ports repushes the devices that dial them (no
 revision, audited, SSE `network.updated`). A change in the detected public IP
-repushes only when the effective advertised set changes. Nothing is otherwise
-inferred from DNS or IPs: a raw URL is offered for linking only when it exactly
-equals a device's stored extra endpoint, and linking adds the URL to that
-device's endpoints and converts the entry to device-backed.
+repushes only when the effective advertised set changes. Because that repush
+restarts every EasyTier instance, automatic addresses are stabilised first: a
+brand-new address is adopted after two minutes of continuous observation (the
+first address of a new hub is used immediately) and a stored address is dropped
+after thirty minutes of continuous absence. An address that only appears
+intermittently while the hub has another valid address is therefore kept once
+adopted instead of being removed and re-added on every flap; an address that
+was retired once and returns is retained permanently. The extra dial target is
+harmless, while the removal/re-add cycle would restart the network each time.
+Nothing is otherwise inferred from DNS or IPs: a raw URL is offered for linking
+only when it exactly equals a device's stored extra endpoint, and linking adds
+the URL to that device's endpoints and converts the entry to device-backed.
 
 ### Upgrading from broadcast peer URLs
 

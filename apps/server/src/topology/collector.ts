@@ -1,7 +1,18 @@
-import { getNetworkById, listDevicesInNetwork, listWireguardClients, updateDevice } from "../db/repositories.js";
+import {
+  getDeviceById,
+  getNetworkById,
+  listDevicesInNetwork,
+  listWireguardClients,
+  updateDevice,
+} from "../db/repositories.js";
 import type { DbExecutor } from "../db/repositories.js";
 import type { Device } from "../db/schema.js";
-import { normalizePublicIpv4List } from "../domain/hub.js";
+import {
+  HUB_PUBLIC_IP_OBSERVATION_KEY,
+  normalizePublicIpv4List,
+  observeHubPublicIps,
+  readHubPublicIpObservationState,
+} from "../domain/hub.js";
 import type { Logger } from "../logger.js";
 import type { MetricsRegistry } from "../observability/metrics.js";
 import { METRIC_NAMES } from "../observability/metrics.js";
@@ -354,18 +365,61 @@ export class TopologyService {
         (candidate) => candidate.deviceId === probe.device.id,
       );
       if (!node?.online) continue;
-      const publicIps = normalizePublicIpv4List(node.publicIps);
-      if (publicIps.length === 0) continue;
-      if (sameAddresses(probe.device.publicIps, publicIps)) continue;
+      const observed = normalizePublicIpv4List(node.publicIps);
+      if (observed.length === 0) continue;
       try {
-        const updated = await updateDevice(this.options.db, probe.device.id, {
-          publicIps,
+        if (!probe.device.isHub) {
+          // A non-hub's public IP is informational only; it does not change
+          // any peer list, so it is stored as seen.
+          if (sameAddresses(probe.device.publicIps, observed)) continue;
+          const updated = await updateDevice(this.options.db, probe.device.id, {
+            publicIps: observed,
+          });
+          if (updated) {
+            changes.push({
+              device: updated,
+              previousPublicIps: probe.device.publicIps,
+              publicIps: observed,
+            });
+          }
+          continue;
+        }
+        // A hub's address set is what every peer dials, so it is stabilized:
+        // the probe snapshot is a few seconds old and `reported_state` is also
+        // written by other paths, hence the fresh read.
+        const current =
+          (await getDeviceById(this.options.db, probe.device.id)) ?? probe.device;
+        const previousState = readHubPublicIpObservationState(
+          current.reportedState,
+        );
+        const result = observeHubPublicIps(
+          current.publicIps,
+          observed,
+          previousState,
+          new Date(this.now()),
+        );
+        // The raw STUN answer may change without changing the stable set (a
+        // candidate that is not stable yet, or an address that is still in
+        // its removal grace period); only persist when something advanced.
+        const trackingChanged =
+          JSON.stringify(previousState) !== JSON.stringify(result.state);
+        if (!result.changed && !trackingChanged) continue;
+        const updated = await updateDevice(this.options.db, current.id, {
+          ...(result.changed ? { publicIps: result.publicIps } : {}),
+          ...(trackingChanged
+            ? {
+                reportedState: {
+                  ...current.reportedState,
+                  [HUB_PUBLIC_IP_OBSERVATION_KEY]: result.state,
+                },
+              }
+            : {}),
         });
-        if (updated) {
+        if (updated && result.changed) {
           changes.push({
             device: updated,
-            previousPublicIps: probe.device.publicIps,
-            publicIps,
+            previousPublicIps: current.publicIps,
+            publicIps: result.publicIps,
           });
         }
       } catch (error) {

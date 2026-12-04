@@ -147,6 +147,201 @@ export function effectiveHubEndpoints(
   return endpoints;
 }
 
+/**
+ * Hysteresis for the automatic public IPv4 endpoints of a hub. `public_ips` is
+ * what other devices dial, so changing it restarts the whole network (every
+ * peer list changes and each client runs a new config). EasyTier's STUN answer
+ * can briefly gain an address when the hub's traffic egresses through another
+ * uplink (a WARP-style tunnel), and adding a fresh address is harmless while
+ * removing/re-adding restarts everyone. Therefore:
+ *
+ * - a new address is adopted after `HUB_PUBLIC_IP_ADD_STABLE_MS` of continuous
+ *   observation (2 minutes, so a real dynamic-IP move still propagates fast);
+ * - a confirmed address is dropped only after `HUB_PUBLIC_IP_REMOVE_STABLE_MS`
+ *   of continuous absence (30 minutes, longer than the observed flap period),
+ *   so a flapping address is not removed and re-added in a loop;
+ * - an address that was removed and later observed again is retained from then
+ *   on, so even a flap with a longer absence cannot cause repeated restarts.
+ *
+ * The first-ever address set of a hub is adopted immediately (no reason to
+ * delay a new hub), and a probe with no STUN answer keeps the stored set.
+ */
+export const HUB_PUBLIC_IP_ADD_STABLE_MS = 2 * 60_000;
+export const HUB_PUBLIC_IP_REMOVE_STABLE_MS = 30 * 60_000;
+/** Key of the observation state inside `devices.reported_state`. */
+export const HUB_PUBLIC_IP_OBSERVATION_KEY = "hubPublicIpObservation";
+/** Bound on the retained-address list (one entry per retired address). */
+const HUB_PUBLIC_IP_RETAINED_LIMIT = 16;
+
+export interface HubPublicIpObservationState {
+  /** Addresses observed but not stable yet: address -> first observation. */
+  candidates?: Record<string, string>;
+  /** Confirmed addresses missing from probes: address -> first absence. */
+  missingSince?: Record<string, string>;
+  /** Addresses removed once and later seen again; never removed again. */
+  retained?: string[];
+}
+
+export interface HubPublicIpObservationOptions {
+  addStableMs?: number;
+  removeStableMs?: number;
+}
+
+export interface HubPublicIpObservationResult {
+  publicIps: string[];
+  state: HubPublicIpObservationState;
+  /** True when the endpoint set used by peers actually changed. */
+  changed: boolean;
+}
+
+function validIso(value: unknown): string | null {
+  return typeof value === "string" && !Number.isNaN(Date.parse(value))
+    ? value
+    : null;
+}
+
+/** Reads the persisted observation state from a device's `reported_state`. */
+export function readHubPublicIpObservationState(
+  reportedState: unknown,
+): HubPublicIpObservationState {
+  const state =
+    reportedState && typeof reportedState === "object"
+      ? ((reportedState as Record<string, unknown>)[
+          HUB_PUBLIC_IP_OBSERVATION_KEY
+        ] as Record<string, unknown> | undefined)
+      : undefined;
+  if (!state || typeof state !== "object") return {};
+  const candidates: Record<string, string> = {};
+  const missingSince: Record<string, string> = {};
+  const retained: string[] = [];
+  const collectTimes = (source: unknown, target: Record<string, string>) => {
+    if (!source || typeof source !== "object") return;
+    for (const [address, at] of Object.entries(
+      source as Record<string, unknown>,
+    )) {
+      const iso = validIso(at);
+      if (iso) target[address] = iso;
+    }
+  };
+  collectTimes(state.candidates, candidates);
+  collectTimes(state.missingSince, missingSince);
+  if (Array.isArray(state.retained)) {
+    for (const address of state.retained) {
+      if (typeof address === "string" && !retained.includes(address)) {
+        retained.push(address);
+      }
+    }
+  }
+  return {
+    ...(Object.keys(candidates).length > 0 ? { candidates } : {}),
+    ...(Object.keys(missingSince).length > 0 ? { missingSince } : {}),
+    ...(retained.length > 0 ? { retained } : {}),
+  };
+}
+
+/**
+ * Advances the stable automatic-address set of a hub by one observation.
+ * `confirmed` is the set currently stored in `devices.public_ips`, `observed`
+ * the normalised STUN answer of this probe. A state produced here is persisted
+ * by the topology collector; only `changed` warrants repushing peer lists.
+ */
+export function observeHubPublicIps(
+  confirmedInput: readonly string[],
+  observedInput: readonly string[],
+  previous: HubPublicIpObservationState | undefined,
+  now: Date,
+  options: HubPublicIpObservationOptions = {},
+): HubPublicIpObservationResult {
+  const confirmed = normalizePublicIpv4List(confirmedInput);
+  const observed = normalizePublicIpv4List(observedInput);
+  const addStableMs = Math.max(0, options.addStableMs ?? HUB_PUBLIC_IP_ADD_STABLE_MS);
+  const removeStableMs = Math.max(
+    0,
+    options.removeStableMs ?? HUB_PUBLIC_IP_REMOVE_STABLE_MS,
+  );
+  // No STUN answer is not evidence that the address disappeared: keep the
+  // stored set (the device may be behind a temporarily silent STUN server).
+  if (observed.length === 0) {
+    return { publicIps: confirmed, state: previous ?? {}, changed: false };
+  }
+
+  const nowMs = now.getTime();
+  const nowIso = now.toISOString();
+  const retained = [...(previous?.retained ?? [])];
+  const previousCandidates = previous?.candidates ?? {};
+  const previousMissing = previous?.missingSince ?? {};
+
+  // First-ever address of a hub: adopt it at once, do not delay the hub.
+  if (confirmed.length === 0) {
+    return {
+      publicIps: observed,
+      state: {
+        ...(retained.length > 0 ? { retained } : {}),
+      },
+      changed: observed.length > 0,
+    };
+  }
+
+  const observedSet = new Set(observed);
+  const next = [...confirmed];
+  const candidates: Record<string, string> = {};
+  const missingSince: Record<string, string> = {};
+
+  for (const address of confirmed) {
+    if (observedSet.has(address)) continue;
+    const since = validIso(previousMissing[address]) ?? nowIso;
+    if (
+      !retained.includes(address) &&
+      nowMs - Date.parse(since) >= removeStableMs
+    ) {
+      next.splice(next.indexOf(address), 1);
+      // Retired once: if it ever comes back it stays, so a long-period flap
+      // cannot remove and re-add it again.
+      if (!retained.includes(address)) retained.push(address);
+      continue;
+    }
+    missingSince[address] = since;
+  }
+
+  for (const address of observed) {
+    if (next.includes(address)) continue;
+    if (retained.includes(address)) {
+      // It was here before and came back; adding is harmless and it must not
+      // be removed again.
+      if (!next.includes(address)) next.push(address);
+      continue;
+    }
+    const firstSeen = validIso(previousCandidates[address]) ?? nowIso;
+    if (nowMs - Date.parse(firstSeen) >= addStableMs) {
+      if (!next.includes(address)) next.push(address);
+      continue;
+    }
+    candidates[address] = firstSeen;
+  }
+
+  const publicIps = normalizePublicIpv4List(next);
+  const changed = !sameAddressSet(confirmed, publicIps);
+  const trimmedRetained = retained.slice(-HUB_PUBLIC_IP_RETAINED_LIMIT);
+  return {
+    publicIps,
+    state: {
+      ...(Object.keys(candidates).length > 0 ? { candidates } : {}),
+      ...(Object.keys(missingSince).length > 0 ? { missingSince } : {}),
+      ...(trimmedRetained.length > 0 ? { retained: trimmedRetained } : {}),
+    },
+    changed,
+  };
+}
+
+function sameAddressSet(
+  left: readonly string[],
+  right: readonly string[],
+): boolean {
+  if (left.length !== right.length) return false;
+  const set = new Set(left);
+  return right.every((address) => set.has(address));
+}
+
 function sameUrlSet(left: readonly string[], right: readonly string[]): boolean {
   const leftKeys = new Set(left.map(peerUrlKey));
   const rightKeys = new Set(right.map(peerUrlKey));

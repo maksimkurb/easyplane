@@ -494,7 +494,10 @@ but the push compiler replaces it:
    `device_id` and re-checked by `machine_id`. A hub's endpoints are its extra
    stored URLs plus, automatically, `tcp://<public IPv4>:<external port>` for
    each STUN address the topology collector observed (the last observed list is
-   persisted on the device, so an offline probe does not erase it). Private,
+   persisted on the device, so an offline probe does not erase it). That list is
+   stabilised against flapping: a new address is adopted after two minutes of
+   continuous observation, a stored one is dropped after thirty minutes of
+   continuous absence, and a retired address that returns is kept. Private,
    loopback, link-local and CGNAT IPv4 ranges are never advertised;
 2. a **raw** external entry (`url` set) is pushed verbatim to every device,
    unless it is linked to the target device (`network_peers.device_id`), in
@@ -517,7 +520,9 @@ rollback does not resurrect a stale peer list.
 
 Advertised extra endpoints are written explicitly by an operator. The public
 IPv4 address is the one exception: it comes from the hub's own STUN report and
-is persisted, but is only used to build the automatic endpoint. Nothing is
+is persisted, but is only used to build the automatic endpoint. Its stability
+window is tracked in `devices.reported_state` and survives a panel restart; a
+restart before an address becomes stable simply restarts that window. Nothing is
 inferred from DNS; a raw URL is only linked to a device on an **exact string
 match** with one of that device's endpoints, and linking converts it into a
 device-backed entry.

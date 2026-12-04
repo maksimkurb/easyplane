@@ -197,6 +197,9 @@ export {
 } from "./domain/revisions.js";
 export {
   DEFAULT_HUB_LISTEN_PORT,
+  HUB_PUBLIC_IP_ADD_STABLE_MS,
+  HUB_PUBLIC_IP_OBSERVATION_KEY,
+  HUB_PUBLIC_IP_REMOVE_STABLE_MS,
   autoHubEndpoints,
   effectiveHubEndpoints,
   effectiveHubExternalPort,
@@ -205,8 +208,13 @@ export {
   hubPublicIpsChanged,
   isValidHubPort,
   normalizePublicIpv4List,
+  observeHubPublicIps,
+  readHubPublicIpObservationState,
   type HubEndpointDevice,
   type HubListenerDevice,
+  type HubPublicIpObservationOptions,
+  type HubPublicIpObservationResult,
+  type HubPublicIpObservationState,
 } from "./domain/hub.js";
 export {
   PEER_URL_MAX_LENGTH,

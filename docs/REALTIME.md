@@ -311,7 +311,10 @@ hub-and-spoke, leaves with `disable_p2p`):
 - NAT type and listeners come from the client's STUN report and listener list;
 - the public IPv4 list is persisted on the device (`devices.public_ips`) and
   survives probes while the device is offline; it feeds the hub's automatic
-  `tcp://<public IP>:<external port>` peer endpoint;
+  `tcp://<public IP>:<external port>` peer endpoint. For hubs the advertised set
+  is stabilised (new address after two minutes, removal after thirty minutes of
+  absence, retired addresses retained) so a STUN answer that comes and goes does
+  not restart the whole network on every probe;
 - stopping a container produces `device.updated{online:offline, reason:
   session-closed}` on a live SSE stream, starting it produces an online
   heartbeat event, and the REST view converges;

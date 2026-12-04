@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  HUB_PUBLIC_IP_ADD_STABLE_MS,
+  HUB_PUBLIC_IP_REMOVE_STABLE_MS,
   buildNetworkConfig,
   configMatchesDesired,
   effectiveHubEndpoints,
@@ -8,6 +10,8 @@ import {
   hubPublicIpsChanged,
   normalizeDesiredConfig,
   normalizePublicIpv4List,
+  observeHubPublicIps,
+  type HubPublicIpObservationState,
 } from "@easyplane/server";
 
 function hub(overrides: Record<string, unknown> = {}) {
@@ -159,6 +163,160 @@ describe("effective hub advertised endpoints", () => {
     expect(
       hubPublicIpsChanged(hub({ isHub: false }), [], ["203.0.113.5"]),
     ).toBe(false);
+  });
+});
+
+describe("hub public address hysteresis", () => {
+  const A = "188.235.151.99";
+  const B = "104.28.230.248";
+  const C = "198.51.100.7";
+  const start = Date.parse("2026-01-01T00:00:00Z");
+
+  /** Feeds one probe at `offsetMs` and carries the state forward. */
+  function step(
+    confirmed: string[],
+    observed: string[],
+    state: HubPublicIpObservationState,
+    offsetMs: number,
+  ) {
+    return observeHubPublicIps(
+      confirmed,
+      observed,
+      state,
+      new Date(start + offsetMs),
+    );
+  }
+
+  it("adopts the first-ever address set immediately", () => {
+    const result = step([], [A], {}, 0);
+    expect(result.changed).toBe(true);
+    expect(result.publicIps).toEqual([A]);
+    expect(result.state).toEqual({});
+  });
+
+  it("adds a new address only after it has been observed for two minutes", () => {
+    const first = step([A], [A, B], {}, 0);
+    expect(first.changed).toBe(false);
+    expect(first.publicIps).toEqual([A]);
+    expect(first.state.candidates).toEqual({ [B]: new Date(start).toISOString() });
+
+    const before = step(
+      first.publicIps,
+      [A, B],
+      first.state,
+      HUB_PUBLIC_IP_ADD_STABLE_MS - 1,
+    );
+    expect(before.changed).toBe(false);
+    expect(before.publicIps).toEqual([A]);
+
+    const stable = step(
+      before.publicIps,
+      [A, B],
+      before.state,
+      HUB_PUBLIC_IP_ADD_STABLE_MS,
+    );
+    expect(stable.changed).toBe(true);
+    expect(stable.publicIps).toEqual([B, A]);
+    expect(stable.state.candidates).toBeUndefined();
+  });
+
+  it("does not remove and re-add an address that keeps flapping", () => {
+    // Both addresses are already advertised.
+    let publicIps = [A, B];
+    let state: HubPublicIpObservationState = {};
+    let offset = 0;
+    // Alternate "B appears / B disappears" in 5-minute blocks: never long
+    // enough to pass the 30-minute removal window.
+    for (let cycle = 0; cycle < 8; cycle += 1) {
+      offset += 5 * 60_000;
+      const withB = step(publicIps, [A, B], state, offset);
+      expect(withB.changed).toBe(false);
+      expect(withB.publicIps).toEqual([B, A]);
+      publicIps = withB.publicIps;
+      state = withB.state;
+
+      offset += 5 * 60_000;
+      const withoutB = step(publicIps, [A], state, offset);
+      expect(withoutB.changed).toBe(false);
+      expect(withoutB.publicIps).toEqual([B, A]);
+      publicIps = withoutB.publicIps;
+      state = withoutB.state;
+    }
+    expect(publicIps).toEqual([B, A]);
+  });
+
+  it("removes an address once it has been absent for thirty minutes", () => {
+    const firstMissing = step([A, B], [A], {}, 0);
+    expect(firstMissing.changed).toBe(false);
+    expect(firstMissing.publicIps).toEqual([B, A]);
+
+    const stillMissing = step(
+      firstMissing.publicIps,
+      [A],
+      firstMissing.state,
+      HUB_PUBLIC_IP_REMOVE_STABLE_MS - 1,
+    );
+    expect(stillMissing.changed).toBe(false);
+
+    const removed = step(
+      stillMissing.publicIps,
+      [A],
+      stillMissing.state,
+      HUB_PUBLIC_IP_REMOVE_STABLE_MS,
+    );
+    expect(removed.changed).toBe(true);
+    expect(removed.publicIps).toEqual([A]);
+    expect(removed.state.retained).toEqual([B]);
+  });
+
+  it("propagates a real dynamic-IP move within two minutes and retires the old one", () => {
+    const candidate = step([A], [C], {}, 0);
+    expect(candidate.changed).toBe(false);
+
+    const moved = step(
+      candidate.publicIps,
+      [C],
+      candidate.state,
+      HUB_PUBLIC_IP_ADD_STABLE_MS,
+    );
+    expect(moved.changed).toBe(true);
+    expect(moved.publicIps).toEqual([A, C]);
+
+    // The old address lingers for the removal grace period, then goes away.
+    const retired = step(
+      moved.publicIps,
+      [C],
+      moved.state,
+      HUB_PUBLIC_IP_ADD_STABLE_MS + HUB_PUBLIC_IP_REMOVE_STABLE_MS,
+    );
+    expect(retired.changed).toBe(true);
+    expect(retired.publicIps).toEqual([C]);
+  });
+
+  it("re-adds a retired address immediately and never removes it again", () => {
+    // State after the 30-minute removal above: A is advertised, B is retired.
+    const removed = { publicIps: [A], state: { retained: [B] } };
+
+    const readded = step(removed.publicIps, [A, B], removed.state, 0);
+    expect(readded.changed).toBe(true);
+    // The retained branch adds it immediately, without a candidate window.
+    expect(readded.publicIps).toEqual([B, A]);
+
+    const goneAgain = step(
+      readded.publicIps,
+      [A],
+      readded.state,
+      HUB_PUBLIC_IP_REMOVE_STABLE_MS * 10,
+    );
+    // Retained addresses survive any absence: no second network restart.
+    expect(goneAgain.changed).toBe(false);
+    expect(goneAgain.publicIps).toEqual([B, A]);
+  });
+
+  it("keeps the stored set when STUN reports nothing", () => {
+    const result = step([A], [], {}, 0);
+    expect(result.changed).toBe(false);
+    expect(result.publicIps).toEqual([A]);
   });
 });
 
