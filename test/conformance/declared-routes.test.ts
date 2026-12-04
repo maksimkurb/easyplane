@@ -51,8 +51,9 @@ import {
  *  - a rejected declaration is reverted (config-dir) and not re-proposed;
  *  - a read-only external file is a state, not a push-error loop;
  *  - a reshaped/foreign instance id breaks attribution (documented limit);
- *  - exit-node approval is consent only: no `exit_nodes` ever reaches a client,
- *    and egress needs an OS route *and* the client-side exit node list.
+ *  - exit-node approval is consent only: approval alone sends no `exit_nodes`,
+ *    and egress needs an OS route *and* an exit node list on the client;
+ *  - a list set on the client is kept as a deviation until it is reverted.
  *
  * The topology (three containers on the M2 bridge, tunnels through the test
  * relay) matches the other conformance suites. See docs/SPIKE-DECLARED-ROUTES.md
@@ -552,14 +553,14 @@ describe("declared routes: one config-dir instance, real easytier-core", () => {
     // Every peer's public (underlay) address also needs a host route, or the
     // split default captures the peer traffic itself.
     // Steering is not enough: without exit_nodes the client never picks an
-    // exit node, and the panel never pushes one.
+    // exit node, and approval alone does not make the panel push one.
     await execInAsync(SERVICES.c, ["ip", "route", "add", "0.0.0.0/1", "dev", "tun0"]);
     await execInAsync(SERVICES.c, ["ip", "route", "add", "128.0.0.0/1", "dev", "tun0"]);
     expect(await httpStatus("c", `http://${EXIT_ONLY_TARGET}:8081/`, 3)).not.toBe("200");
 
     // Client-side capability (what an Android/OpenWrt client with an exit-node
-    // setting does; the panel deliberately does not push this). The panel's
-    // reconciler would revert this within a second, so pause it.
+    // setting does). Pause the reconciler while the client config and the OS
+    // routes are being changed.
     await test.context.push.stop();
     try {
     await clientFor("c").remote.runNetworkInstance({
@@ -585,13 +586,39 @@ describe("declared routes: one config-dir instance, real easytier-core", () => {
       60_000,
     );
     } finally {
-      // Restore the OS routing and the panel's own config.
+      // Restore the OS routing and let the panel converge.
       for (const route of ["0.0.0.0/1", "128.0.0.0/1"]) {
         await execInAsync(SERVICES.c, ["ip", "route", "del", route], { allowFailure: true });
       }
       test.context.push.start(1000);
       await test.context.push.pushNow(devices.c!.id);
     }
+    // The client's own choice survives the panel push as a deviation.
+    await poll(
+      "the client exit node is recorded as a deviation",
+      async () => {
+        const response = await test.app.inject({
+          method: "GET",
+          url: `/api/devices/${devices.c!.id}/deviations`,
+          headers: authed(admin),
+        });
+        return response.json() as Array<{ field: string; clientValue: unknown }>;
+      },
+      (list) =>
+        list.length === 1 &&
+        JSON.stringify(list[0]!.clientValue) ===
+          JSON.stringify([devices.a!.virtualIpv4]),
+      60_000,
+    );
+    expect((await safeConfig("c"))?.exitNodes).toEqual([devices.a!.virtualIpv4]);
+
+    // "Use panel value" is what removes it.
+    const reverted = await test.app.inject({
+      method: "POST",
+      url: `/api/devices/${devices.c!.id}/deviations/exit_nodes/revert`,
+      headers: headers(),
+    });
+    expect(reverted.statusCode).toBe(200);
     const restored = await poll(
       "the panel restores core-dr-c without exit_nodes",
       () => safeConfig("c"),
