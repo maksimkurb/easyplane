@@ -672,7 +672,7 @@ export const enTranslation = {
         },
       },
       rollback: "Roll back",
-      rollbackConfirm: "Restore revision {{revision}} as a new revision?",
+      rollbackConfirm: "Roll back to revision {{revision}}?",
       revisionCreated: "Revision created",
       rolledBack: "Rolled back to revision {{revision}}",
       createdBy: "Author",

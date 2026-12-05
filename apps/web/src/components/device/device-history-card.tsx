@@ -23,6 +23,7 @@ import type {
   ListDeviceRevisions200Item,
 } from "@/api/generated/model"
 import { useAuth } from "@/auth/auth-context"
+import { ConfirmDialog } from "@/components/device/confirm-dialog"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Chip } from "@/components/ui/chip"
@@ -66,6 +67,7 @@ export function DeviceHistoryCard({
   const [newOpen, setNewOpen] = useState(false)
   const [diffOpen, setDiffOpen] = useState(false)
   const [expanded, setExpanded] = useState(false)
+  const [rollbackTarget, setRollbackTarget] = useState<number | null>(null)
   const latest = revisions[0]
   const shown = expanded ? revisions : revisions.slice(0, INITIAL_REVISIONS)
   const refresh = async () => {
@@ -81,6 +83,7 @@ export function DeviceHistoryCard({
   const rollback = useRollbackDeviceRevision({
     mutation: {
       onSuccess: async (_response, variables) => {
+        setRollbackTarget(null)
         toast.success(
           t("devices.detail.rolledBack", { revision: variables.revision })
         )
@@ -239,12 +242,7 @@ export function DeviceHistoryCard({
                     <Button
                       className="text-fg-3 hover:text-foreground"
                       disabled={rollback.isPending}
-                      onClick={() =>
-                        rollback.mutate({
-                          deviceId: device.id,
-                          revision: revision.revision,
-                        })
-                      }
+                      onClick={() => setRollbackTarget(revision.revision)}
                       size="sm"
                       variant="ghost"
                     >
@@ -289,6 +287,22 @@ export function DeviceHistoryCard({
           </pre>
         </details>
       ) : null}
+
+      <ConfirmDialog
+        confirmLabel={t("devices.detail.rollback")}
+        onConfirm={() => {
+          if (rollbackTarget === null) return
+          rollback.mutate({ deviceId: device.id, revision: rollbackTarget })
+        }}
+        onOpenChange={(open) => {
+          if (!open) setRollbackTarget(null)
+        }}
+        open={rollbackTarget !== null}
+        pending={rollback.isPending}
+        title={t("devices.detail.rollbackConfirm", {
+          revision: rollbackTarget ?? "",
+        })}
+      />
 
       <RevisionDiffDialog
         key={revisions[0]?.revision ?? 0}

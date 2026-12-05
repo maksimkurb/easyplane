@@ -674,7 +674,7 @@ export const ruTranslation: Translation = {
         },
       },
       rollback: "Откатить",
-      rollbackConfirm: "Восстановить ревизию {{revision}} как новую?",
+      rollbackConfirm: "Откатить к ревизии {{revision}}?",
       revisionCreated: "Ревизия создана",
       rolledBack: "Выполнен откат к ревизии {{revision}}",
       createdBy: "Автор",
