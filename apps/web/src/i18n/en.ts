@@ -1087,9 +1087,6 @@ export const enTranslation = {
         "All traffic is allowed while the mode is Open, so every device can reach every other device.",
     },
     test: {
-      hint: "Check a connection against the saved policy. The matching rule is highlighted in the list.",
-      icmpHint: "ICMP has no port — the whole host is tested.",
-      highlighted: "The matching rule is highlighted in the list.",
       noDevices: "No approved devices to test yet.",
     },
     tools: {

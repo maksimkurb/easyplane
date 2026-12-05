@@ -877,11 +877,6 @@ function TestAccessForm({
           {test.isPending ? t("common.loading") : t("accessA.accordion.run")}
         </Button>
       </div>
-      {protocol === "icmp" || protocol === "icmpv6" ? (
-        <p className="text-[12px] leading-[18px] text-fg-2">
-          {t("accessA.test.icmpHint")}
-        </p>
-      ) : null}
 
       {result ? (
         <div
@@ -921,11 +916,6 @@ function TestAccessForm({
                       device: result.decidedBy.hostname,
                       chain: friendlyChainName(result.decidedBy.chain, t),
                     })}
-              </p>
-            ) : null}
-            {decidingTitle ? (
-              <p className="mt-1 text-[12px] text-fg-2">
-                {t("accessA.test.highlighted")}
               </p>
             ) : null}
           </div>
@@ -1507,15 +1497,13 @@ export function AccessTools({
         <DialogContent size="md">
           <DialogHeader>
             <DialogTitle>{t("accessA.accordion.test")}</DialogTitle>
-            <DialogDescription>{t("accessA.test.hint")}</DialogDescription>
           </DialogHeader>
+          {/* The dialog stays open: the verdict is shown here, and the
+              deciding rule is highlighted in the list behind it. */}
           <TestAccessForm
             canTest={canTest}
             networkId={networkId}
-            onResult={(index) => {
-              onHighlightRule(index)
-              setTestOpen(false)
-            }}
+            onResult={onHighlightRule}
             rules={rules}
             subjects={subjects}
           />
