@@ -12,12 +12,12 @@ import {
 import type { ListAuditLog200Item } from "@/api/generated/model"
 import { useAuth } from "@/auth/auth-context"
 import { PageContainer } from "@/components/layout/page-container"
+import { LoadError } from "@/components/shared/load-error"
 import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
 import {
   Empty,
   EmptyContent,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -405,10 +405,7 @@ export function AuditPage() {
 
   return (
     <PageContainer className="py-6 sm:py-8">
-      <PageHeader
-        description={t("audit.description")}
-        title={t("audit.title")}
-      />
+      <PageHeader title={t("audit.title")} />
 
       <div className="mb-4 flex flex-col gap-3">
         <div className="relative w-full sm:max-w-[340px]">
@@ -425,30 +422,31 @@ export function AuditPage() {
             value={query}
           />
         </div>
-        <div className="relative min-w-0 max-w-full">
-          <div className="overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <Segmented
-              className="max-sm:[&>button]:h-11"
-              label={t("audit.filterLabel")}
-              onValueChange={setEventFilter}
-              options={[
-                { value: "all", label: t("audit.filters.all") },
-                { value: "signin", label: t("audit.filters.signin") },
-                { value: "access", label: t("audit.filters.access") },
-                { value: "devices", label: t("audit.filters.devices") },
-                { value: "invites", label: t("audit.filters.invites") },
-              ]}
-              value={eventFilter}
-            />
-          </div>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent md:hidden"
-          />
-        </div>
+        <Segmented
+          className="self-start"
+          label={t("audit.filterLabel")}
+          onValueChange={setEventFilter}
+          options={[
+            { value: "all", label: t("audit.filters.all") },
+            { value: "signin", label: t("audit.filters.signin") },
+            { value: "access", label: t("audit.filters.access") },
+            { value: "devices", label: t("audit.filters.devices") },
+            { value: "invites", label: t("audit.filters.invites") },
+          ]}
+          value={eventFilter}
+          wrap
+        />
       </div>
 
-      {auditQuery.isLoading ? (
+      {auditQuery.isError ? (
+        <LoadError
+          className="mb-4"
+          onRetry={() => void auditQuery.refetch()}
+          pending={auditQuery.isFetching}
+        />
+      ) : null}
+
+      {auditQuery.isError && !auditQuery.data ? null : auditQuery.isLoading ? (
         <div className="space-y-2">
           <Skeleton className="h-16 w-full rounded-xl" />
           <Skeleton className="h-16 w-full rounded-xl" />
@@ -461,7 +459,6 @@ export function AuditPage() {
               <HistoryIcon />
             </EmptyMedia>
             <EmptyTitle>{t("audit.emptyTitle")}</EmptyTitle>
-            <EmptyDescription>{t("audit.empty")}</EmptyDescription>
           </EmptyHeader>
         </Empty>
       ) : filtered.length === 0 ? (
@@ -471,7 +468,6 @@ export function AuditPage() {
               <HistoryIcon />
             </EmptyMedia>
             <EmptyTitle>{t("audit.emptyFilteredTitle")}</EmptyTitle>
-            <EmptyDescription>{t("audit.emptyFiltered")}</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button

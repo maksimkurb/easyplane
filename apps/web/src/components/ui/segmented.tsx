@@ -23,6 +23,7 @@ export function Segmented<T extends string>({
   className,
   size = "default",
   fill = false,
+  wrap = false,
 }: {
   value: T
   options: SegmentedOption<T>[]
@@ -32,6 +33,8 @@ export function Segmented<T extends string>({
   size?: "default" | "sm"
   /** Equal-width options; use inside narrow panels and sheets. */
   fill?: boolean
+  /** On phones, flow onto further rows instead of cutting options off. */
+  wrap?: boolean
 }) {
   return (
     <div
@@ -39,6 +42,7 @@ export function Segmented<T extends string>({
       className={cn(
         "inline-flex gap-0.5 rounded-[10px] bg-surface-3 p-[3px]",
         fill ? "w-full flex-none" : "flex-none",
+        wrap && "max-w-full flex-wrap max-sm:flex max-sm:w-full",
         className
       )}
       role="radiogroup"
@@ -51,6 +55,7 @@ export function Segmented<T extends string>({
             className={cn(
               "inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-[7px] px-3 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
               fill && "min-w-0 flex-1 justify-center px-1.5",
+              wrap && "max-sm:h-11 max-sm:flex-auto max-sm:justify-center",
               size === "sm" && "h-7 px-2 text-xs",
               active
                 ? "bg-card text-foreground shadow-sm ring-1 ring-line"

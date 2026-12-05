@@ -1657,13 +1657,9 @@ export const enTranslation = {
   },
   audit: {
     title: "Activity",
-    description:
-      "Who changed what, in plain language. Sign-ins, approvals, invites and config changes; secrets are never logged.",
     when: "When",
-    empty: "Sign-ins, approvals and config changes will appear here.",
     emptyTitle: "No activity yet",
     emptyFilteredTitle: "No matching activity",
-    emptyFiltered: "Try a different search or event type.",
     clearFilters: "Clear filters",
     dates: {
       today: "Today",

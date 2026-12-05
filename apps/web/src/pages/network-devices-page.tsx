@@ -137,40 +137,34 @@ function DevicesTab({ data }: { data: NetworkShellData }) {
                 value={query}
               />
             </div>
-            <div className="relative min-w-0 max-sm:w-full sm:flex-1">
-              <div className="[scrollbar-width:none] overflow-x-auto pb-0.5 max-sm:w-full [&::-webkit-scrollbar]:hidden">
-                <Segmented
-                  className="max-sm:w-full max-sm:[&>button]:h-11 max-sm:[&>button]:min-w-0 max-sm:[&>button]:flex-1 max-sm:[&>button]:gap-1 max-sm:[&>button]:px-1.5"
-                  label={t("devices.filterLabel")}
-                  onValueChange={setFilter}
-                  options={[
-                    {
-                      value: "all",
-                      label: t("deviceStatus.filters.all"),
-                      count: rows.length,
-                    },
-                    {
-                      value: "online",
-                      label: t("deviceStatus.filters.online"),
-                      count: onlineCount,
-                    },
-                    {
-                      value: "offline",
-                      label: t("deviceStatus.filters.offline"),
-                      count: offlineCount,
-                    },
-                    {
-                      value: "attention",
-                      label: t("deviceStatus.filters.attention"),
-                      count: attentionCount,
-                    },
-                  ]}
-                  value={filter}
-                />
-              </div>
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent md:hidden"
+            <div className="min-w-0 max-sm:w-full sm:flex-1">
+              <Segmented
+                label={t("devices.filterLabel")}
+                onValueChange={setFilter}
+              options={[
+                {
+                  value: "all",
+                  label: t("deviceStatus.filters.all"),
+                  count: rows.length,
+                },
+                {
+                  value: "online",
+                  label: t("deviceStatus.filters.online"),
+                  count: onlineCount,
+                },
+                {
+                  value: "offline",
+                  label: t("deviceStatus.filters.offline"),
+                  count: offlineCount,
+                },
+                {
+                  value: "attention",
+                  label: t("deviceStatus.filters.attention"),
+                  count: attentionCount,
+                },
+              ]}
+                value={filter}
+                wrap
               />
             </div>
           </div>

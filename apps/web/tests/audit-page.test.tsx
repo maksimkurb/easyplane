@@ -240,4 +240,31 @@ describe("AuditPage", () => {
     )
     expect(reports).toHaveLength(1)
   })
+
+  it("shows a failed load as an error with Retry, not as no activity", async () => {
+    stubApi()
+    const healthy = globalThis.fetch
+    let failing = true
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) =>
+      failing && String(input).startsWith("/api/audit")
+        ? new Response(JSON.stringify({ error: "boom" }), {
+            status: 500,
+            headers: { "content-type": "application/json" },
+          })
+        : healthy(input, init)) as typeof fetch
+    const user = userEvent.setup()
+    renderWithProviders(<AuditPage />)
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument()
+    expect(screen.queryByText("No activity yet")).toBeNull()
+
+    failing = false
+    await user.click(screen.getByRole("button", { name: "Retry" }))
+    await waitFor(() => {
+      expect(rowTexts().some((row) => row.includes("Admin signed in"))).toBe(
+        true
+      )
+    })
+    expect(screen.queryByRole("alert")).toBeNull()
+  })
 })

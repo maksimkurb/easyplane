@@ -250,40 +250,34 @@ export function DevicesPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative max-w-full min-w-0">
-            <div className="[scrollbar-width:none] overflow-x-auto pb-0.5 [&::-webkit-scrollbar]:hidden">
-              <Segmented
-                className="max-sm:[&>button]:h-11"
-                label={t("devicesGlobal.filterLabel")}
-                onValueChange={setFilter}
-                options={[
-                  {
-                    value: "all",
-                    label: t("devicesGlobal.filterAll"),
-                    count: counts.all,
-                  },
-                  {
-                    value: "online",
-                    label: t("devicesGlobal.filterOnline"),
-                    count: counts.online,
-                  },
-                  {
-                    value: "issues",
-                    label: t("devicesGlobal.filterIssues"),
-                    count: counts.issues,
-                  },
-                  {
-                    value: "pending",
-                    label: t("devicesGlobal.filterPending"),
-                    count: counts.pending,
-                  },
-                ]}
-                value={filter}
-              />
-            </div>
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent md:hidden"
+          <div className="min-w-0 flex-1 sm:flex-none">
+            <Segmented
+              label={t("devicesGlobal.filterLabel")}
+              onValueChange={setFilter}
+            options={[
+              {
+                value: "all",
+                label: t("devicesGlobal.filterAll"),
+                count: counts.all,
+              },
+              {
+                value: "online",
+                label: t("devicesGlobal.filterOnline"),
+                count: counts.online,
+              },
+              {
+                value: "issues",
+                label: t("devicesGlobal.filterIssues"),
+                count: counts.issues,
+              },
+              {
+                value: "pending",
+                label: t("devicesGlobal.filterPending"),
+                count: counts.pending,
+              },
+            ]}
+              value={filter}
+              wrap
             />
           </div>
           <Button
