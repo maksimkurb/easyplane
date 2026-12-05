@@ -85,9 +85,8 @@ describe("WireGuard portal card states", () => {
     renderWithProviders(<WireguardPortalCard device={hub()} />)
 
     expect(
-      await screen.findByText(/WireGuard mode: subnet/i)
+      await screen.findByText(/Mode: shared subnet \(EasyTier 2\.6\.4/i)
     ).toBeInTheDocument()
-    expect(screen.getByText(/2\.6\.4/)).toBeInTheDocument()
     expect(
       screen.getByRole("button", { name: /Show shared configuration/i })
     ).toBeInTheDocument()
@@ -130,7 +129,7 @@ describe("WireGuard portal card states", () => {
       />
     )
     expect(
-      await screen.findByText(/WireGuard mode: per-client/i)
+      await screen.findByText(/Mode: per client/i)
     ).toBeInTheDocument()
     expect(screen.queryByLabelText("Client subnet")).toBeNull()
     expect(

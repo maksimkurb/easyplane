@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -49,9 +48,6 @@ export function WireguardConfigDialog({
       <DialogContent size="sm">
         <DialogHeader>
           <DialogTitle>{t("wireguard.configTitle")}</DialogTitle>
-          <DialogDescription>
-            {t("wireguard.configDescription")}
-          </DialogDescription>
         </DialogHeader>
 
         {client ? (
@@ -83,7 +79,7 @@ export function WireguardConfigDialog({
             </div>
             <p className="flex items-start gap-1.5 text-xs text-fg-3">
               <KeyRoundIcon aria-hidden="true" className="mt-0.5 size-3.5 flex-none" />
-              <span className="text-pretty">{t("wireguard.configHint")}</span>
+              <span>{t("wireguard.privateKey")}</span>
             </p>
             <WireguardAwgOptions awg={awg} />
             <Button

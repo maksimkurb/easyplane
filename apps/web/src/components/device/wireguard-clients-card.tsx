@@ -85,14 +85,9 @@ export function WireguardClientsCard({
   return (
     <section className="mt-5 rounded-xl bg-card shadow-sm ring-1 ring-line">
       <div className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-5">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h2 className="flex flex-wrap items-center gap-2 text-base leading-6 font-semibold tracking-[-0.006em]">
-            {t("wireguard.networkTitle")}
-          </h2>
-          <p className="text-[13px] text-pretty text-fg-3">
-            {t("wireguard.networkDescription")}
-          </p>
-        </div>
+        <h2 className="min-w-0 flex-1 text-base leading-6 font-semibold tracking-[-0.006em]">
+          {t("wireguard.networkTitle")}
+        </h2>
         {canManage && hubs.length > 0 ? (
           <Button
             className="max-sm:w-full"

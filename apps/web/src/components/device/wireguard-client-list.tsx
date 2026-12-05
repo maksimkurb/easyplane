@@ -305,11 +305,6 @@ export function WireguardClientRow({
                 </Link>
               </span>
             )}
-            {client.state === "unknown" ? (
-              <span className="max-w-full truncate">
-                {t("wireguard.statusNever")}
-              </span>
-            ) : null}
           </div>
         </div>
       </div>

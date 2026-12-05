@@ -24,9 +24,6 @@ export function WireguardAwgOptions({
           value={awg.endpoint}
         />
       </label>
-      <p className="text-pretty text-xs text-fg-3">
-        {t("wireguard.endpoint.hint")}
-      </p>
       <label className="flex min-h-11 items-center gap-2.5 sm:min-h-8">
         <Checkbox
           checked={awg.fullTunnel}
@@ -34,9 +31,10 @@ export function WireguardAwgOptions({
         />
         <span>{t("wireguard.fullTunnel.label")}</span>
       </label>
-      <p className="text-pretty text-xs text-fg-3">
-        {t("wireguard.fullTunnel.hint")}
-      </p>
+      {/* Without an exit node the client loses internet: keep that visible. */}
+      {awg.fullTunnel ? (
+        <p className="text-xs text-warn">{t("wireguard.fullTunnel.warning")}</p>
+      ) : null}
       <label className="flex min-h-11 items-center gap-2.5 sm:min-h-8">
         <Checkbox
           checked={awg.enabled}
@@ -60,7 +58,6 @@ export function WireguardAwgOptions({
           </Button>
         </div>
       ) : null}
-      <p className="text-pretty text-xs text-fg-3">{t("wireguard.awg.hint")}</p>
     </div>
   )
 }

@@ -2033,25 +2033,16 @@ export const ruTranslation: Translation = {
   wireguard: {
     badge: "WireGuard",
     title: "Доступ по WireGuard",
-    description:
-      "Телефоны и другие устройства, на которые нельзя установить EasyTier, подключаются к сети через WireGuard-сервер на узле.",
     networkTitle: "WireGuard-клиенты",
-    networkDescription:
-      "Обычные WireGuard-устройства, которые подключаются через WireGuard-сервер на узле.",
     empty: "WireGuard-клиентов пока нет.",
     add: "Добавить WireGuard-клиента",
     addTitle: "Новый WireGuard-клиент",
-    addDescription:
-      "Дайте устройству имя и, если хотите, метки — тогда на него будут действовать правила доступа.",
     name: "Имя",
     namePlaceholder: "my-phone",
-    nameHint:
-      "Строчные латинские буквы, цифры и дефисы. Это имя устройства в сети.",
     hub: "Узел",
-    hubHint: "Узел, WireGuard-сервер которого примет этого клиента.",
     noHub: "В этой сети нет одобренного узла.",
     tags: "Метки",
-    noTags: "Меток пока нет. Их можно добавить позже.",
+    noTags: "Меток пока нет",
     create: "Создать клиента",
     created: "WireGuard-клиент создан",
     deleted: "WireGuard-клиент удалён",
@@ -2062,26 +2053,22 @@ export const ruTranslation: Translation = {
     deleteConfirm:
       "Устройство потеряет доступ, как только узел применит новую настройку.",
     configTitle: "Настройка WireGuard",
-    configDescription:
-      "Откройте приложение WireGuard на телефоне, выберите «Добавить туннель» и отсканируйте код. Или скачайте файл .conf.",
-    configHint: "В настройке есть закрытый ключ. Не передавайте её другим.",
+    privateKey: "Содержит закрытый ключ",
     endpoint: {
       label: "Адрес хаба в Endpoint",
-      hint: "По умолчанию берётся первый домен из дополнительных анонсированных адресов, затем первый адрес оттуда, затем известный публичный IP. Впишите свой адрес, чтобы заменить его в конфиге.",
     },
     fullTunnel: {
       label: "Весь трафик через сеть EasyTier",
-      hint: "В конфиг пишется AllowedIPs = 0.0.0.0/0. Хаб отправляет такой трафик на свой выходной узел, поэтому на хабе должен быть задан список exit_nodes, а на выходном узле включён режим exit node. Иначе интернет у клиента пропадёт.",
+      warning:
+        "Нужен выходной узел на хабе, иначе клиент останется без интернета",
     },
     awg: {
       label: "Добавить параметры AmneziaWG",
-      hint: "Случайные Jc, Jmin и Jmax: клиент AmneziaWG будет посылать мусорные пакеты перед рукопожатием. Сервер EasyTier — обычный WireGuard, поэтому остальные параметры (S1, S2, H1–H4) не используются.",
       regenerate: "Сгенерировать заново",
     },
     download: "Скачать .conf",
     configUnavailable: "Настройка пока недоступна",
-    configOffline:
-      "Узел не в сети. Подключите его и откройте настройку снова.",
+    configOffline: "Узел не в сети",
     loadingConfig: "Загружаем настройку…",
     qrLabel: "QR-код настройки WireGuard",
     showConfig: "Показать настройку",
@@ -2092,24 +2079,18 @@ export const ruTranslation: Translation = {
       error: "Ошибка",
       unknown: "Состояние неизвестно",
     },
-    statusNever: "Ждём, когда узел сообщит состояние",
     lastEndpoint: "Последний адрес: {{endpoint}}",
     hubVia: "через",
-    noPerClientHub:
-      "В этой сети нет узла, который поддерживает отдельных клиентов WireGuard. EasyTier старше 2.7.0 выдаёт одну общую настройку — откройте карточку WireGuard на узле.",
-    hubBuildUnsupported:
-      "Этот EasyTier на узле собран без WireGuard — обновите или установите сборку с поддержкой WireGuard, чтобы добавлять клиентов.",
+    noPerClientHub: "Нужен узел с EasyTier 2.7.0 или новее",
+    hubBuildUnsupported: "EasyTier на узле собран без WireGuard",
     sharedConfigTitle: "Общая настройка WireGuard",
-    sharedConfigDescription:
-      "EasyTier до 2.7.0 выдаёт одну настройку на весь портал. Отсканируйте её на устройстве или скачайте файл .conf.",
     sharedConfigPool: "Пул адресов портала: {{cidr}}",
     connectedClients: "Подключено клиентов: {{count}}",
     sharedConfigUnavailable: "Общая настройка недоступна",
-    sharedConfigNotRunning:
-      "Портал на узле ещё не запущен. Настройте его на устройстве, как описано в карточке узла, и попробуйте снова.",
+    sharedConfigNotRunning: "Портал на узле ещё не запущен",
     drift: {
       title: "Устройство сообщает другую конфигурацию.",
-      body: "Конфигурация отправлялась {{count}} раз(а), но не совпала; повторы замедляются автоматически. Ничего не потеряно — панель попробует снова.",
+      body: "Отправок без совпадения: {{count}}",
       retryNow: "Повторить сейчас",
       retried: "Запрошена отправка",
     },
@@ -2118,50 +2099,31 @@ export const ruTranslation: Translation = {
     },
     portal: {
       title: "Доступ по WireGuard",
-      description:
-        "Разрешить телефонам и устройствам без EasyTier подключаться через этот узел.",
-      modePerClient:
-        "Режим WireGuard: клиенты по отдельности (EasyTier {{version}}, 2.7.0 или новее)",
-      modeLegacy:
-        "Режим WireGuard: подсеть (EasyTier {{version}}, старше 2.7.0)",
-      modeUnknown:
-        "Режим WireGuard: подсеть. Версия EasyTier на узле неизвестна, поэтому управление отдельными клиентами выключено.",
+      modePerClient: "Режим: отдельные клиенты",
+      modeLegacy: "Режим: общая подсеть (EasyTier {{version}})",
+      modeUnknown: "Режим: общая подсеть · версия EasyTier неизвестна",
       stateRunning: "Портал работает.",
-      stateRunningPerClient: "У клиентов свои ключи, ими можно управлять по отдельности.",
-      stateRunningLegacy: "Узел выдаёт одну общую настройку на весь пул адресов.",
       stateStarting: "Портал запускается.",
-      stateStartingHint:
-        "Панель ещё не получила состояние портала; оно обновится при следующей проверке.",
       stateErrorTitle: "Портал не запущен.",
       stateError: "Настройте портал на устройстве и попробуйте снова.",
       stateUnsupportedTitle: "Этот EasyTier собран без WireGuard.",
       stateUnsupported:
         "Обновите или установите сборку с поддержкой WireGuard.",
-      enable: "Включить WireGuard-портал",
       port: "Порт WireGuard",
-      portHint:
-        "Порт UDP. Пробросьте его на роутере, чтобы клиенты могли подключаться из интернета.",
       portInvalid: "Введите порт от 1 до 65535",
       legacyCidr: "Подсеть клиентов",
-      legacyCidrHint:
-        "Отдельный диапазон для клиентов WireGuard, вне сети и одобренных подсетей.",
+      startFlag: "Параметр запуска EasyTier",
       legacyCidrInvalid: "Введите подсеть IPv4, например 10.14.14.0/24",
-      legacyHint:
-        "У EasyTier до 2.7.0 нет поля протокола для портала, поэтому панель не может его отправить. Запустите устройство с параметром: --vpn-portal {{url}}",
-      legacyNoClients:
-        "В этой сборке нет именованных клиентов WireGuard: у всех одна настройка и один пул адресов. Управление отдельными клиентами нужно EasyTier 2.7.0 или новее.",
       showSharedConfig: "Показать общую настройку",
-      defaultLegacyPort: "По умолчанию: {{port}} (UDP), подсеть клиентов {{cidr}}",
+      defaultLegacyPort: "Порт: {{port}}/UDP · подсеть {{cidr}}",
       enabled: "WireGuard-портал включён",
       disabled: "WireGuard-портал выключен",
       save: "Сохранить порт",
-      routerHint:
-        "Пробросьте этот UDP-порт на роутере на локальный адрес узла.",
-      defaultPort: "По умолчанию: {{port}} (UDP)",
+      defaultPort: "Порт: {{port}}/UDP",
       clients: "Клиенты на этом узле",
       noClients: "На этом узле пока нет клиентов.",
-      disableBlocked: "Удалите всех клиентов, чтобы выключить портал.",
-      needsHub: "Сначала сделайте это устройство узлом.",
+      disableBlocked: "Сначала удалите клиентов",
+      needsHub: "Устройство не опорное",
     },
     columns: { client: "Клиент", address: "Адрес", status: "Состояние" },
     actions: {

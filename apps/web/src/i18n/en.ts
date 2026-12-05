@@ -2022,24 +2022,16 @@ export const enTranslation = {
   wireguard: {
     badge: "WireGuard",
     title: "WireGuard access",
-    description:
-      "Phones and other devices that cannot run EasyTier can join this network through a hub's built-in WireGuard server.",
     networkTitle: "WireGuard clients",
-    networkDescription:
-      "Ordinary WireGuard devices that connect through a hub's WireGuard server.",
     empty: "No WireGuard clients yet.",
     add: "Add WireGuard client",
     addTitle: "New WireGuard client",
-    addDescription:
-      "Give the device a name and, if you want access rules to apply, one or more tags.",
     name: "Name",
     namePlaceholder: "my-phone",
-    nameHint: "Lowercase letters, digits and dashes. This becomes the device name in the network.",
     hub: "Hub",
-    hubHint: "The hub whose WireGuard server accepts this client.",
     noHub: "This network has no approved hub.",
     tags: "Tags",
-    noTags: "No tags yet. You can add them later.",
+    noTags: "No tags yet",
     create: "Create client",
     created: "WireGuard client created",
     deleted: "WireGuard client deleted",
@@ -2050,26 +2042,21 @@ export const enTranslation = {
     deleteConfirm:
       "The device loses access as soon as the hub applies the new configuration.",
     configTitle: "WireGuard configuration",
-    configDescription:
-      "Open the WireGuard app on the phone, choose Add tunnel, and scan this code. Or download the .conf file.",
-    configHint: "The configuration contains a private key. Do not share it.",
+    privateKey: "Contains a private key",
     endpoint: {
       label: "Hub address in Endpoint",
-      hint: "Defaults to the first domain among the extra advertised addresses, then the first advertised address, then a known public IP. Type your own address to replace it in the config.",
     },
     fullTunnel: {
       label: "Send all traffic through the EasyTier network",
-      hint: "Writes AllowedIPs = 0.0.0.0/0. The hub forwards that traffic to its exit node, so the hub needs an exit_nodes list and the exit node must have exit-node mode enabled. Otherwise the client loses internet access.",
+      warning: "Needs an exit node on the hub, or the client loses internet",
     },
     awg: {
       label: "Add AmneziaWG parameters",
-      hint: "Random Jc, Jmin and Jmax: an AmneziaWG client sends junk packets before the handshake. The EasyTier server is plain WireGuard, so the other parameters (S1, S2, H1-H4) are not used.",
       regenerate: "Regenerate",
     },
     download: "Download .conf",
     configUnavailable: "The configuration is not available yet",
-    configOffline:
-      "The hub is offline. Connect it, then open the configuration again.",
+    configOffline: "The hub is offline",
     loadingConfig: "Loading the configuration…",
     qrLabel: "WireGuard configuration QR code",
     showConfig: "Show configuration",
@@ -2080,24 +2067,18 @@ export const enTranslation = {
       error: "Error",
       unknown: "Status unknown",
     },
-    statusNever: "Waiting for the hub to report the status",
     lastEndpoint: "Last address: {{endpoint}}",
     hubVia: "via",
-    noPerClientHub:
-      "No hub in this network supports per-client WireGuard clients. EasyTier older than 2.7.0 serves one shared configuration instead — open the hub's WireGuard card to see it.",
-    hubBuildUnsupported:
-      "This hub's EasyTier was built without WireGuard support, so per-client clients cannot be added. Install or update to a build compiled with WireGuard.",
+    noPerClientHub: "Needs a hub running EasyTier 2.7.0 or newer",
+    hubBuildUnsupported: "The hub’s EasyTier was built without WireGuard",
     sharedConfigTitle: "Shared WireGuard configuration",
-    sharedConfigDescription:
-      "EasyTier before 2.7.0 serves one configuration for the whole portal. Scan it on the device or download the .conf file.",
     sharedConfigPool: "Portal address pool: {{cidr}}",
     connectedClients: "Connected clients: {{count}}",
     sharedConfigUnavailable: "The shared configuration is not available",
-    sharedConfigNotRunning:
-      "The portal is not running on the hub yet. Configure it on the device as described in the hub card, then try again.",
+    sharedConfigNotRunning: "The portal is not running on the hub yet",
     drift: {
       title: "The device keeps reporting a different configuration.",
-      body: "It was pushed {{count}} time(s) without matching; retries are slowed down automatically. Nothing is lost — the panel will try again.",
+      body: "Pushes without a match: {{count}}",
       retryNow: "Retry now",
       retried: "Push requested",
     },
@@ -2106,50 +2087,31 @@ export const enTranslation = {
     },
     portal: {
       title: "WireGuard access",
-      description:
-        "Let phones and other devices without EasyTier join through this hub.",
-      modePerClient:
-        "WireGuard mode: per-client (EasyTier {{version}}, 2.7.0 or newer)",
-      modeLegacy:
-        "WireGuard mode: subnet (EasyTier {{version}}, older than 2.7.0)",
-      modeUnknown:
-        "WireGuard mode: subnet. The hub's EasyTier version is unknown, so per-client management stays off.",
+      modePerClient: "Mode: per client",
+      modeLegacy: "Mode: shared subnet (EasyTier {{version}})",
+      modeUnknown: "Mode: shared subnet · unknown EasyTier version",
       stateRunning: "Portal is running.",
-      stateRunningPerClient: "Clients get their own keys and can be managed individually.",
-      stateRunningLegacy: "The hub serves one shared configuration for its address pool.",
       stateStarting: "Portal is starting.",
-      stateStartingHint:
-        "The panel has not received the hub's portal status yet; it updates on the next check.",
       stateErrorTitle: "The portal is not running.",
       stateError: "Configure the portal on the device and try again.",
       stateUnsupportedTitle: "This EasyTier build has no WireGuard support.",
       stateUnsupported:
         "Install or update to a build compiled with WireGuard support.",
-      enable: "Enable the WireGuard portal",
       port: "WireGuard port",
-      portHint:
-        "UDP port. Forward it on the router so clients can connect from the internet.",
       portInvalid: "Enter a port between 1 and 65535",
       legacyCidr: "Client subnet",
-      legacyCidrHint:
-        "A separate range for WireGuard clients, outside the network and approved subnets.",
+      startFlag: "EasyTier start flag",
       legacyCidrInvalid: "Enter an IPv4 subnet, for example 10.14.14.0/24",
-      legacyHint:
-        "EasyTier before 2.7.0 has no protocol field for the portal, so the panel cannot push it. Start the device with: --vpn-portal {{url}}",
-      legacyNoClients:
-        "This build has no named WireGuard clients: every client shares one configuration and one address pool. Per-client management needs EasyTier 2.7.0 or newer.",
       showSharedConfig: "Show shared configuration",
-      defaultLegacyPort: "Default: {{port}} (UDP), client subnet {{cidr}}",
+      defaultLegacyPort: "Port: {{port}}/UDP · subnet {{cidr}}",
       enabled: "WireGuard portal enabled",
       disabled: "WireGuard portal disabled",
       save: "Save port",
-      routerHint:
-        "Forward this UDP port on the router to the hub's local address.",
-      defaultPort: "Default: {{port}} (UDP)",
+      defaultPort: "Port: {{port}}/UDP",
       clients: "Clients on this hub",
       noClients: "No clients on this hub yet.",
-      disableBlocked: "Delete every client before disabling the portal.",
-      needsHub: "Turn this device into a hub first.",
+      disableBlocked: "Delete clients first",
+      needsHub: "Not a hub",
     },
     columns: { client: "Client", address: "Address", status: "Status" },
     actions: {

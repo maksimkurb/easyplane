@@ -19,7 +19,6 @@ import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -106,7 +105,6 @@ export function WireguardAddDialog({
       <DialogContent size="sm">
         <DialogHeader>
           <DialogTitle>{t("wireguard.addTitle")}</DialogTitle>
-          <DialogDescription>{t("wireguard.addDescription")}</DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-4">
@@ -115,7 +113,6 @@ export function WireguardAddDialog({
               {t("wireguard.name")}
             </Label>
             <Input
-              aria-describedby={`wg-add-name-hint-${networkId}`}
               autoComplete="off"
               className="h-11 sm:h-10"
               id={`wg-add-name-${networkId}`}
@@ -123,9 +120,6 @@ export function WireguardAddDialog({
               placeholder={t("wireguard.namePlaceholder")}
               value={name}
             />
-            <p className="text-xs text-fg-3" id={`wg-add-name-hint-${networkId}`}>
-              {t("wireguard.nameHint")}
-            </p>
           </div>
 
           {hubs.length > 1 ? (
@@ -134,7 +128,6 @@ export function WireguardAddDialog({
                 {t("wireguard.hub")}
               </Label>
               <OptionSelect
-                aria-describedby={`wg-add-hub-hint-${networkId}`}
                 id={`wg-add-hub-${networkId}`}
                 onValueChange={setHubId}
                 options={hubs.map((hub) => ({
@@ -145,9 +138,6 @@ export function WireguardAddDialog({
                 triggerClassName="h-11 sm:h-10"
                 value={hubId}
               />
-              <p className="text-xs text-fg-3" id={`wg-add-hub-hint-${networkId}`}>
-                {t("wireguard.hubHint")}
-              </p>
             </div>
           ) : hubs.length === 0 ? (
             <p className="rounded-lg bg-warn-soft px-3 py-2 text-[13px] text-warn">

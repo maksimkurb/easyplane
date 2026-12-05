@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -49,9 +48,6 @@ export function WireguardSharedConfigDialog({
       <DialogContent size="sm">
         <DialogHeader>
           <DialogTitle>{t("wireguard.sharedConfigTitle")}</DialogTitle>
-          <DialogDescription>
-            {t("wireguard.sharedConfigDescription")}
-          </DialogDescription>
         </DialogHeader>
 
         {query.isLoading ? (
@@ -84,7 +80,7 @@ export function WireguardSharedConfigDialog({
             </p>
             <p className="flex items-start gap-1.5 text-xs text-fg-3">
               <KeyRoundIcon aria-hidden="true" className="mt-0.5 size-3.5 flex-none" />
-              <span className="text-pretty">{t("wireguard.configHint")}</span>
+              <span>{t("wireguard.privateKey")}</span>
             </p>
             <WireguardAwgOptions awg={awg} />
             <Button

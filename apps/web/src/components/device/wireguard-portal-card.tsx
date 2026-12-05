@@ -2,8 +2,9 @@ import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useQueryClient } from "@tanstack/react-query"
 import {
+  CheckIcon,
+  ClockIcon,
   ExternalLinkIcon,
-  InfoIcon,
   PlusIcon,
   RefreshCwIcon,
   ShieldIcon,
@@ -33,6 +34,7 @@ import {
 } from "@/components/device/wireguard-client-list"
 import { WireguardSharedConfigDialog } from "@/components/device/wireguard-shared-config-dialog"
 import { useWireguardConfigDialogState } from "@/hooks/use-wireguard"
+import { CopyInline } from "@/components/shared/copy-inline"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -67,9 +69,9 @@ export function WireguardPortalCard({ device }: { device: GetDevice200 }) {
 
   const mode = device.wgPortalMode
   const perClient = mode === "per-client"
-  const portalVersionHint =
+  const modeLabel =
     mode === "per-client"
-      ? t("wireguard.portal.modePerClient", { version: device.easytierVersion })
+      ? t("wireguard.portal.modePerClient")
       : mode === "legacy"
         ? t("wireguard.portal.modeLegacy", { version: device.easytierVersion })
         : t("wireguard.portal.modeUnknown")
@@ -127,6 +129,12 @@ export function WireguardPortalCard({ device }: { device: GetDevice200 }) {
   const portValid = Number.isInteger(port) && port >= 1 && port <= 65535
   const cidrValid = /^(\d{1,3}\.){3}\d{1,3}\/(8|9|[12]\d|30)$/.test(cidrDraft.trim())
   const enabled = device.wgListenPort !== null
+  const startFlag = `--vpn-portal wg://0.0.0.0:${portValid ? port : DEFAULT_WIREGUARD_PORT}/${cidrValid ? cidrDraft.trim() : DEFAULT_LEGACY_CLIENT_CIDR}`
+  const formError = !portValid
+    ? t("wireguard.portal.portInvalid")
+    : !perClient && !cidrValid
+      ? t("wireguard.portal.legacyCidrInvalid")
+      : null
   const hubs = [{ id: device.id, name: device.dnsName ?? device.hostname }]
 
   const portalStateNotice = () => {
@@ -150,15 +158,11 @@ export function WireguardPortalCard({ device }: { device: GetDevice200 }) {
         return {
           tone: "ok" as const,
           title: t("wireguard.portal.stateRunning"),
-          body: perClient
-            ? t("wireguard.portal.stateRunningPerClient")
-            : t("wireguard.portal.stateRunningLegacy"),
         }
       default:
         return {
           tone: "muted" as const,
           title: t("wireguard.portal.stateStarting"),
-          body: t("wireguard.portal.stateStartingHint"),
         }
     }
   }
@@ -172,9 +176,6 @@ export function WireguardPortalCard({ device }: { device: GetDevice200 }) {
             <ShieldIcon aria-hidden="true" className="size-4 text-fg-2" />
             {t("wireguard.portal.title")}
           </h2>
-          <p className="text-[13px] text-pretty text-fg-3">
-            {t("wireguard.portal.description")}
-          </p>
         </div>
         <Switch
           aria-label={t("wireguard.portal.title")}
@@ -210,7 +211,7 @@ export function WireguardPortalCard({ device }: { device: GetDevice200 }) {
         </p>
       ) : (
         <div className="flex flex-col gap-4 border-t border-line px-4 py-4 sm:px-5">
-          <p className="text-xs text-fg-3">{portalVersionHint}</p>
+          <p className="text-xs text-fg-3">{modeLabel}</p>
 
           {notice ? (
             <div
@@ -227,12 +228,14 @@ export function WireguardPortalCard({ device }: { device: GetDevice200 }) {
                   aria-hidden="true"
                   className="mt-0.5 size-3.5 flex-none"
                 />
+              ) : notice.tone === "ok" ? (
+                <CheckIcon aria-hidden="true" className="mt-0.5 size-3.5 flex-none" />
               ) : (
-                <InfoIcon aria-hidden="true" className="mt-0.5 size-3.5 flex-none" />
+                <ClockIcon aria-hidden="true" className="mt-0.5 size-3.5 flex-none" />
               )}
               <span className="text-pretty">
-                <span className="font-medium">{notice.title}</span>{" "}
-                {notice.body}
+                <span className="font-medium">{notice.title}</span>
+                {notice.body ? ` ${notice.body}` : null}
               </span>
             </div>
           ) : null}
@@ -299,10 +302,10 @@ export function WireguardPortalCard({ device }: { device: GetDevice200 }) {
           {enabled ? (
             <>
               <form
-                className="flex flex-col gap-1.5 sm:max-w-[320px]"
+                className="flex flex-col gap-1.5"
                 onSubmit={(event) => {
                   event.preventDefault()
-                  if (!portValid || (!perClient && !cidrValid)) return
+                  if (formError) return
                   update.mutate({
                     deviceId: device.id,
                     data: {
@@ -313,39 +316,46 @@ export function WireguardPortalCard({ device }: { device: GetDevice200 }) {
                   })
                 }}
               >
-                <Label className="text-[13px]" htmlFor={`wg-port-${device.id}`}>
-                  {t("wireguard.portal.port")}
-                </Label>
-                <div className="flex gap-2">
-                  <Input
-                    aria-describedby={`wg-port-hint-${device.id}`}
-                    aria-invalid={!portValid}
-                    className="h-11 sm:h-10"
-                    disabled={!isAdmin || update.isPending}
-                    id={`wg-port-${device.id}`}
-                    inputMode="numeric"
-                    max={65535}
-                    min={1}
-                    onChange={(event) => setPortDraft(event.target.value)}
-                    type="number"
-                    value={portDraft}
-                  />
-                  {!perClient ? (
+                <div className="flex flex-wrap items-end gap-2">
+                  <div className="flex w-32 flex-col gap-1.5">
+                    <Label className="text-[13px]" htmlFor={`wg-port-${device.id}`}>
+                      {t("wireguard.portal.port")}
+                    </Label>
                     <Input
-                      aria-invalid={!cidrValid}
-                      aria-label={t("wireguard.portal.legacyCidr")}
+                      aria-describedby={formError ? `wg-port-error-${device.id}` : undefined}
+                      aria-invalid={!portValid}
                       className="h-11 sm:h-10"
                       disabled={!isAdmin || update.isPending}
-                      onChange={(event) => setCidrDraft(event.target.value)}
-                      value={cidrDraft}
+                      id={`wg-port-${device.id}`}
+                      inputMode="numeric"
+                      max={65535}
+                      min={1}
+                      onChange={(event) => setPortDraft(event.target.value)}
+                      type="number"
+                      value={portDraft}
                     />
+                  </div>
+                  {!perClient ? (
+                    <div className="flex w-44 flex-col gap-1.5">
+                      <Label className="text-[13px]" htmlFor={`wg-cidr-${device.id}`}>
+                        {t("wireguard.portal.legacyCidr")}
+                      </Label>
+                      <Input
+                        aria-describedby={formError ? `wg-port-error-${device.id}` : undefined}
+                        aria-invalid={!cidrValid}
+                        className="h-11 font-mono sm:h-10"
+                        disabled={!isAdmin || update.isPending}
+                        id={`wg-cidr-${device.id}`}
+                        onChange={(event) => setCidrDraft(event.target.value)}
+                        value={cidrDraft}
+                      />
+                    </div>
                   ) : null}
                   <Button
                     disabled={
                       !isAdmin ||
                       update.isPending ||
-                      !portValid ||
-                      (!perClient && !cidrValid) ||
+                      formError !== null ||
                       (port === device.wgListenPort &&
                         (perClient || cidrDraft.trim() === device.wgLegacyClientCidr))
                     }
@@ -356,31 +366,26 @@ export function WireguardPortalCard({ device }: { device: GetDevice200 }) {
                     {t("wireguard.portal.save")}
                   </Button>
                 </div>
-                <p
-                  className={portValid && (perClient || cidrValid) ? "text-xs text-fg-3" : "text-xs text-warn"}
-                  id={`wg-port-hint-${device.id}`}
-                >
-                  {!portValid
-                    ? t("wireguard.portal.portInvalid")
-                    : !perClient && !cidrValid
-                      ? t("wireguard.portal.legacyCidrInvalid")
-                      : perClient
-                        ? t("wireguard.portal.portHint")
-                        : t("wireguard.portal.legacyCidrHint")}
-                </p>
+                {formError ? (
+                  <p className="text-xs text-warn" id={`wg-port-error-${device.id}`}>
+                    {formError}
+                  </p>
+                ) : null}
               </form>
 
               {!perClient ? (
                 <div className="flex flex-col gap-2 rounded-lg bg-surface-2 px-3 py-2.5 text-xs text-fg-2">
-                  <p className="flex items-start gap-1.5 text-pretty">
-                    <InfoIcon
-                      aria-hidden="true"
-                      className="mt-0.5 size-3.5 flex-none text-fg-3"
+                  <div className="flex min-w-0 flex-col items-start gap-0.5">
+                    <span className="font-medium">
+                      {t("wireguard.portal.startFlag")}
+                    </span>
+                    <CopyInline
+                      className="-ml-1.5 h-auto py-1 text-left"
+                      label={t("wireguard.portal.startFlag")}
+                      multiline
+                      value={startFlag}
                     />
-                    {t("wireguard.portal.legacyHint", {
-                      url: `wg://0.0.0.0:${portValid ? port : DEFAULT_WIREGUARD_PORT}/${cidrValid ? cidrDraft.trim() : DEFAULT_LEGACY_CLIENT_CIDR}`,
-                    })}
-                  </p>
+                  </div>
                   <Button
                     className="self-start"
                     onClick={() => setSharedConfigOpen(true)}
@@ -432,9 +437,7 @@ export function WireguardPortalCard({ device }: { device: GetDevice200 }) {
                     </div>
                   )}
                 </div>
-              ) : (
-                <p className="text-xs text-fg-3">{t("wireguard.portal.legacyNoClients")}</p>
-              )}
+              ) : null}
 
               {enabled && perClient && clients.length > 0 ? (
                 <p className="text-xs text-fg-3">
@@ -442,13 +445,6 @@ export function WireguardPortalCard({ device }: { device: GetDevice200 }) {
                 </p>
               ) : null}
 
-              <p className="flex items-start gap-1.5 rounded-lg bg-surface-2 px-3 py-2.5 text-xs text-pretty text-fg-2">
-                <InfoIcon
-                  aria-hidden="true"
-                  className="mt-0.5 size-3.5 flex-none text-fg-3"
-                />
-                {t("wireguard.portal.routerHint")}
-              </p>
             </>
           ) : (
             <p className="text-[13px] text-pretty text-fg-3">
