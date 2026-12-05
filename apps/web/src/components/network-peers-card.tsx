@@ -128,14 +128,9 @@ export function NetworkPeersCard({
     >
       {embedded ? null : (
         <div className="flex items-center gap-3 px-4 py-4 sm:px-5">
-          <div className="min-w-0 flex-1">
-            <h2 className="text-base leading-6 font-semibold tracking-[-0.006em]">
-              {t("networks.peers.title")} ({peers.length})
-            </h2>
-            <p className="text-[13px] text-fg-3">
-              {t("networks.peers.description")}
-            </p>
-          </div>
+          <h2 className="min-w-0 flex-1 text-base leading-6 font-semibold tracking-[-0.006em]">
+            {t("networks.peers.title")} ({peers.length})
+          </h2>
         </div>
       )}
 
@@ -225,9 +220,6 @@ export function NetworkPeersCard({
                 {t("networks.peers.addHub")}
               </Button>
             </div>
-            <p className="text-xs text-fg-3">
-              {t("networks.peers.addDeviceHint")}
-            </p>
           </div>
 
           <form
@@ -259,9 +251,6 @@ export function NetworkPeersCard({
                 {t("common.add")}
               </Button>
             </div>
-            <p className="text-xs text-fg-3">
-              {t("networks.peers.addExternalHint")}
-            </p>
           </form>
         </div>
       ) : null}
@@ -323,13 +312,19 @@ function PeerRow({
               </>
             )}
           </div>
-          <p className="mt-0.5 text-xs break-words text-fg-3">
-            {peer.kind === "device"
-              ? peer.endpoints.length > 0
+          {peer.kind === "device" ? (
+            <p
+              className={
+                peer.endpoints.length > 0
+                  ? "mt-0.5 text-xs break-words text-fg-3"
+                  : "mt-0.5 text-xs text-warn"
+              }
+            >
+              {peer.endpoints.length > 0
                 ? peer.endpoints.join(", ")
-                : t("networks.peers.noEndpoints")
-              : t("networks.peers.externalHint")}
-          </p>
+                : t("networks.peers.noEndpoints")}
+            </p>
+          ) : null}
           {peer.kind === "external" && peer.suggestedDeviceId ? (
             <p className="mt-1 text-xs text-fg-3">
               {t("networks.peers.suggestion", {

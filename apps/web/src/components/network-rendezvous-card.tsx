@@ -102,10 +102,7 @@ export function NetworkRendezvousCard({
         </Alert>
       ) : (
         <>
-          <p className="text-[13px] leading-5 text-fg-2">
-            {t("rendezvous.summary")}
-          </p>
-          <details className="mt-3 rounded-lg ring-1 ring-line">
+          <details className="rounded-lg ring-1 ring-line">
             <summary className="flex cursor-pointer items-center gap-2 px-3 py-2.5 text-[13px] font-medium hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none">
               {t("settings.advanced")}
             </summary>
@@ -169,19 +166,6 @@ export function NetworkRendezvousCard({
                     : info.secretMatches === false
                       ? t("rendezvous.secretDiffers")
                       : t("rendezvous.secretUnknown")}
-                </dd>
-              </div>
-              <div className="sm:col-span-2">
-                <dt className="text-xs text-fg-3">
-                  {t("rendezvous.howItWorks")}
-                </dt>
-                <dd className="mt-1 space-y-1 text-xs text-fg-2">
-                  <p>
-                    {info.relayData
-                      ? t("rendezvous.explainRelay")
-                      : t("rendezvous.explainRendezvous")}
-                  </p>
-                  <p>{t("rendezvous.cgnatNote")}</p>
                 </dd>
               </div>
             </dl>
@@ -263,7 +247,6 @@ export function NetworkRendezvousCard({
   return (
     <SectionCard
       action={<RadioTowerIcon className="size-4 text-muted-foreground" />}
-      description={t("rendezvous.description")}
       title={t("rendezvous.title")}
     >
       {body}

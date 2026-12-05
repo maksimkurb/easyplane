@@ -14,14 +14,11 @@ function SettingsDemo() {
   const [enabled, setEnabled] = useState(true)
   return (
     <div className="max-w-2xl space-y-4">
-      <SettingsCard
-        description="Where the panel is reachable and how it introduces devices."
-        title="General"
-      >
-        <SettingsRow description="Shown to every member." htmlFor="settings-name" label="Display name">
+      <SettingsCard title="General">
+        <SettingsRow htmlFor="settings-name" label="Display name">
           <Input defaultValue="home-lab" id="settings-name" />
         </SettingsRow>
-        <SettingsRow label="MagicDNS" description="Resolve devices by name inside the mesh.">
+        <SettingsRow label="MagicDNS">
           <SwitchRowBody
             checked={enabled}
             label="MagicDNS"
@@ -30,7 +27,7 @@ function SettingsDemo() {
             onLabel="Enabled"
           />
         </SettingsRow>
-        <SettingsRow label="Export" description="Download the generated TOML.">
+        <SettingsRow label="Export">
           <Button size="sm" variant="outline">
             Download
           </Button>
@@ -59,12 +56,8 @@ export const Default: Story = {}
 export const Danger: Story = {
   render: () => (
     <div className="max-w-2xl">
-      <SettingsCard
-        description="These actions cannot be undone."
-        title="Danger zone"
-        tone="danger"
-      >
-        <SettingsRow label="Delete network" description="Remove every device and route.">
+      <SettingsCard title="Danger zone" tone="danger">
+        <SettingsRow label="Delete network">
           <Button size="sm" variant="destructive">
             Delete
           </Button>

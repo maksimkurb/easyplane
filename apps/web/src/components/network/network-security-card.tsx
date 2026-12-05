@@ -32,11 +32,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 
-/**
- * Security section: how devices authenticate and the network secret. The long
- * comparison table is documentation, so it lives behind "Compare the two
- * modes" instead of being shown on every visit.
- */
+/** Security section: how devices authenticate, and the network secret. */
 export function NetworkSecuritySettings({
   network,
 }: {
@@ -77,20 +73,11 @@ export function NetworkSecuritySettings({
     },
   })
 
-  const comparisons = [
-    ["onboarding", "onboardingShared", "onboardingCredentials"],
-    ["revocation", "revocationShared", "revocationCredentials"],
-    ["blastRadius", "blastRadiusShared", "blastRadiusCredentials"],
-    ["requirements", "requirementsShared", "requirementsCredentials"],
-  ] as const
-
   return (
     <SettingsCard
-      description={t("settings.securityDescription")}
       title={t("settings.sections.security")}
     >
       <SettingsRow
-        description={t("settings.authHint")}
         label={t("settings.authRow")}
       >
         <div className="flex flex-col gap-3">
@@ -118,12 +105,6 @@ export function NetworkSecuritySettings({
             ) : null}
           </div>
 
-          <p className="text-[13px] text-fg-3">
-            {credentialsMode
-              ? t("settings.authCredentials")
-              : t("settings.authShared")}
-          </p>
-
           {network.access.warnings.length > 0 ? (
             <div className="grid gap-2">
               {network.access.warnings.map((warning) => (
@@ -142,35 +123,6 @@ export function NetworkSecuritySettings({
             </div>
           ) : null}
 
-          <details className="rounded-lg ring-1 ring-line">
-            <summary className="cursor-pointer px-3 py-2 text-[13px] font-medium hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none">
-              {t("settings.authLearnMore")}
-            </summary>
-            <dl className="grid gap-3 border-t border-line px-3 py-3">
-              {comparisons.map(([aspect, shared, credentials]) => (
-                <div key={aspect}>
-                  <dt className="text-xs font-medium text-fg-2">
-                    {t(`access.compare.${aspect}`)}
-                  </dt>
-                  <dd className="mt-1 grid gap-1 text-xs sm:grid-cols-2">
-                    <span>
-                      <span className="text-fg-3">
-                        {t("access.mode.shared_secret")}:{" "}
-                      </span>
-                      {t(`access.compare.${shared}`)}
-                    </span>
-                    <span>
-                      <span className="text-fg-3">
-                        {t("access.mode.credentials")}:{" "}
-                      </span>
-                      {t(`access.compare.${credentials}`)}
-                    </span>
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </details>
-
           <div>
             <AccessModeSwitchButton network={network} />
           </div>
@@ -178,7 +130,6 @@ export function NetworkSecuritySettings({
       </SettingsRow>
 
       <SettingsRow
-        description={t("settings.secretHint")}
         label={t("settings.secretRow")}
       >
         <div className="flex max-w-[520px] flex-col gap-2">
@@ -219,7 +170,6 @@ export function NetworkSecuritySettings({
               <CopyButton value={secret} />
             </div>
           ) : null}
-          <p className="text-xs text-fg-3">{t("settings.rotateHint")}</p>
         </div>
       </SettingsRow>
 

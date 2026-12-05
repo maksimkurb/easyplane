@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Link, useLocation } from "wouter"
+import { useLocation } from "wouter"
 import {
   KeyRoundIcon,
   LinkIcon,
@@ -50,7 +50,6 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { formatDateTimeShort } from "@/lib/format"
-import { normalizeDnsName } from "@/lib/device-presentation"
 import { cn } from "@/lib/utils"
 
 const SECTIONS = [
@@ -190,37 +189,31 @@ function SettingsTab({ data }: { data: NetworkShellData }) {
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-6">
-      <div className="relative min-w-0 lg:static">
-        <nav
-          aria-label={t("settings.navLabel")}
-          className="flex w-full [scrollbar-width:none] gap-1 overflow-x-auto rounded-xl bg-surface-3 p-1 lg:sticky lg:top-4 lg:mx-0 lg:w-auto lg:flex-col lg:rounded-none lg:bg-transparent lg:p-0 [&::-webkit-scrollbar]:hidden -mx-1"
-        >
-          {SECTIONS.map((id) => {
-            const current = section === id
-            return (
-              <button
-                aria-current={current ? "page" : undefined}
-                className={cn(
-                  "flex h-11 flex-none items-center rounded-lg px-3 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none lg:h-9",
-                  current
-                    ? "bg-card text-foreground shadow-sm ring-1 ring-line lg:bg-surface-2 lg:shadow-none"
-                    : "text-fg-2 hover:text-foreground",
-                  id === "danger" && "text-err hover:text-err"
-                )}
-                key={id}
-                onClick={() => setSection(id)}
-                type="button"
-              >
-                {label(id)}
-              </button>
-            )
-          })}
-        </nav>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-1 right-0 w-8 rounded-r-xl bg-gradient-to-l from-surface-3 to-transparent lg:hidden"
-        />
-      </div>
+      <nav
+        aria-label={t("settings.navLabel")}
+        className="grid min-w-0 grid-cols-3 gap-1 rounded-xl bg-surface-3 p-1 sm:flex sm:flex-wrap lg:sticky lg:top-4 lg:flex-col lg:flex-nowrap lg:rounded-none lg:bg-transparent lg:p-0"
+      >
+        {SECTIONS.map((id) => {
+          const current = section === id
+          return (
+            <button
+              aria-current={current ? "page" : undefined}
+              className={cn(
+                "flex h-11 min-w-0 items-center justify-center rounded-lg px-1 text-center text-[13px] leading-4 font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none sm:flex-auto sm:px-3 lg:h-9 lg:flex-none lg:justify-start lg:text-left",
+                current
+                  ? "bg-card text-foreground shadow-sm ring-1 ring-line lg:bg-surface-2 lg:shadow-none"
+                  : "text-fg-2 hover:text-foreground",
+                id === "danger" && "text-err hover:text-err"
+              )}
+              key={id}
+              onClick={() => setSection(id)}
+              type="button"
+            >
+              {label(id)}
+            </button>
+          )
+        })}
+      </nav>
 
       <div
         aria-label={label(section)}
@@ -230,7 +223,6 @@ function SettingsTab({ data }: { data: NetworkShellData }) {
       >
         {section === "general" ? (
           <SettingsCard
-            description={t("settings.generalDescription")}
             title={t("settings.general")}
           >
             <form
@@ -240,7 +232,6 @@ function SettingsTab({ data }: { data: NetworkShellData }) {
               }}
             >
               <SettingsRow
-                description={t("settings.nameHint")}
                 htmlFor="settings-name"
                 label={t("networks.name")}
               >
@@ -260,7 +251,6 @@ function SettingsTab({ data }: { data: NetworkShellData }) {
               />
             </form>
             <SettingsRow
-              description={t("settings.networkNameHint")}
               label={t("networks.networkName")}
             >
               <div className="flex h-10 items-center gap-2 rounded-lg bg-surface-2 px-3 ring-1 ring-line">
@@ -271,7 +261,6 @@ function SettingsTab({ data }: { data: NetworkShellData }) {
               </div>
             </SettingsRow>
             <SettingsRow
-              description={t("settings.cidrHint")}
               label={t("networks.table.range")}
             >
               <div className="flex h-10 items-center rounded-lg bg-surface-2 px-3 font-mono text-sm ring-1 ring-line">
@@ -283,36 +272,21 @@ function SettingsTab({ data }: { data: NetworkShellData }) {
 
         {section === "connectivity" ? (
           <SettingsCard
-            description={t("settings.connectivityDescription")}
             title={t("settings.sections.connectivity")}
           >
             <SettingsRow
-              description={t("settings.hubsRowHint")}
               label={t("settings.hubsRow")}
             >
-              <div className="flex flex-col gap-3">
-                <p className="text-xs text-fg-3">
-                  {t("settings.hubHint")}{" "}
-                  <Link
-                    className="font-medium text-brand-text hover:underline"
-                    href={`/networks/${network.id}`}
-                  >
-                    {t("network.tabs.devices")}
-                  </Link>
-                </p>
-                <NetworkPeersCard embedded networkId={network.id} />
-              </div>
+              <NetworkPeersCard embedded networkId={network.id} />
             </SettingsRow>
 
             <SettingsRow
-              description={t("settings.relayRowHint")}
               label={t("settings.relayRow")}
             >
               <NetworkRendezvousCard embedded network={network} />
             </SettingsRow>
 
             <SettingsRow
-              description={t("settings.directOnlyHint")}
               label={t("settings.directOnlyRow")}
             >
               <div className="flex flex-col gap-2">
@@ -342,11 +316,9 @@ function SettingsTab({ data }: { data: NetworkShellData }) {
 
         {section === "dns" ? (
           <SettingsCard
-            description={t("settings.dnsDescription")}
             title={t("settings.sections.dns")}
           >
             <SettingsRow
-              description={t("settings.magicDnsRowHint")}
               label={t("settings.magicDnsRow")}
             >
               <SwitchRowBody
@@ -371,9 +343,6 @@ function SettingsTab({ data }: { data: NetworkShellData }) {
               }}
             >
               <SettingsRow
-                description={t("settings.zoneHint", {
-                  zone: normalizeDnsName(network.magicDnsZone),
-                })}
                 htmlFor="settings-zone"
                 label={t("settings.zoneRow")}
               >
@@ -399,11 +368,7 @@ function SettingsTab({ data }: { data: NetworkShellData }) {
                     >
                       {t("settings.zoneMinHint")}
                     </p>
-                  ) : (
-                    <p className="text-xs text-fg-3">
-                      {t("settings.zoneChangeHint")}
-                    </p>
-                  )}
+                  ) : null}
                 </div>
               </SettingsRow>
               <UnsavedChangesBar
@@ -416,7 +381,6 @@ function SettingsTab({ data }: { data: NetworkShellData }) {
             </form>
 
             <SettingsRow
-              description={t("settings.namesRowHint")}
               label={t("settings.namesRow")}
             >
               <NetworkMagicDnsCard embedded networkId={network.id} />
@@ -430,11 +394,9 @@ function SettingsTab({ data }: { data: NetworkShellData }) {
 
         {section === "invites" ? (
           <SettingsCard
-            description={t("settings.invitesDescription")}
             title={t("settings.sections.invites")}
           >
             <SettingsRow
-              description={t("settings.inviteExistingHidden")}
               label={t("invites.listTitle")}
             >
               <div className="flex flex-col gap-3">
@@ -474,14 +436,10 @@ function SettingsTab({ data }: { data: NetworkShellData }) {
         {section === "danger" ? (
           isAdmin ? (
             <SettingsCard
-              description={t("settings.dangerDescription")}
               title={t("settings.sections.danger")}
               tone="danger"
             >
               <SettingsRow
-                description={t("settings.dangerHint", {
-                  count: network.deviceCounts.approved,
-                })}
                 label={t("settings.danger")}
               >
                 <Button
@@ -496,7 +454,6 @@ function SettingsTab({ data }: { data: NetworkShellData }) {
             </SettingsCard>
           ) : (
             <SettingsCard
-              description={t("settings.dangerDescription")}
               title={t("settings.sections.danger")}
             >
               <SettingsRow label={t("settings.danger")}>
@@ -525,7 +482,7 @@ function SettingsTab({ data }: { data: NetworkShellData }) {
           </DialogHeader>
           <label className="flex flex-col gap-1.5">
             <span className="text-[13px] font-medium">
-              {t("settings.deleteTypeLabel")}
+              {t("settings.deleteTypeLabel", { name: network.name })}
             </span>
             <Input
               autoFocus
@@ -533,9 +490,6 @@ function SettingsTab({ data }: { data: NetworkShellData }) {
               placeholder={network.name}
               value={deleteName}
             />
-            <span className="text-xs text-fg-3">
-              {t("settings.deleteTypeHint", { name: network.name })}
-            </span>
           </label>
           <DialogFooter>
             <Button onClick={() => setDeleteOpen(false)} variant="outline">
@@ -607,7 +561,7 @@ function InviteRow({
           })
         : t("settings.inviteNoExpiry")
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line px-3.5 py-2.5 first:border-t-0">
+    <div className="flex items-center gap-3 border-t border-line px-3.5 py-2.5 first:border-t-0">
       <span className="grid size-9 flex-none place-items-center rounded-[9px] bg-surface-2 text-fg-2 ring-1 ring-line">
         <LinkIcon aria-hidden="true" className="size-4" />
       </span>
@@ -639,14 +593,18 @@ function InviteRow({
               })}
           {" · "}
           {expiry}
-          {" · "}
-          {t("settings.inviteApproval")}
         </p>
       </div>
       {onRevoke && invite.status !== "revoked" ? (
-        <Button onClick={onRevoke} size="sm" type="button" variant="ghost">
+        <Button
+          className="flex-none max-sm:size-11 max-sm:px-0"
+          onClick={onRevoke}
+          size="sm"
+          type="button"
+          variant="ghost"
+        >
           <KeyRoundIcon className="size-4" />
-          {t("invites.revoke")}
+          <span className="max-sm:sr-only">{t("invites.revoke")}</span>
         </Button>
       ) : null}
     </div>

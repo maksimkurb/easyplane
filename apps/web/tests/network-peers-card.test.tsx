@@ -116,7 +116,7 @@ describe("NetworkPeersCard", () => {
     expect(
       screen.getByText("tcp://legacy.example.com:11010")
     ).toBeInTheDocument()
-    expect(screen.getByText(/exactly matches the address/i)).toBeInTheDocument()
+    expect(screen.getByText(/matches the address of/i)).toBeInTheDocument()
     // Device-backed hubs and external URLs are distinguished.
     expect(screen.getByText("Anchor device")).toBeInTheDocument()
     expect(screen.getByText("External address")).toBeInTheDocument()

@@ -19,7 +19,6 @@ import { normalizeDnsName } from "@/lib/device-presentation"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -184,10 +183,6 @@ export function NetworkMagicDnsCard({
         </>
       )}
 
-      <p className="mt-3 text-xs text-muted-foreground">
-        {t("magicDns.honestNote")}
-      </p>
-
       <Dialog
         onOpenChange={(open) => (open ? undefined : setEditing(null))}
         open={editing !== null}
@@ -195,9 +190,6 @@ export function NetworkMagicDnsCard({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t("magicDns.renameTitle")}</DialogTitle>
-            <DialogDescription>
-              {t("magicDns.renameDescription")}
-            </DialogDescription>
           </DialogHeader>
           {editing ? (
             <div className="grid gap-2 py-2">
@@ -245,7 +237,6 @@ export function NetworkMagicDnsCard({
   return (
     <SectionCard
       action={<GlobeIcon className="size-4 text-muted-foreground" />}
-      description={t("magicDns.description")}
       title={t("magicDns.title")}
     >
       {body}

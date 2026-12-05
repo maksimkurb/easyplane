@@ -7,17 +7,15 @@ import { cn } from "@/lib/utils"
 
 /**
  * One visual grammar for every settings section: a titled card whose rows put
- * the label and explanation on the left and the control on the right on
- * desktop, stacked on phones.
+ * the label on the left and the control on the right on desktop, stacked on
+ * phones. There is deliberately no description slot.
  */
 export function SettingsCard({
   title,
-  description,
   children,
   tone = "default",
 }: {
   title: string
-  description?: string
   children: ReactNode
   tone?: "default" | "danger"
 }) {
@@ -32,9 +30,6 @@ export function SettingsCard({
         >
           {title}
         </h2>
-        {description ? (
-          <p className="mt-0.5 text-[13px] text-fg-3">{description}</p>
-        ) : null}
       </div>
       <div className="flex flex-col">{children}</div>
     </section>
@@ -43,13 +38,11 @@ export function SettingsCard({
 
 export function SettingsRow({
   label,
-  description,
   children,
   htmlFor,
   className,
 }: {
   label: string
-  description?: ReactNode
   children: ReactNode
   htmlFor?: string
   className?: string
@@ -69,11 +62,6 @@ export function SettingsRow({
         ) : (
           <h3 className="text-[13px] font-medium">{label}</h3>
         )}
-        {description ? (
-          <p className="mt-0.5 text-[13px] leading-5 text-fg-3">
-            {description}
-          </p>
-        ) : null}
       </div>
       <div className="mt-3 min-w-0 lg:mt-0">{children}</div>
     </div>

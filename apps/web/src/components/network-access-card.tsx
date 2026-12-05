@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next"
 import {
   KeyRoundIcon,
   LockKeyholeIcon,
-  ShieldCheckIcon,
   TriangleAlertIcon,
   UsersIcon,
 } from "lucide-react"
@@ -23,7 +22,6 @@ import type {
   PreviewNetworkAccessModeBodyMode,
 } from "@/api/generated/model"
 import { useAuth } from "@/auth/auth-context"
-import { SectionCard } from "@/components/shared/section-card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -36,16 +34,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 
-/** The fields this card reads; works for both network DTO shapes. */
+/** The network fields the access controls read; works for both DTO shapes. */
 export interface AccessCardNetwork {
   id: string
   useRendezvous: boolean
@@ -65,198 +55,6 @@ export interface AccessCardNetwork {
       | "credentials_expiring"
     >
   }
-}
-
-export function NetworkAccessCard({ network }: { network: AccessCardNetwork }) {
-  const { t } = useTranslation()
-  const { isAdmin } = useAuth()
-  const queryClient = useQueryClient()
-  const [open, setOpen] = useState(false)
-  const [target, setTarget] =
-    useState<PreviewNetworkAccessModeBodyMode>("credentials")
-
-  const credentialsMode = network.access.mode === "credentials"
-  const refresh = async () => {
-    await queryClient.invalidateQueries({
-      queryKey: getGetNetworkQueryKey(network.id),
-    })
-    await queryClient.invalidateQueries({ queryKey: getListNetworksQueryKey() })
-    await queryClient.invalidateQueries({
-      queryKey: getListDevicesQueryKey({ networkId: network.id }),
-    })
-  }
-
-  return (
-    <SectionCard
-      action={
-        isAdmin ? (
-          <Button
-            onClick={() => {
-              setTarget(credentialsMode ? "shared_secret" : "credentials")
-              setOpen(true)
-            }}
-            size="sm"
-            variant="outline"
-          >
-            <KeyRoundIcon className="size-4" />
-            {credentialsMode
-              ? t("access.switchToShared")
-              : t("access.switchToCredentials")}
-          </Button>
-        ) : undefined
-      }
-      description={t("access.description")}
-      title={t("access.title")}
-    >
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant={credentialsMode ? "success" : "outline"}>
-          {credentialsMode
-            ? t("access.mode.credentials")
-            : t("access.mode.shared_secret")}
-        </Badge>
-        {credentialsMode ? (
-          <>
-            <Badge variant="outline">
-              <ShieldCheckIcon className="size-3" />
-              {t("access.anchors", {
-                online: network.access.onlineAnchors,
-                total: network.access.anchors,
-              })}
-            </Badge>
-            <Badge variant="outline">
-              <UsersIcon className="size-3" />
-              {t("access.members", { count: network.access.members })}
-            </Badge>
-            <Badge variant="outline">
-              {t("access.credentials", {
-                count: network.access.activeCredentials,
-              })}
-            </Badge>
-          </>
-        ) : null}
-      </div>
-
-      {network.access.warnings.length > 0 ? (
-        <div className="grid gap-2">
-          {network.access.warnings.map((warning) => (
-            <Alert
-              key={warning}
-              variant={warning === "only_one_anchor" ? "default" : "warning"}
-            >
-              <TriangleAlertIcon />
-              <AlertDescription>
-                {t(`access.warning.${warning}`)}
-              </AlertDescription>
-            </Alert>
-          ))}
-        </div>
-      ) : null}
-
-      <div className="hidden overflow-x-auto sm:block">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t("access.compare.aspect")}</TableHead>
-              <TableHead>{t("access.mode.shared_secret")}</TableHead>
-              <TableHead>{t("access.mode.credentials")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            <TableRow>
-              <TableCell className="text-xs text-muted-foreground">
-                {t("access.compare.onboarding")}
-              </TableCell>
-              <TableCell className="text-xs">
-                {t("access.compare.onboardingShared")}
-              </TableCell>
-              <TableCell className="text-xs">
-                {t("access.compare.onboardingCredentials")}
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell className="text-xs text-muted-foreground">
-                {t("access.compare.revocation")}
-              </TableCell>
-              <TableCell className="text-xs">
-                {t("access.compare.revocationShared")}
-              </TableCell>
-              <TableCell className="text-xs">
-                {t("access.compare.revocationCredentials")}
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell className="text-xs text-muted-foreground">
-                {t("access.compare.blastRadius")}
-              </TableCell>
-              <TableCell className="text-xs">
-                {t("access.compare.blastRadiusShared")}
-              </TableCell>
-              <TableCell className="text-xs">
-                {t("access.compare.blastRadiusCredentials")}
-              </TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell className="text-xs text-muted-foreground">
-                {t("access.compare.requirements")}
-              </TableCell>
-              <TableCell className="text-xs">
-                {t("access.compare.requirementsShared")}
-              </TableCell>
-              <TableCell className="text-xs">
-                {t("access.compare.requirementsCredentials")}
-              </TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
-      </div>
-
-      <div className="grid gap-3 sm:hidden">
-        {(
-          [
-            ["onboarding", "onboardingShared", "onboardingCredentials"],
-            ["revocation", "revocationShared", "revocationCredentials"],
-            ["blastRadius", "blastRadiusShared", "blastRadiusCredentials"],
-            ["requirements", "requirementsShared", "requirementsCredentials"],
-          ] as const
-        ).map(([aspect, shared, credentials]) => (
-          <div
-            className="rounded-lg bg-surface-2 p-3 ring-1 ring-line"
-            key={aspect}
-          >
-            <p className="text-xs font-medium text-fg-2">
-              {t(`access.compare.${aspect}`)}
-            </p>
-            <p className="mt-1 text-xs">
-              <span className="text-fg-3">
-                {t("access.mode.shared_secret")}:{" "}
-              </span>
-              {t(`access.compare.${shared}`)}
-            </p>
-            <p className="mt-0.5 text-xs">
-              <span className="text-fg-3">
-                {t("access.mode.credentials")}:{" "}
-              </span>
-              {t(`access.compare.${credentials}`)}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      <p className="text-xs text-muted-foreground">
-        {credentialsMode ? t("access.noteCredentials") : t("access.noteShared")}
-      </p>
-
-      {open ? (
-        <AccessModeDialog
-          network={network}
-          onClose={() => setOpen(false)}
-          onSwitched={refresh}
-          open={open}
-          target={target}
-        />
-      ) : null}
-    </SectionCard>
-  )
 }
 
 /**
@@ -282,6 +80,9 @@ export function AccessModeSwitchButton({
       queryKey: getGetNetworkQueryKey(network.id),
     })
     await queryClient.invalidateQueries({ queryKey: getListNetworksQueryKey() })
+    await queryClient.invalidateQueries({
+      queryKey: getListDevicesQueryKey({ networkId: network.id }),
+    })
   }
   return (
     <>
@@ -391,20 +192,17 @@ function AccessModeDialog({
               ? t("access.switchToCredentials")
               : t("access.switchToShared")}
           </DialogTitle>
-          <DialogDescription>
-            {target === "credentials"
-              ? t("access.dialog.credentialsHint")
-              : t("access.dialog.sharedHint")}
-          </DialogDescription>
+          {target === "credentials" ? (
+            <DialogDescription>
+              {t("access.dialog.credentialsHint")}
+            </DialogDescription>
+          ) : null}
         </DialogHeader>
 
         {target === "credentials" ? (
           <div className="space-y-3">
             <p className="text-sm font-medium">
               {t("access.dialog.chooseAnchors")}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {t("access.dialog.anchorHelp")}
             </p>
             {devicesQuery.isLoading ? (
               <p className="text-sm text-muted-foreground">
@@ -443,9 +241,6 @@ function AccessModeDialog({
                 ))}
               </div>
             )}
-            <p className="text-xs text-muted-foreground">
-              {t("access.dialog.everyoneElseMember")}
-            </p>
           </div>
         ) : (
           <div className="space-y-3">

@@ -242,10 +242,7 @@ export const enTranslation = {
     },
     peers: {
       title: "Anchor devices and addresses",
-      description:
-        "Addresses every device asks for to find the others. Turn “Anchor device” on for an always-on device, or add an external address below.",
-      empty:
-        "No addresses yet. Turn “Anchor device” on for an always-on device, or add an external address.",
+      empty: "No addresses yet",
       peer: "Entry",
       kind: "Kind",
       kindValue: {
@@ -253,14 +250,10 @@ export const enTranslation = {
         external: "External address",
       },
       endpoints: "Published addresses",
-      noEndpoints:
-        "No addresses yet — open the device and add them, otherwise nobody can connect.",
+      noEndpoints: "No addresses: nothing to dial",
       hub: "Anchor device",
       notHub: "Not an anchor device",
-      deviceHint: "Addresses published by an approved anchor device.",
-      externalHint: "Sent to every device unchanged.",
-      suggestion:
-        "Exactly matches the address of {{name}}. Link it to that device.",
+      suggestion: "Matches the address of {{name}}",
       linkTo: "Link to device",
       noLinkDevices: "No approved devices to link.",
       addDevice: "Add anchor device",
@@ -268,12 +261,8 @@ export const enTranslation = {
       device: "Device",
       devicePlaceholder: "Device",
       noDevices: "Every device is already in the list.",
-      addDeviceHint:
-        "All other devices connect through an anchor device; it never dials its own address.",
       addExternal: "Add an external address",
       url: "Address for connecting",
-      addExternalHint:
-        "A full address, for example tcp://hub.example.com:11010.",
       added: "Entry added",
       removed: "Entry removed",
       linked: "Address linked to the device",
@@ -283,8 +272,6 @@ export const enTranslation = {
   },
   access: {
     title: "Device authentication",
-    description:
-      "Choose how devices prove they belong to this network. A shared secret is simpler; personal keys can be revoked one by one.",
     mode: {
       shared_secret: "Shared secret",
       credentials: "Per-device credentials",
@@ -315,51 +302,19 @@ export const enTranslation = {
     credentialNotActive: "The key is not active",
     sharedModeHint:
       "With a shared secret every device stores the same secret: block the device to disconnect it, and change the secret if its access must disappear for good.",
-    noteShared:
-      "Simple and robust: one secret, no anchor dependency. Removing a device does not take the secret back, and one leaked device exposes the whole network.",
-    noteCredentials:
-      "Anchors (always-on nodes) hold the network secret and publish the trusted device list. Members join with a revocable credential and need at least one anchor online to connect through a rendezvous node.",
     warning: {
-      no_anchor:
-        "No anchor is approved. A credentials network needs at least one device that holds the network secret.",
-      no_anchor_online:
-        "No anchor is online. Existing members keep talking for a short while, but new members cannot join through a rendezvous node until an anchor connects.",
-      only_one_anchor:
-        "Only one anchor. If it is offline, new members cannot connect through the rendezvous node; two always-on anchors are recommended.",
-      no_members:
-        "There are no regular devices yet. Invite one as a member to get the benefit of revocable access.",
-      rendezvous_needs_anchor:
-        "This network uses the bundled rendezvous node. That node learns the network's credentials from a connected anchor; without one, members cannot (re)connect through it.",
+      no_anchor: "No approved anchor device",
+      no_anchor_online: "No anchor is online: new members cannot join",
+      only_one_anchor: "Only one anchor",
+      no_members: "No member devices yet",
+      rendezvous_needs_anchor: "The rendezvous node needs a connected anchor",
       credentials_expiring:
-        "Some credentials expire soon; the panel renews them automatically before expiry.",
-    },
-    compare: {
-      aspect: "Aspect",
-      onboarding: "Adding a device",
-      onboardingShared: "Give the device the network secret (invite).",
-      onboardingCredentials:
-        "The device gets its own credential; no secret on the device.",
-      revocation: "Removing a device",
-      revocationShared: "Block it; it still knows the secret.",
-      revocationCredentials: "Revoke its credential: it can no longer join.",
-      blastRadius: "Blast radius of a leak",
-      blastRadiusShared: "One leaked secret exposes every device.",
-      blastRadiusCredentials: "One leaked credential exposes one device.",
-      requirements: "Requirements",
-      requirementsShared: "Nothing extra.",
-      requirementsCredentials:
-        "At least one anchor online for new members via a rendezvous node.",
+        "Some credentials expire soon: the panel renews them automatically",
     },
     dialog: {
       credentialsHint:
         "The selected devices keep the network secret and become anchors. Every other approved device becomes a member and receives a new credential.",
-      sharedHint:
-        "Every device receives the network secret again. This is the largest blast radius; credentials are revoked but already-deployed keys cannot be recalled.",
       chooseAnchors: "Choose the anchors",
-      anchorHelp:
-        "An anchor is an always-on node (server, VPS) that holds the network secret and publishes the trusted credential list. Anchor knowledge cannot be revoked without rotating the secret.",
-      everyoneElseMember:
-        "Every other approved device becomes a member. Its credential can be revoked individually at any time.",
       reverseWarning:
         "Switching back to a shared secret gives every device the network secret. Any device you removed earlier would be able to join again until that secret is rotated.",
       acknowledgeReverse:
@@ -1231,60 +1186,20 @@ export const enTranslation = {
       danger: "Danger zone",
     },
     general: "General",
-    generalHint: "How this network is named here and on the wire.",
-    generalDescription:
-      "The name you see, the EasyTier identity devices use, and the address range.",
-    nameHint: "Shown in this panel only. Devices never see this name.",
-    networkNameHint:
-      "Devices receive this automatically. Copy it when you connect a device by hand.",
-    cidrHint:
-      "Devices receive addresses from this range. It cannot be changed while the network has devices.",
-    cidrLocked:
-      "Addresses are assigned from this range. Changing it would require re-addressing every device.",
-    connectivityDescription:
-      "How devices find each other: anchor devices, connection help and direct links.",
     hubsRow: "Anchor devices",
-    hubsRowHint:
-      "Addresses every device asks for. Turn “Anchor device” on for an always-on device, or add an external address.",
-    hubHint: "“Anchor device” can also be turned on from any device page.",
     relayRow: "Connection help",
-    relayRowHint:
-      "A meeting point that helps devices behind a router find each other.",
     directOnlyRow: "Direct connections only",
-    directOnlyHint:
-      "Devices never pass data through a relay. Use this only when every device connects directly: a device behind a strict router will not be able to join.",
-    directOnlyOn: "On — no fallback relay",
-    directOnlyOff: "Off — relay when needed",
+    directOnlyOn: "On",
+    directOnlyOff: "Off",
     advanced: "For experienced users",
-    routesRow: "Subnet routes and internet exit",
-    routesHint:
-      "Routes requested by devices. Approve them only if you trust the device.",
-    dnsDescription: "Names devices use to find each other.",
     magicDnsRow: "Device names",
-    magicDnsRowHint: "Reach devices by name instead of IP address.",
     zoneRow: "Domain zone",
-    zoneHint: "Devices get names like nas-01.{{zone}}.",
-    zoneChangeHint:
-      "EasyTier reads the zone from client settings, so a custom zone needs extra client configuration.",
     zoneMinHint: "The zone must be at least 3 characters.",
     namesRow: "Names in the network",
-    namesRowHint: "Names assigned to approved devices.",
-    securityDescription:
-      "How devices prove they belong, and the network secret.",
     authRow: "Device authentication",
-    authHint: "How devices prove they belong to this network.",
-    authShared:
-      "One shared secret. Simple, but a leaked device exposes the whole network.",
-    authCredentials:
-      "Each device gets its own revocable key. An anchor device (always on) stores the network secret.",
-    authManage: "Manage in Access",
-    authLearnMore: "Compare the two modes",
     secretRow: "Network secret",
-    secretHint: "Shared by every device. Never shown unless you ask.",
     reveal: "Reveal",
     rotate: "Change…",
-    rotateHint:
-      "Rotating disconnects existing devices until they receive the new configuration.",
     rotateTitle: "Rotate the network secret?",
     rotateBody:
       "Every device will receive a new secret. Devices that are offline keep the old secret and can no longer join until they receive the new configuration.",
@@ -1292,31 +1207,21 @@ export const enTranslation = {
       "Copy the new secret right away: it is shown only once. This cannot be undone.",
     rotateConfirm: "Rotate secret",
     rotated: "Secret rotated",
-    invitesDescription:
-      "Links that let new devices join. Create them with Add device.",
-    invitesHint: "Links that let new devices join. Create one with Add device.",
-    invitesEmpty: "No invite links yet. Create one with Add device.",
+    invitesEmpty: "No invite links yet",
     inviteCreate: "Create invite with Add device",
     inviteUses: "{{used}} of {{max}} used",
     inviteUsesUnlimited: "{{used}} used, no limit",
     inviteExpires: "Expires {{when}}",
     inviteNoExpiry: "No expiry",
-    inviteApproval: "New devices need approval",
-    inviteExistingHidden:
-      "For security, an existing link cannot be shown again. Create a new invite if you lost it.",
     revokeTitle: "Revoke this invite?",
     revokeBody:
       "The link stops working for new devices. Devices that already joined keep their access.",
     revoked: "Invite revoked",
-    dangerDescription: "Irreversible actions. Read carefully.",
     danger: "Delete network",
-    dangerHint:
-      "Disconnects all {{count}} devices and removes their config. This can't be undone.",
     deleteTitle: "Delete this network?",
     deleteBody:
       "This disconnects all {{count}} devices, removes their configuration and deletes every invite and the configuration history.",
-    deleteTypeLabel: "Type the network name to confirm",
-    deleteTypeHint: "Type “{{name}}” exactly.",
+    deleteTypeLabel: "Type “{{name}}” to confirm",
     deleteNetwork: "Delete network",
     deleteConfirm:
       "Delete {{name}}? Invites, devices and config history go with it.",
@@ -1326,8 +1231,7 @@ export const enTranslation = {
     discard: "Discard",
     saveChanges: "Save changes",
     undone: "Change undone",
-    secretRevealWarning:
-      "The secret is shown again here and the reveal is recorded in the audit log.",
+    secretRevealWarning: "Reveal recorded in the audit log",
   },
   setup: {
     title: "Set up your network",
@@ -1471,8 +1375,6 @@ export const enTranslation = {
   },
   magicDns: {
     title: "MagicDNS",
-    description:
-      "Names for devices in this network and what the clients resolve.",
     enabled: "Enabled for this network",
     zone: "Zone",
     on: "On",
@@ -1486,47 +1388,30 @@ export const enTranslation = {
     rename: "Rename",
     renamed: "Device renamed",
     renameFor: "Rename {{name}}",
-    honestNote:
-      "EasyTier clients build their own name records from other devices, so every rename is sent to all devices. Names are unique inside this network.",
     namesTitle: "Device names",
     customName: "Custom name",
     deviceReported: "The device reports system name {{hostname}}",
     deviceReportedNone: "The device did not report a system name.",
     renameTitle: "Rename device",
-    renameDescription:
-      "The network name is the device's address; it is sent to every device.",
     label: "Network name",
   },
   rendezvous: {
     title: "Built-in connection helper",
-    description:
-      "A meeting point that helps devices find each other. It is not a VPN exit and normally does not carry your data.",
-    summary:
-      "When on, every device in this network gets one extra address to meet through. Devices then usually connect directly.",
     notConfigured: "Not configured by the server administrator.",
     endpoints: "Addresses for connecting",
     relayData: "Carry data through the helper",
-    relayOn: "Relaying on (optional)",
-    relayOff: "No relaying (meeting only)",
+    relayOn: "On",
+    relayOff: "Off",
     privateMode: "Access control",
     privateOn: "Network secret required",
     privateOff: "Open to any network",
     nodeNetwork: "Helper network",
     secretMatch: "Network secret",
-    secretMatches: "Matches the helper — devices can connect",
-    secretDiffers:
-      "Does not match the helper — it will refuse this network",
-    secretUnknown:
-      "Cannot be checked: the panel has no helper secret to compare.",
-    howItWorks: "How it works",
-    explainRendezvous:
-      "Devices dial this node, learn each other's addresses and try a direct peer-to-peer connection. The node helps with the initial contact and NAT hole punching, but drops forwarded data by default, so traffic goes directly between devices whenever your NAT allows it.",
-    explainRelay:
-      "Devices dial this node and the node also forwards their data. This is the fallback for symmetric NAT and CGNAT, where a direct connection is impossible; it costs the operator bandwidth and exposes traffic metadata (not the end-to-end encrypted payload).",
-    cgnatNote:
-      "Behind CGNAT or a symmetric NAT a direct path may be impossible. Only then does relaying help; “Direct connections only” makes those devices unable to connect at all.",
+    secretMatches: "Matches the node",
+    secretDiffers: "Differs from the node",
+    secretUnknown: "Cannot be checked",
     secretMismatchWarning:
-      "This network's EasyTier secret differs from the node's. The node only admits networks that can prove its secret, so devices will be rejected until the secrets match.",
+      "The network secret differs from the node: devices will be rejected",
     alignSecret: "Align network secret",
     aligned: "Network secret aligned with the connection helper",
     useBundled: "Help devices find each other",
@@ -1535,12 +1420,10 @@ export const enTranslation = {
     off: "Off",
     updated: "Network settings updated",
     noDialTarget:
-      "There is nothing to connect through: no anchor device, no external address and the built-in helper is off. Devices will only reach each other on the same local network or when they already know each other's addresses.",
+      "Nothing to dial: no anchor devices, external addresses or rendezvous node",
     p2pOnly: "Direct connections only",
-    p2pOnlyHint:
-      "Devices never send data through a relay. Only choose this if every device can connect directly; a device behind a strict NAT will not be able to reach the network.",
     p2pOnlyWarning:
-      "With direct connections only, a device behind a strict router cannot exchange data at all, even when the connection helper is willing to relay. Use it only when every device can connect directly.",
+      "Devices behind strict NAT will not be able to exchange data",
     confirmTitle: "Turn on the built-in connection helper?",
     confirmBody:
       "Every device in this network will connect through the helper. The panel could not verify the network secret.",

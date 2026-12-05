@@ -188,7 +188,7 @@ describe("NetworkSettingsPage", () => {
 
     expect(await screen.findByText("Family phones")).toBeInTheDocument()
     expect(screen.getByText(/1 of 5 used/)).toBeInTheDocument()
-    expect(screen.getAllByText(/New devices need approval/).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/New devices need approval/)).toBeNull()
     // An exhausted link shows its status instead of a misleading expiry date.
     expect(screen.getByText("Old tablet")).toBeInTheDocument()
     expect(screen.getByText(/This link no longer works/)).toBeInTheDocument()
@@ -245,9 +245,7 @@ describe("NetworkSettingsPage", () => {
     expect(
       screen.queryByText(/never sent back to that device/)
     ).not.toBeInTheDocument()
-    expect(
-      screen.getByText(/turned on from any device page/i)
-    ).toBeInTheDocument()
+    expect(screen.queryByText(/turned on from any device page/i)).toBeNull()
 
     await user.click(within(nav).getByRole("button", { name: "DNS" }))
     expect(await screen.findByText(/Device names/)).toBeInTheDocument()
