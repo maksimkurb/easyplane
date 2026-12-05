@@ -787,9 +787,6 @@ export const enTranslation = {
       json: "JSON",
       openTitle: "Allow all traffic between devices",
       rulesTitle: "Only allow what rules permit",
-      openHint: "The filter is off: devices reach each other without limits.",
-      rulesHint:
-        "Only what is listed below is allowed; everything else is blocked.",
       confirmOpenTitle: "Allow all traffic?",
       confirmOpenBody:
         "This turns the firewall off for every device in the network. Any device will be able to reach any other device on any port.",
@@ -801,8 +798,7 @@ export const enTranslation = {
     },
     open: {
       nothingBlocked: "Nothing is blocked",
-      rulesKept:
-        "Your rules are kept, but they are not enforced while this mode is selected.",
+      rulesKept: "rules are not applied",
     },
     tabs: {
       label: "Access sections",
@@ -815,7 +811,6 @@ export const enTranslation = {
       title: "Rules",
       add: "Add rule",
       empty: "No rules",
-      order: "Rules are checked top to bottom; the first match wins.",
       name: "Rule name",
       nameOptional: "Rule name (optional)",
       namePlaceholder: "e.g. Block SSH to NAS",
@@ -923,14 +918,6 @@ export const enTranslation = {
       allowed: "allowed",
       summary: "Everything else: {{directions}}",
       summaryPart: "{{chain}} {{state}}",
-      explain: {
-        inbound:
-          "Traffic addressed to this device itself, for example a client connecting to its service.",
-        outbound:
-          "Traffic that leaves this device, for example a client calling a server.",
-        forward:
-          "Traffic through this device, for example a LAN host using it as a subnet router.",
-      },
     },
     picker: {
       search: "Search devices, tags, groups",
@@ -980,12 +967,6 @@ export const enTranslation = {
       versionNumber: "Policy version {{version}}",
       via: "via {{device}}",
       noSubnets: "No approved subnets",
-      subnetsHint:
-        "Approved LANs other devices can reach through a router. Use them in rules as subnet sources or destinations.",
-      tagsHint:
-        "Labels for devices. Use them in rules instead of listing devices one by one.",
-      groupsHint:
-        "Sets of people. A group matches the devices those people own.",
       noTags: "No tags",
       noGroups: "No user groups",
       devices: "{{count}} device",
@@ -1057,26 +1038,21 @@ export const enTranslation = {
     },
     matrix: {
       title: "Who can reach whom",
-      hint: "The short version of what is allowed. A table cell shows one pair; hover it to see the deciding rules. Change rules in the list above.",
       scope: "Compare",
       scopeTags: "Tags",
       scopeGroups: "User groups",
-      reaches: "{{from}} can reach {{to}}",
-      reachesNone: "{{from}} cannot reach anything",
       from: "From",
       pair: "{{from}} to {{to}}",
       allowed: "Allowed",
       denied: "Denied",
       partial: "Partly",
-      partialLegend: "Partly: not for every device",
-      scrollHint: "The table is wider than the screen — scroll it sideways.",
+      partialShort: "some",
       self: "Same devices",
       empty: "No devices",
       byRules: "Decided by: {{rules}}",
       byDefault: "Decided by the default action",
       noDevices: "No devices to compare",
-      openMode:
-        "All traffic is allowed while the mode is Open, so every device can reach every other device.",
+      openMode: "Open mode: all traffic is allowed",
     },
     test: {
       noDevices: "No approved devices to test yet.",
@@ -1102,7 +1078,6 @@ export const enTranslation = {
       statefulOff: "does not remember connections",
     },
     history: {
-      hint: "Every save is kept. Compare a version with the one before it, then restore it if needed.",
       comparedTo: "Compared with version {{version}}",
       firstVersion: "First saved version",
       noChanges: "No rule changes in this version",
@@ -1114,22 +1089,14 @@ export const enTranslation = {
       before: "Before",
       after: "After",
       restore: "Restore",
-      restoreHint:
-        "Restoring saves an older document as a new version; nothing is erased.",
       restoreTitle: "Restore this version?",
       restoreBody:
         "Version {{version}} will be saved as the current policy. Devices are updated on the next push; Cancel keeps the current policy.",
       restored: "Policy restored from version {{version}}",
-      modeOpen: "Current mode: allow all traffic",
-      modeRules: "Current mode: only allow what rules permit",
-    },
-    compiledDialog: {
-      hint: "How a device sees these rules after the policy is translated. It is for diagnostics; everyday work never needs it.",
     },
     json: {
       toggle: "Edit as JSON",
       backToRules: "Back to rules",
-      hint: "Advanced view of the same policy. Validation and saving behave exactly like the form.",
       validate: "Validate",
       save: "Save",
       valid: "Policy is valid",
@@ -1846,10 +1813,8 @@ export const enTranslation = {
     collectedAt:
       "Collected {{time}} · every {{interval}}s while this map is open",
     stale: "stale",
-    empty:
-      "No devices report topology yet. Approve a device and wait for its next probe.",
-    partial:
-      "{{count}} device probe(s) failed in the last cycle; the map may be incomplete.",
+    empty: "No connection data yet",
+    partial: "Devices that failed to respond: {{count}}",
     noReachableTitle: "No node is directly reachable from the internet",
     noReachableHint:
       "NAT traversal between two devices behind NAT can fail without hole punching. Add a node with a public address (a public server, or a host with a static or port-forwarded mapping) so peers can relay through it.",
@@ -1999,17 +1964,10 @@ export const enTranslation = {
   },
   map: {
     loadError: "Couldn't load the map. Retry to try again.",
-    natHint:
-      "None of these devices has a public address, so devices behind strict NAT may not find each other. Keep one always-on device with a public address online, or turn on the rendezvous node in network settings.",
-    natHintRelayed:
-      "No device reports a public address, but {{count}} device(s) already relay traffic for the others. That keeps working while those devices stay online.",
-    dismissHint: "Dismiss hint",
+    natHint: "No device has a public address",
+    natHintRelayed: "No device has a public address · relays: {{count}}",
+    dismissHint: "Dismiss warning",
     updated: "Updated {{time}}",
-    legend: {
-      title: "What the map shows",
-      relayCapable: "Relay-capable",
-      hint: "Each line joins two devices that can reach each other. A solid line means they talk directly. A dashed line means traffic passes through another device (a relay). A violet tower marks a device that can relay for others.",
-    },
   },
   health: {
     title: "Status",

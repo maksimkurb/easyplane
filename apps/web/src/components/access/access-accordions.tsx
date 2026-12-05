@@ -39,7 +39,6 @@ import {
 import type { TestNetworkReachabilityBodyProtocol } from "@/api/generated/model"
 import type {
   AccessDocument,
-  AccessMode,
   AccessRule,
   AccessSubjects,
   AccessUserGroup,
@@ -111,9 +110,6 @@ export function AccessSubnets({ subjects }: { subjects: AccessSubjects }) {
           {subnets.length}
         </span>
       </div>
-      <p className="mb-2 text-[12.5px] leading-[18px] text-fg-2">
-        {t("accessA.accordion.subnetsHint")}
-      </p>
       {subnets.length === 0 ? (
         <p className="text-[13px] text-fg-2">
           {t("accessA.accordion.noSubnets")}
@@ -648,9 +644,6 @@ export function AccessTagsGroups({
             {subjects.tags.length}
           </span>
         </div>
-        <p className="mb-2 text-[12.5px] leading-[18px] text-fg-2">
-          {t("accessA.accordion.tagsHint")}
-        </p>
         <TagsBody canEdit={canEdit} refresh={refresh} subjects={subjects} />
       </section>
 
@@ -667,9 +660,6 @@ export function AccessTagsGroups({
             {subjects.userGroups.length}
           </span>
         </div>
-        <p className="mb-2 text-[12.5px] leading-[18px] text-fg-2">
-          {t("accessA.accordion.groupsHint")}
-        </p>
         <UserGroupsBody
           canEdit={canEdit}
           refresh={refresh}
@@ -1125,7 +1115,6 @@ function HistoryDialog({
   versions,
   users,
   subjects,
-  mode,
   canRestore,
   refresh,
 }: {
@@ -1135,7 +1124,6 @@ function HistoryDialog({
   versions: ListNetworkPolicyVersions200Item[]
   users: ListUsers200Item[]
   subjects: AccessSubjects
-  mode: AccessMode
   canRestore: boolean
   refresh: () => Promise<void>
 }) {
@@ -1174,7 +1162,6 @@ function HistoryDialog({
         <DialogContent size="lg">
           <DialogHeader>
             <DialogTitle>{t("accessA.accordion.historyTitle")}</DialogTitle>
-            <DialogDescription>{t("accessA.history.hint")}</DialogDescription>
           </DialogHeader>
           <InlineError message={error} />
           {versions.length === 0 ? (
@@ -1282,10 +1269,7 @@ function HistoryDialog({
                       ))}
                     </ul>
                   )}
-                  <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
-                    <p className="min-w-0 flex-1 text-[12px] leading-[18px] text-fg-2">
-                      {t("accessA.history.restoreHint")}
-                    </p>
+                  <div className="mt-auto flex justify-end pt-1">
                     <Button
                       disabled={!canRestore}
                       onClick={() => setRestore(selected)}
@@ -1301,28 +1285,6 @@ function HistoryDialog({
               ) : null}
             </div>
           )}
-          <div className="flex flex-wrap items-center gap-2 text-[12px] text-fg-2">
-            <span className="inline-flex items-center gap-1">
-              <span aria-hidden="true" className="size-2 rounded-full bg-ok" />
-              {t("accessA.history.added")}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span aria-hidden="true" className="size-2 rounded-full bg-err" />
-              {t("accessA.history.removed")}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span
-                aria-hidden="true"
-                className="size-2 rounded-full bg-warn"
-              />
-              {t("accessA.history.changed")}
-            </span>
-            <span className="ml-auto">
-              {mode === "open"
-                ? t("accessA.history.modeOpen")
-                : t("accessA.history.modeRules")}
-            </span>
-          </div>
         </DialogContent>
       </Dialog>
 
@@ -1399,7 +1361,6 @@ export function AccessTools({
   rules,
   versions,
   users,
-  mode,
   networkId,
   canAdmin,
   canTest,
@@ -1412,7 +1373,6 @@ export function AccessTools({
   rules: AccessRule[]
   versions: ListNetworkPolicyVersions200Item[]
   users: ListUsers200Item[]
-  mode: AccessMode
   networkId: string
   canAdmin: boolean
   canTest: boolean
@@ -1514,9 +1474,6 @@ export function AccessTools({
         <DialogContent size="lg">
           <DialogHeader>
             <DialogTitle>{t("accessA.tools.technical")}</DialogTitle>
-            <DialogDescription>
-              {t("accessA.compiledDialog.hint")}
-            </DialogDescription>
           </DialogHeader>
           <CompiledAclBody networkId={networkId} subjects={subjects} />
         </DialogContent>
@@ -1524,7 +1481,6 @@ export function AccessTools({
 
       <HistoryDialog
         canRestore={canAdmin}
-        mode={mode}
         networkId={networkId}
         onOpenChange={setHistoryOpen}
         open={historyOpen}

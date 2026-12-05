@@ -1,6 +1,5 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import type { TFunction } from "i18next"
 import {
   ChevronDownIcon,
   EyeIcon,
@@ -14,10 +13,8 @@ import type {
   AccessRule,
   AccessSubjects,
 } from "@/lib/access-policy"
-import { stripSubjectKind } from "@/lib/access-policy"
 import {
   computeAccessMatrix,
-  subjectDisplayLabel,
   type MatrixCell,
 } from "@/components/access/access-rule-summary"
 import { Segmented } from "@/components/ui/segmented"
@@ -25,64 +22,24 @@ import { cn } from "@/lib/utils"
 
 type Scope = "tags" | "groups"
 
-/**
- * "Partly allowed" used to be a warning sparkle repeated in almost every cell,
- * which reads as an alarm without saying anything. A neutral half circle plus a
- * legend says the same thing quietly.
- */
-function PartialGlyph({ className }: { className?: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "inline-block size-2.5 rounded-full bg-[linear-gradient(90deg,var(--fg-2)_50%,transparent_50%)] ring-1 ring-fg-2",
-        className
-      )}
-    />
-  )
-}
-
 function CellGlyph({ status }: { status: MatrixCell["status"] }) {
+  const { t } = useTranslation()
   if (status === "allow")
     return <ShieldCheckIcon aria-hidden="true" className="size-4 text-ok" />
   if (status === "deny")
     return <ShieldXIcon aria-hidden="true" className="size-4 text-err" />
-  if (status === "partial") return <PartialGlyph />
+  // A word rather than a symbol that would need a legend.
+  if (status === "partial")
+    return (
+      <span aria-hidden="true" className="text-[11.5px] font-medium text-fg-2">
+        {t("accessA.matrix.partialShort")}
+      </span>
+    )
   return (
     <span aria-hidden="true" className="text-fg-2">
       ·
     </span>
   )
-}
-
-/**
- * The summary names what an allow rule actually lets a tag reach. The tags×tags
- * table can only say "partly" when a rule points at one device inside the tag,
- * which is useless as a first answer.
- */
-function summaryTargets(
-  entity: { kind: "tag" | "group"; label: string },
-  rules: AccessRule[],
-  subjects: AccessSubjects,
-  t: TFunction
-): string[] {
-  const seen = new Set<string>()
-  for (const rule of rules) {
-    if (rule.enabled === false || rule.action !== "allow") continue
-    const matches = rule.from.some((subject) => {
-      if (subject === "*") return true
-      const { kind, name } = stripSubjectKind(subject)
-      return (
-        kind === entity.kind &&
-        name.toLowerCase() === entity.label.toLowerCase()
-      )
-    })
-    if (!matches) continue
-    for (const destination of rule.to) {
-      seen.add(subjectDisplayLabel(destination, subjects, "to", t))
-    }
-  }
-  return [...seen]
 }
 
 function cellText(cell: MatrixCell, t: (key: string) => string): string {
@@ -94,10 +51,10 @@ function cellText(cell: MatrixCell, t: (key: string) => string): string {
 }
 
 /**
- * Read-only "who can reach whom" overview. The default view is the tag matrix
- * with a plain-language summary above it; user groups are one switch away so the
- * table stays at 12x12 instead of a wall of half-filled cells. On a phone the
- * table scrolls sideways with an edge hint rather than collapsing into noise.
+ * Read-only "who can reach whom" overview. The default view is the tag matrix;
+ * user groups are one switch away so the table stays at 12x12 instead of a wall
+ * of half-filled cells. On a phone the table scrolls sideways with an edge fade
+ * rather than collapsing into noise.
  */
 export function AccessMatrix({
   subjects,
@@ -152,10 +109,7 @@ export function AccessMatrix({
       </button>
 
       {open ? (
-        <div className="border-t border-line px-2 pb-3 sm:px-3">
-          <p className="py-2 text-[12.5px] leading-[18px] text-fg-2">
-            {t("accessA.matrix.hint")}
-          </p>
+        <div className="border-t border-line px-2 pt-2 pb-3 sm:px-3">
           {!enforced ? (
             <p className="pb-2 text-[13px] text-fg-2">
               {t("accessA.matrix.openMode")}
@@ -184,27 +138,6 @@ export function AccessMatrix({
                   value={activeScope}
                 />
               ) : null}
-
-              <ul className="mb-2 flex min-w-0 flex-col gap-0.5">
-                {rows.map(({ entity }) => {
-                  const reachable = summaryTargets(entity, rules, subjects, t)
-                  return (
-                    <li
-                      className="min-w-0 text-[12.5px] leading-[18px] text-fg-2"
-                      key={entity.key}
-                    >
-                      {reachable.length > 0
-                        ? t("accessA.matrix.reaches", {
-                            from: entity.label,
-                            to: reachable.join(", "),
-                          })
-                        : t("accessA.matrix.reachesNone", {
-                            from: entity.label,
-                          })}
-                    </li>
-                  )
-                })}
-              </ul>
 
               <div className="relative -mx-2 sm:-mx-3">
                 <div
@@ -290,32 +223,8 @@ export function AccessMatrix({
                   />
                 ) : null}
               </div>
-              {rows.length > 3 ? (
-                <p className="mt-1 text-[12px] leading-[18px] text-fg-2 sm:hidden">
-                  {t("accessA.matrix.scrollHint")}
-                </p>
-              ) : null}
             </>
           )}
-          {enforced && hasEntities ? (
-            <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-fg-2">
-            <span className="inline-flex items-center gap-1">
-              <ShieldCheckIcon
-                aria-hidden="true"
-                className="size-3.5 text-ok"
-              />
-              {t("accessA.matrix.allowed")}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <ShieldXIcon aria-hidden="true" className="size-3.5 text-err" />
-              {t("accessA.matrix.denied")}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <PartialGlyph className="ring-fg-2" />
-              {t("accessA.matrix.partialLegend")}
-            </span>
-          </p>
-          ) : null}
         </div>
       ) : null}
     </section>

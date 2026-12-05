@@ -56,9 +56,6 @@ describe("test-access highlighting", () => {
 
   it("orders the list and shows the default-action row at the end", () => {
     renderRules(null)
-    expect(
-      screen.getByText(/Rules are checked top to bottom/)
-    ).toBeInTheDocument()
     expect(screen.getByText(/^Everything else:/)).toBeInTheDocument()
     const rows = screen.getAllByTestId(/^rule-row-/)
     expect(rows[0]).toHaveTextContent("Block SSH to NAS")

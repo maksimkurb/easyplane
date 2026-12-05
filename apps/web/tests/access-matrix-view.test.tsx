@@ -26,12 +26,13 @@ function renderMatrix(rules: AccessRule[] = [RULE]) {
 }
 
 describe("AccessMatrix view", () => {
-  it("leads with a sentence per tag and a tag-only matrix by default", async () => {
+  it("shows a tag-only matrix without summaries or a legend", async () => {
     const user = userEvent.setup({ document })
     renderMatrix()
     await user.click(screen.getByRole("button", { name: "Who can reach whom" }))
 
-    expect(screen.getByText("home can reach eu")).toBeInTheDocument()
+    expect(screen.queryByText("home can reach eu")).toBeNull()
+    expect(screen.queryByText("Denied")).toBeNull()
     const table = screen.getByRole("table")
     expect(within(table).queryByText("Admins")).not.toBeInTheDocument()
     expect(
@@ -56,17 +57,22 @@ describe("AccessMatrix view", () => {
 
   it("explains a partly allowed pair with neutral wording", async () => {
     const user = userEvent.setup({ document })
+    // First match wins: the deny for one device of the tag comes first.
     renderMatrix([
-      RULE,
       {
         ...RULE,
         action: "deny",
         from: ["device:nas-01"],
         to: ["tag:eu"],
       },
+      RULE,
     ])
     await user.click(screen.getByRole("button", { name: "Who can reach whom" }))
 
-    expect(screen.getByText("Partly: not for every device")).toBeInTheDocument()
+    // The cell says it in a word and keeps the full description accessible.
+    expect(within(screen.getByRole("table")).getByText("some")).toBeInTheDocument()
+    expect(
+      screen.getByRole("cell", { name: /: Partly\./ })
+    ).toBeInTheDocument()
   })
 })

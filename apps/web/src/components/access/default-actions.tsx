@@ -2,7 +2,6 @@ import { useId } from "react"
 import { useTranslation } from "react-i18next"
 import {
   ChevronDownIcon,
-  InfoIcon,
   SlidersHorizontalIcon,
 } from "lucide-react"
 
@@ -10,11 +9,6 @@ import type { AccessChain, AccessChainName } from "@/lib/access-policy"
 import { ACCESS_CHAINS } from "@/lib/access-policy"
 import { Segmented } from "@/components/ui/segmented"
 import { Switch } from "@/components/ui/switch"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
 type Chains = Record<AccessChainName, AccessChain>
@@ -92,33 +86,6 @@ export function ChainDefaultsForm({
         )
       })}
     </div>
-  )
-}
-
-/** Explanations for the three directions, shown as a proper tooltip. */
-export function ChainDirectionLabel({ name }: { name: AccessChainName }) {
-  const { t } = useTranslation()
-  const explanation = t(`accessA.defaults.explain.${name}`)
-  return (
-    <span className="inline-flex min-w-0 items-center gap-1">
-      <span className="text-[12.5px] leading-[18px] font-medium">
-        {t(`accessA.defaults.${name}`)}
-      </span>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <button
-              aria-label={explanation}
-              className="grid size-6 flex-none cursor-help place-items-center rounded-md text-fg-2 hover:bg-surface-3 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none max-sm:size-11"
-              type="button"
-            />
-          }
-        >
-          <InfoIcon aria-hidden="true" className="size-3.5" />
-        </TooltipTrigger>
-        <TooltipContent>{explanation}</TooltipContent>
-      </Tooltip>
-    </span>
   )
 }
 
@@ -205,7 +172,9 @@ export function DefaultActionsRow({
               className="flex min-h-8 min-w-0 flex-1 items-center justify-between gap-2 rounded-lg bg-card px-2 py-1 shadow-[inset_0_0_0_1px_var(--line)] sm:flex-none sm:justify-start"
               key={name}
             >
-              <ChainDirectionLabel name={name} />
+              <span className="text-[12.5px] leading-[18px] font-medium">
+                {t(`accessA.defaults.${name}`)}
+              </span>
               <Segmented
                 className="[&>button]:h-6 [&>button]:min-w-12 [&>button]:px-2 [&>button]:text-[12px] max-sm:[&>button]:h-11"
                 label={t("accessA.defaults.defaultLabel", {

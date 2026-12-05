@@ -22,7 +22,7 @@ function Harness({ onChange }: { onChange?: (mode: EnforcementMode) => void }) {
 }
 
 describe("AccessModeSwitch", () => {
-  it("is a compact radio group with one line of consequence", async () => {
+  it("is a compact radio group with no explanatory line", async () => {
     const user = userEvent.setup({ document })
     render(<Harness />)
     const group = screen.getByRole("radiogroup", { name: "Access mode" })
@@ -31,14 +31,17 @@ describe("AccessModeSwitch", () => {
       "aria-checked",
       "true"
     )
-    expect(screen.getByTestId("access-mode-hint")).toHaveTextContent(
-      "The filter is off"
-    )
+    expect(screen.queryByText(/The filter is off/)).toBeNull()
 
     await user.click(screen.getByRole("radio", { name: "Rules" }))
+    // The consequence is stated where it is decided: in the confirmation.
+    expect(
+      screen.getByRole("dialog", { name: "Only allow what rules permit?" })
+    ).toHaveTextContent("take effect immediately")
     await user.click(screen.getByRole("button", { name: "Turn on rules" }))
-    expect(screen.getByTestId("access-mode-hint")).toHaveTextContent(
-      "Only what is listed below is allowed"
+    expect(screen.getByRole("radio", { name: "Rules" })).toHaveAttribute(
+      "aria-checked",
+      "true"
     )
   })
 

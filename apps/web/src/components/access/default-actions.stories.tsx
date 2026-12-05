@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 
 import {
   ChainDefaultsForm,
-  ChainDirectionLabel,
   DefaultActionsPanel,
   DefaultActionsRow,
 } from "@/components/access/default-actions"
@@ -43,16 +42,6 @@ export const ChainForm: Story = {
   render: (args) => (
     <div className="max-w-3xl">
       <ChainDefaultsForm {...args} />
-    </div>
-  ),
-}
-
-export const DirectionLabels: Story = {
-  render: () => (
-    <div className="flex flex-col gap-2">
-      <ChainDirectionLabel name="inbound" />
-      <ChainDirectionLabel name="outbound" />
-      <ChainDirectionLabel name="forward" />
     </div>
   ),
 }

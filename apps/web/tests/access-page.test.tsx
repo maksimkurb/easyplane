@@ -106,9 +106,6 @@ describe("NetworkAccessPage", () => {
       "aria-checked",
       "false"
     )
-    expect(
-      screen.getByText(/Rules are checked top to bottom/)
-    ).toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: "Tools" }))
     await user.click(

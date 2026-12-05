@@ -120,7 +120,6 @@ function AccessTab({ data }: { data: NetworkShellData }) {
           canAdmin={canEdit}
           canTest={canManage}
           jsonMode={jsonMode}
-          mode={editor.mode}
           networkId={networkId}
           onHighlightRule={(index) => {
             setHighlightIndex(index)
@@ -156,8 +155,9 @@ function AccessTab({ data }: { data: NetworkShellData }) {
           />
           <p className="min-w-0">
             <span className="font-medium text-foreground">
-              {t("accessA.open.nothingBlocked")}.
-            </span>{" "}
+              {t("accessA.open.nothingBlocked")}
+            </span>
+            {" · "}
             {t("accessA.open.rulesKept")}
           </p>
         </section>
@@ -166,9 +166,6 @@ function AccessTab({ data }: { data: NetworkShellData }) {
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         {jsonMode ? (
           <>
-            <p className="min-w-0 flex-1 basis-52 text-[12.5px] leading-[18px] text-fg-2">
-              {t("accessA.json.hint")}
-            </p>
             <Button
               disabled={editor.saving}
               onClick={toggleJson}

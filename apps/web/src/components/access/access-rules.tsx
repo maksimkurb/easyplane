@@ -99,15 +99,10 @@ export function AccessRules({
   return (
     <section className="flex min-w-0 flex-col gap-2" data-testid="rules-card">
       <div className="min-w-0 rounded-xl bg-card shadow-sm ring-1 ring-line">
-        <div className="flex flex-wrap items-start gap-2 px-3 py-3">
-          <div className="min-w-0 flex-1">
-            <h2 className="text-[15px] leading-5 font-semibold">
-              {t("accessA.rules.title")}
-            </h2>
-            <p className="mt-0.5 text-[12.5px] leading-[18px] text-fg-2">
-              {t("accessA.rules.order")}
-            </p>
-          </div>
+        <div className="flex flex-wrap items-center gap-2 px-3 py-3">
+          <h2 className="min-w-0 flex-1 text-[15px] leading-5 font-semibold">
+            {t("accessA.rules.title")}
+          </h2>
           {canEdit && rules.length > 0 ? (
             <Button
               data-testid="add-rule"

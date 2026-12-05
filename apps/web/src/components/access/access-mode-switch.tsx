@@ -52,10 +52,7 @@ export function AccessModeSwitch({
 
   return (
     <>
-      <div
-        className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5"
-        data-testid="access-mode-switch"
-      >
+      <div className="flex min-w-0" data-testid="access-mode-switch">
         <Segmented
           className="[&>button]:h-8 max-sm:[&>button]:h-11"
           label={t("accessA.mode.label")}
@@ -84,15 +81,6 @@ export function AccessModeSwitch({
           ]}
           value={current}
         />
-        <p
-          aria-live="polite"
-          className="min-w-0 flex-1 basis-48 text-[12.5px] leading-[18px] text-fg-2"
-          data-testid="access-mode-hint"
-        >
-          {current === "open"
-            ? t("accessA.mode.openHint")
-            : t("accessA.mode.rulesHint")}
-        </p>
       </div>
 
       <ModeChangeDialog
@@ -142,9 +130,6 @@ export function ModeChangeDialog({
               : t("accessA.mode.confirmRulesBody")}
           </DialogDescription>
         </DialogHeader>
-        <p className="rounded-lg bg-surface-2 px-3 py-2 text-[12.5px] leading-[18px] text-fg-2">
-          {toOpen ? t("accessA.mode.openHint") : t("accessA.mode.rulesHint")}
-        </p>
         <DialogFooter>
           <Button
             autoFocus

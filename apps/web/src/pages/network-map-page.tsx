@@ -5,7 +5,6 @@ import {
   ArrowRightIcon,
   CheckIcon,
   CopyIcon,
-  InfoIcon,
   RadioTowerIcon,
   RefreshCwIcon,
   ServerIcon,
@@ -39,7 +38,6 @@ import { LinkButton } from "@/components/shared/link-button"
 import { Chip } from "@/components/ui/chip"
 import {
   Empty,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -51,11 +49,6 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
 import { useExitNodeStates } from "@/hooks/use-exit-node-states"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { deviceDisplayName } from "@/lib/device-status"
@@ -171,8 +164,7 @@ function MapTab({ data }: { data: NetworkShellData }) {
           <EmptyMedia variant="icon">
             <RadioTowerIcon />
           </EmptyMedia>
-          <EmptyTitle>{t("topology.title")}</EmptyTitle>
-          <EmptyDescription>{t("topology.empty")}</EmptyDescription>
+          <EmptyTitle>{t("topology.empty")}</EmptyTitle>
         </EmptyHeader>
       </Empty>
     )
@@ -233,47 +225,7 @@ function MapTab({ data }: { data: NetworkShellData }) {
           aria-label={t("topology.title")}
           className="min-w-0 flex-1 overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-line"
         >
-          <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-2.5">
-            <div className="hidden flex-1 flex-wrap items-center gap-3 text-xs text-fg-2 sm:flex">
-              <span className="flex items-center gap-1.5">
-                <span aria-hidden="true" className="h-0.5 w-5 bg-ok-dot" />
-                {t("topology.direct")}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span
-                  aria-hidden="true"
-                  className="h-0.5 w-5 bg-warn"
-                  style={{
-                    backgroundImage:
-                      "repeating-linear-gradient(90deg, var(--warn) 0 4px, transparent 4px 7px)",
-                  }}
-                />
-                {t("topology.relayed")}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <RadioTowerIcon
-                  aria-hidden="true"
-                  className="size-3.5 text-relay"
-                />
-                {t("map.legend.relayCapable")}
-              </span>
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <button
-                      aria-label={t("map.legend.title")}
-                      className="grid size-6 cursor-pointer place-items-center rounded-md text-fg-3 hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-                      type="button"
-                    />
-                  }
-                >
-                  <InfoIcon className="size-3.5" />
-                </TooltipTrigger>
-                <TooltipContent className="max-w-xs text-pretty">
-                  {t("map.legend.hint")}
-                </TooltipContent>
-              </Tooltip>
-            </div>
+          <div className="flex flex-wrap items-center justify-end gap-3 border-b border-line px-4 py-2.5">
             <span className="hidden text-xs text-fg-3 md:inline">
               {t("map.updated", {
                 time: new Date(snapshot.collectedAt).toLocaleTimeString(),

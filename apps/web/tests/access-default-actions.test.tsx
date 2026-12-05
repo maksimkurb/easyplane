@@ -92,11 +92,12 @@ describe("default actions", () => {
         screen.getByRole("radiogroup", { name: `${name} default action` })
       ).toBeInTheDocument()
     }
+    // Directions are labels only: no info buttons with explanations.
     expect(
-      screen.getByRole("button", {
+      screen.queryByRole("button", {
         name: /Traffic through this device/,
       })
-    ).toBeInTheDocument()
+    ).toBeNull()
 
     const outbound = screen.getByRole("radiogroup", {
       name: "Outbound default action",

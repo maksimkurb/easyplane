@@ -61,7 +61,6 @@ export const Tools: Story = {
         canAdmin
         canTest
         jsonMode={false}
-        mode="rules"
         networkId="net-home-lab"
         onHighlightRule={() => undefined}
         onToggleJson={() => undefined}
@@ -81,7 +80,6 @@ export const ToolsNoHistory: Story = {
       canAdmin={false}
       canTest={false}
       jsonMode={false}
-      mode="rules"
       networkId="net-home-lab"
       onHighlightRule={() => undefined}
       onToggleJson={() => undefined}
