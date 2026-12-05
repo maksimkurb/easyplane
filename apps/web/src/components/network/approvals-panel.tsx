@@ -168,19 +168,21 @@ export function ApprovalsPanel({
                   </p>
                 </div>
                 {canManage ? (
-                  <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-none">
+                  <div className="flex w-full justify-end gap-2 sm:w-auto sm:flex-none">
                     <Button
-                      className="justify-center"
+                      className="max-sm:h-9"
                       disabled={block.isPending}
                       onClick={() => rejectWithUndo(device)}
+                      size="sm"
                       variant="outline"
                     >
                       {t("approvals.reject")}
                     </Button>
                     <Button
-                      className="justify-center"
+                      className="max-sm:h-9"
                       disabled={approve.isPending}
                       onClick={() => approveWithUndo(device)}
+                      size="sm"
                     >
                       <CheckIcon className="size-4" />
                       {t("common.approve")}

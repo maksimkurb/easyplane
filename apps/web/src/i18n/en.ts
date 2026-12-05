@@ -299,11 +299,9 @@ export const enTranslation = {
     anchorBadge: "Anchor",
     memberBadge: "Member",
     knowsSecret: "knows the network secret",
-    knowsSecretLong:
-      "This device stores the network secret, so its access can only be removed by changing the secret.",
-    noSecretLong:
-      "This device signs in with its own key and does not know the network secret.",
     secretKnowledge: "Network secret",
+    secretUnknown: "Not known to the device",
+    secretKnown: "Known to the device",
     status: "Key status",
     expiry: "Expires",
     groups: "ACL groups",
@@ -313,8 +311,8 @@ export const enTranslation = {
       revoked: "Revoked",
       expired: "Expired",
     },
-    noCredential: "No key yet. Approve the device to issue one.",
-    credentialNotActive: "The key is not active, so the device cannot join.",
+    noCredential: "No key yet",
+    credentialNotActive: "The key is not active",
     sharedModeHint:
       "With a shared secret every device stores the same secret: block the device to disconnect it, and change the secret if its access must disappear for good.",
     noteShared:
@@ -427,11 +425,6 @@ export const enTranslation = {
     createDefaultHint:
       "New networks start with a shared secret: simple, and every device can join immediately. Create it, then switch to per-device credentials on the network page if you need revocable, individually expiring access.",
     deviceTitle: "Access and keys",
-    deviceHint: "How this device signs in and what you can revoke.",
-    deviceSummaryCredentials:
-      "The device signs in with its own key. Revoking it cuts access immediately; extending it keeps the device online.",
-    deviceSummaryShared:
-      "The device signs in with the shared network secret. To remove access, block the device or change the secret.",
   },
   invites: {
     title: "Invites",
@@ -589,9 +582,7 @@ export const enTranslation = {
       publicIp: "External IP",
       joined: "Joined",
       connections: "Connections",
-      connectionsHint: "Direct and relayed peers reported by the clients.",
-      noConnections:
-        "No connections reported yet. The map fills in after the next probe.",
+      noConnections: "No connections yet",
       historyHint: "Each change is a revision. Roll back to any of them.",
       running: "Running",
       notApplied: "Not applied",
@@ -762,9 +753,6 @@ export const enTranslation = {
     wantsSubnet: "wants to share a subnet",
     wantsExitNode: "wants to provide internet access",
     invite: "invite “{{label}}”",
-    subnetHint: "Other devices will reach this LAN through {{hostname}}",
-    exitNodeHint:
-      "Devices using this internet exit will send their traffic through {{hostname}}",
     reject: "Reject",
   },
   accessPage: {
@@ -1921,35 +1909,23 @@ export const enTranslation = {
     },
     danger: {
       title: "Danger zone",
-      hint: "Blocking keeps the device out until you unblock it. Removing deletes the device and its configuration history.",
       blockTitle: "Block this device?",
       deleteTitle: "Remove this device?",
     },
     block: {
       blockedTitle: "This device is blocked",
-      blockedBody:
-        "It cannot connect to the network. Unblock it from the menu or the danger zone to let it back in.",
       pendingTitle: "Waiting for approval",
-      pendingBody:
-        "Approve this device to give it an address and its first configuration.",
       offlineTitle: "Offline",
-      offlineBody:
-        "Last seen {{when}}. Nothing to do — the device reconnects on its own.",
-      offlinePending:
-        "Last seen {{when}}. It will update to revision {{revision}} when it comes back online.",
+      offlineBody: "Last seen {{when}}",
+      offlinePending: "Last seen {{when}} · revision {{revision}} pending",
       updatingTitle: "Applying revision {{revision}}",
-      updatingBody:
-        "The device is online but still runs revision {{applied}}. If it does not switch by itself, push the configuration again.",
+      updatingBody: "Running revision {{applied}}",
       pushFailedTitle: "The last configuration push failed",
-      pushFailedReason:
-        "The device reported: {{reason}}. Push it again when the device is online.",
-      pushFailedBody:
-        "The device rejected the last configuration. Push it again when the device is online.",
+      pushFailedReason: "The device reported: {{reason}}",
     },
   },
   device: {
     history: {
-      hint: "Panel changes are revisions. The device runs the one marked Running; a newer one is applied on the next successful push.",
       revision: "Revision",
       changeLabel: "Change",
       change: {
@@ -1974,8 +1950,6 @@ export const enTranslation = {
         wg_portal_disabled: "WireGuard portal disabled",
       },
       new: "Save config change",
-      newHint:
-        "Creates a new revision from the current configuration and pushes it to the device when it is online.",
       notePlaceholder: "e.g. allow SSH to the NAS",
       repeated: "Repeated {{count}} times",
       showAll: "Show all {{count}}",

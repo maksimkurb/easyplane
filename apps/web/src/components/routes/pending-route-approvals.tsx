@@ -104,30 +104,31 @@ export function PendingRouteApprovalRow({
             <Chip>{t("routes.declaredByDevice")}</Chip>
           ) : null}
         </div>
-        <p
-          className="mt-0.5 text-xs text-fg-3"
-          title={formatDateTime(route.createdAt, i18n.language)}
-        >
-          {isExitNode
-            ? t("approvals.exitNodeHint", { hostname: route.deviceHostname })
-            : t("approvals.subnetHint", { hostname: route.deviceHostname })}
-          {relative ? ` · ${relative}` : ""}
-        </p>
+        {relative ? (
+          <p
+            className="mt-0.5 text-xs text-fg-3"
+            title={formatDateTime(route.createdAt, i18n.language)}
+          >
+            {relative}
+          </p>
+        ) : null}
       </div>
       {isAdmin ? (
-        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-none">
+        <div className="flex w-full justify-end gap-2 sm:w-auto sm:flex-none">
           <Button
-            className="justify-center"
+            className="max-sm:h-9"
             disabled={decide.isPending}
             onClick={() => decideWithUndo("rejected")}
+            size="sm"
             variant="outline"
           >
             {t("routes.reject")}
           </Button>
           <Button
-            className="justify-center"
+            className="max-sm:h-9"
             disabled={decide.isPending}
             onClick={() => decideWithUndo("approved")}
+            size="sm"
           >
             <CheckIcon className="size-4" />
             {t("common.approve")}

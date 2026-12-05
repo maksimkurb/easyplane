@@ -30,7 +30,6 @@ import { Chip } from "@/components/ui/chip"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -142,7 +141,6 @@ export function DeviceHistoryCard({
           <h2 className="text-base leading-6 font-semibold tracking-[-0.006em]">
             {t("devices.detail.history")}
           </h2>
-          <p className="text-[13px] text-fg-3">{t("device.history.hint")}</p>
         </div>
         {revisions.length >= 2 ? (
           <Button
@@ -388,7 +386,6 @@ function NewRevisionDialog({
         >
           <DialogHeader>
             <DialogTitle>{t("device.history.new")}</DialogTitle>
-            <DialogDescription>{t("device.history.newHint")}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-3 py-4">
             <label className="flex flex-col gap-1.5">

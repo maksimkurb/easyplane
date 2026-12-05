@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useLocation, useParams } from "wouter"
 import {
@@ -74,6 +74,7 @@ import {
   type DeviceStatus,
 } from "@/lib/device-status"
 import { osLabel } from "@/lib/device-presentation"
+import { cn } from "@/lib/utils"
 import { formatRelativeTime } from "@/lib/format"
 import { retryableQuery } from "@/lib/query-retry"
 
@@ -448,33 +449,56 @@ export function DeviceDetailPage() {
             status={status}
           />
 
+          {/*
+            Two columns from xl. Below it both column wrappers dissolve and the
+            cards share one list ordered by what people act on, so routes and
+            history are not buried under the reference cards.
+          */}
           <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
-            <div className="order-2 flex min-w-0 flex-1 flex-col gap-5 xl:order-1">
-              {routesQuery.isError ? (
-                <RouteLoadError
-                  onRetry={() => void routesQuery.refetch()}
-                  pending={routesQuery.isFetching}
-                />
-              ) : null}
-              <DeviceRoutesCard device={device} routes={routes} />
-              {device.state === "approved" ? (
-                <DeviceExitCard device={device} />
-              ) : null}
-              <DeviceHubCard device={device} />
-              {device.isHub ? <WireguardPortalCard device={device} /> : null}
-              <DeviceHistoryCard device={device} revisions={revisions} />
+            <div className="contents xl:flex xl:min-w-0 xl:flex-1 xl:flex-col xl:gap-5">
+              <DeviceSlot className="order-1">
+                {routesQuery.isError ? (
+                  <RouteLoadError
+                    onRetry={() => void routesQuery.refetch()}
+                    pending={routesQuery.isFetching}
+                  />
+                ) : null}
+              </DeviceSlot>
+              <DeviceSlot className="order-2">
+                <DeviceRoutesCard device={device} routes={routes} />
+              </DeviceSlot>
+              <DeviceSlot className="order-3">
+                {device.state === "approved" ? (
+                  <DeviceExitCard device={device} />
+                ) : null}
+              </DeviceSlot>
+              <DeviceSlot className="order-5">
+                <DeviceHubCard device={device} />
+              </DeviceSlot>
+              <DeviceSlot className="order-6">
+                {device.isHub ? <WireguardPortalCard device={device} /> : null}
+              </DeviceSlot>
+              <DeviceSlot className="order-4">
+                <DeviceHistoryCard device={device} revisions={revisions} />
+              </DeviceSlot>
             </div>
 
-            <aside className="order-1 flex w-full min-w-0 flex-col gap-5 xl:order-2 xl:w-[340px] xl:flex-none">
-              <DeviceDetailsCard device={device} publicIp={publicIp} />
-              <DeviceAccessCard device={device} />
-              <DeviceConnectionsCard
-                deviceId={device.id}
-                links={topology?.links ?? []}
-                loading={topologyQuery.isLoading}
-                networkId={device.networkId}
-                nodes={topology?.nodes ?? []}
-              />
+            <aside className="contents xl:flex xl:w-[340px] xl:min-w-0 xl:flex-none xl:flex-col xl:gap-5">
+              <DeviceSlot className="order-8">
+                <DeviceDetailsCard device={device} publicIp={publicIp} />
+              </DeviceSlot>
+              <DeviceSlot className="order-9">
+                <DeviceAccessCard device={device} />
+              </DeviceSlot>
+              <DeviceSlot className="order-7">
+                <DeviceConnectionsCard
+                  deviceId={device.id}
+                  links={topology?.links ?? []}
+                  loading={topologyQuery.isLoading}
+                  networkId={device.networkId}
+                  nodes={topology?.nodes ?? []}
+                />
+              </DeviceSlot>
             </aside>
           </div>
 
@@ -484,9 +508,6 @@ export function DeviceDetailPage() {
                 <h2 className="text-base leading-6 font-semibold tracking-[-0.006em]">
                   {t("deviceStatus.danger.title")}
                 </h2>
-                <p className="text-[13px] text-fg-3">
-                  {t("deviceStatus.danger.hint")}
-                </p>
               </div>
               <div className="flex flex-col gap-2 border-t border-line px-4 py-4 sm:flex-row sm:px-5">
                 {blocked ? (
@@ -590,6 +611,25 @@ export function DeviceDetailPage() {
 }
 
 /**
+ * A card's place on the device page. `order-*` sets the position in the single
+ * list below xl; the two desktop columns keep their source order. A card that
+ * renders nothing leaves no gap.
+ */
+function DeviceSlot({
+  className,
+  children,
+}: {
+  className: string
+  children: ReactNode
+}) {
+  return (
+    <div className={cn("min-w-0 empty:hidden xl:order-none", className)}>
+      {children}
+    </div>
+  )
+}
+
+/**
  * Calm explanation of the current state. It replaces the old red "config N
  * isn't applied" alert: offline devices get an explanation, not a scolding and
  * a Retry button that cannot work.
@@ -636,18 +676,13 @@ function DeviceStatusBlock({
           ? "text-err"
           : "text-fg-3"
 
-  const content = (() => {
+  // A title, plus a fact worth reading (last seen, revision, device error).
+  const content = ((): { title: string; body?: string } => {
     switch (status.kind) {
       case "blocked":
-        return {
-          title: t("deviceStatus.block.blockedTitle"),
-          body: t("deviceStatus.block.blockedBody"),
-        }
+        return { title: t("deviceStatus.block.blockedTitle") }
       case "pending":
-        return {
-          title: t("deviceStatus.block.pendingTitle"),
-          body: t("deviceStatus.block.pendingBody"),
-        }
+        return { title: t("deviceStatus.block.pendingTitle") }
       case "offline":
         return {
           title: t("deviceStatus.block.offlineTitle"),
@@ -677,10 +712,10 @@ function DeviceStatusBlock({
             ? t("deviceStatus.block.pushFailedReason", {
                 reason: status.reason,
               })
-            : t("deviceStatus.block.pushFailedBody"),
+            : undefined,
         }
       default:
-        return { title: "", body: "" }
+        return { title: "" }
     }
   })()
 
@@ -707,9 +742,11 @@ function DeviceStatusBlock({
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-[13px] font-semibold">{content.title}</p>
-        <p className="mt-0.5 text-[13px] break-words text-fg-2">
-          {content.body}
-        </p>
+        {content.body ? (
+          <p className="mt-0.5 text-[13px] break-words text-fg-2">
+            {content.body}
+          </p>
+        ) : null}
       </div>
       {canManage && status.kind === "pending" ? (
         <Button

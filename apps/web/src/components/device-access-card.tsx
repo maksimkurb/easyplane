@@ -104,7 +104,6 @@ export function DeviceAccessCard({ device }: { device: GetDevice200 }) {
 
   return (
     <SectionCard
-      description={t("access.deviceHint")}
       title={t("access.deviceTitle")}
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -125,12 +124,6 @@ export function DeviceAccessCard({ device }: { device: GetDevice200 }) {
           </Badge>
         ) : null}
       </div>
-
-      <p className="text-[13px] leading-5 text-fg-2">
-        {credentialsMode
-          ? t("access.deviceSummaryCredentials")
-          : t("access.deviceSummaryShared")}
-      </p>
 
       {credentialsMode && credential ? (
         <details className="rounded-lg ring-1 ring-line">
@@ -172,8 +165,8 @@ export function DeviceAccessCard({ device }: { device: GetDevice200 }) {
               <dt className="text-xs text-fg-3">{t("access.secretKnowledge")}</dt>
               <dd className="mt-0.5 text-[13px] text-fg-2">
                 {device.knowsSecret
-                  ? t("access.knowsSecretLong")
-                  : t("access.noSecretLong")}
+                  ? t("access.secretKnown")
+                  : t("access.secretUnknown")}
               </dd>
             </div>
           </dl>

@@ -4,9 +4,14 @@ import { Link, useLocation } from "wouter"
 import {
   DownloadIcon,
   FileUpIcon,
+  MonitorSmartphoneIcon,
   MoreHorizontalIcon,
   PlusIcon,
+  RouteIcon,
+  SettingsIcon,
+  ShieldCheckIcon,
   Trash2Icon,
+  WaypointsIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -31,31 +36,38 @@ export type NetworkTab = "devices" | "routes" | "map" | "access" | "settings"
 const TABS: {
   id: NetworkTab
   labelKey: string
+  /** Shown above the label on phones, where the five tabs share one row. */
+  icon: typeof RouteIcon
   path: (id: string) => string
 }[] = [
   {
     id: "devices",
     labelKey: "network.tabs.devices",
+    icon: MonitorSmartphoneIcon,
     path: (id) => `/networks/${id}`,
   },
   {
     id: "routes",
     labelKey: "network.tabs.routes",
+    icon: RouteIcon,
     path: (id) => `/networks/${id}/routes`,
   },
   {
     id: "map",
     labelKey: "network.tabs.map",
+    icon: WaypointsIcon,
     path: (id) => `/networks/${id}/map`,
   },
   {
     id: "access",
     labelKey: "network.tabs.access",
+    icon: ShieldCheckIcon,
     path: (id) => `/networks/${id}/access`,
   },
   {
     id: "settings",
     labelKey: "network.tabs.settings",
+    icon: SettingsIcon,
     path: (id) => `/networks/${id}/settings`,
   },
 ]
@@ -224,48 +236,51 @@ export function NetworkHero({
           </div>
         </div>
 
-        <div className="relative">
-          <nav
-            aria-label={t("network.tabs.label")}
-            className="-mx-4 mt-4 flex [scrollbar-width:none] gap-1 overflow-x-auto px-4 sm:mx-0 sm:mt-5 sm:px-0 [&::-webkit-scrollbar]:hidden"
-          >
-            {TABS.map((tab) => {
-              const current = tab.id === active
-              return (
-                <Link
-                  aria-current={current ? "page" : undefined}
-                  className={`flex h-11 flex-none items-center gap-1.5 border-b-2 px-2 font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none sm:gap-2 sm:px-3 ${
-                    current
-                      ? "border-foreground text-foreground"
-                      : "border-transparent text-fg-3 hover:text-foreground"
-                  }`}
-                  href={tab.path(network.id)}
-                  key={tab.id}
-                >
-                  {t(tab.labelKey)}
-                  {tab.id === "devices" && !devicesFailed ? (
-                    devicesLoading ? (
-                      <Skeleton className="h-5 w-6 rounded-[10px]" />
-                    ) : waiting > 0 ? (
-                      <Chip variant="warn">
+        <nav
+          aria-label={t("network.tabs.label")}
+          className="-mx-2 mt-3 grid grid-cols-5 sm:mx-0 sm:mt-5 sm:flex sm:gap-1"
+        >
+          {TABS.map((tab) => {
+            const current = tab.id === active
+            return (
+              <Link
+                aria-current={current ? "page" : undefined}
+                className={`relative flex h-14 min-w-0 flex-col items-center justify-center gap-1 border-b-2 text-[11px] font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none sm:h-11 sm:flex-none sm:flex-row sm:gap-2 sm:px-3 sm:text-base ${
+                  current
+                    ? "border-foreground text-foreground"
+                    : "border-transparent text-fg-3 hover:text-foreground"
+                }`}
+                href={tab.path(network.id)}
+                key={tab.id}
+              >
+                <tab.icon aria-hidden="true" className="size-[18px] sm:hidden" />
+                {t(tab.labelKey)}
+                {tab.id === "devices" && !devicesFailed ? (
+                  devicesLoading ? (
+                    <Skeleton className="h-5 w-6 rounded-[10px] max-sm:hidden" />
+                  ) : waiting > 0 ? (
+                    <Chip
+                      className="max-sm:absolute max-sm:top-1 max-sm:left-1/2 max-sm:ml-1.5 max-sm:h-4 max-sm:min-w-4 max-sm:justify-center max-sm:px-1 max-sm:text-[10px]"
+                      variant="warn"
+                    >
+                      {/* Phones show the number; the words stay readable. */}
+                      <span className="max-sm:sr-only">
                         {t("network.waiting", { count: waiting })}
-                      </Chip>
-                    ) : (
-                      <span className="inline-grid h-5 min-w-5 place-items-center rounded-[10px] bg-surface-2 px-1.5 text-xs font-medium text-fg-2">
-                        {deviceCount}
                       </span>
-                    )
-                  ) : null}
-                </Link>
-              )
-            })}
-          </nav>
-          {/* A fade marks that the tab strip scrolls sideways on phones. */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-card to-transparent sm:hidden"
-          />
-        </div>
+                      <span aria-hidden="true" className="sm:hidden">
+                        {waiting}
+                      </span>
+                    </Chip>
+                  ) : (
+                    <span className="inline-grid h-5 min-w-5 place-items-center rounded-[10px] bg-surface-2 px-1.5 text-xs font-medium text-fg-2 max-sm:hidden">
+                      {deviceCount}
+                    </span>
+                  )
+                ) : null}
+              </Link>
+            )
+          })}
+        </nav>
       </PageContainer>
     </section>
   )

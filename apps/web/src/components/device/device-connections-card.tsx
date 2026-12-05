@@ -41,7 +41,6 @@ export function DeviceConnectionsCard({
           <h2 className="text-base leading-6 font-semibold tracking-[-0.006em]">
             {t("devices.detail.connections")}
           </h2>
-          <p className="text-[13px] text-fg-3">{t("devices.detail.connectionsHint")}</p>
         </div>
         <LinkButton href={`/networks/${networkId}/map`} size="sm" variant="ghost">
           {t("network.tabs.map")}
