@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { downloadTextFile } from "@/lib/download"
 
-export type NetworkTab = "devices" | "map" | "access" | "settings"
+export type NetworkTab = "devices" | "routes" | "map" | "access" | "settings"
 
 const TABS: {
   id: NetworkTab
@@ -37,6 +37,11 @@ const TABS: {
     id: "devices",
     labelKey: "network.tabs.devices",
     path: (id) => `/networks/${id}`,
+  },
+  {
+    id: "routes",
+    labelKey: "network.tabs.routes",
+    path: (id) => `/networks/${id}/routes`,
   },
   {
     id: "map",

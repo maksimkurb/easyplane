@@ -11,6 +11,7 @@ import {
   useListNetworkRoutes,
 } from "@/api/generated/easyplane"
 import { useAuth } from "@/auth/auth-context"
+import { LoadError } from "@/components/shared/load-error"
 import { SectionCard } from "@/components/shared/section-card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -43,7 +44,7 @@ export function NetworkRoutesCard({
   embedded?: boolean
 }) {
   const { t } = useTranslation()
-  const { isAdmin, canManage } = useAuth()
+  const { isAdmin } = useAuth()
   const queryClient = useQueryClient()
   const routesQuery = useListNetworkRoutes(networkId)
   const decide = useDecideDeviceRoute({
@@ -63,6 +64,14 @@ export function NetworkRoutesCard({
   })
 
   const data = routesQuery.data?.data
+  if (routesQuery.isError && !data) {
+    return (
+      <LoadError
+        onRetry={() => void routesQuery.refetch()}
+        pending={routesQuery.isFetching}
+      />
+    )
+  }
   if (!data) return null
 
   const reports = data.reports.filter(
@@ -237,16 +246,6 @@ export function NetworkRoutesCard({
         </>
       )}
 
-      <p className="mt-3 text-xs text-muted-foreground">
-        {canManage ? t("routes.requestHint") : t("routes.viewerHint")}
-      </p>
-      <p className="mt-1 text-xs text-muted-foreground">
-        {t("routes.declaredHint")}
-      </p>
-      <p className="mt-1 text-xs text-muted-foreground">
-        {t("routes.exitNodeConsent")}
-      </p>
-
       {flagged.length > 0 ? (
         <Alert className="mt-3 border-destructive/40">
           <AlertDescription>
@@ -271,7 +270,6 @@ export function NetworkRoutesCard({
                 </li>
               ))}
             </ul>
-            <p className="mt-2 text-xs">{t("routes.unapprovedHonestNote")}</p>
           </AlertDescription>
         </Alert>
       ) : null}
@@ -323,7 +321,6 @@ export function NetworkRoutesCard({
   return (
     <SectionCard
       action={<RouteIcon className="size-4 text-muted-foreground" />}
-      description={t("routes.description")}
       title={t("routes.title")}
     >
       {body}

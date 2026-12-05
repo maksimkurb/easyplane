@@ -3,11 +3,11 @@ import { useTranslation } from "react-i18next"
 import { useQueryClient } from "@tanstack/react-query"
 import {
   GlobeIcon,
-  InfoIcon,
   PlusIcon,
   RouteIcon,
 } from "lucide-react"
 import { toast } from "sonner"
+import { Link } from "wouter"
 
 import {
   getGetDeviceQueryKey,
@@ -31,11 +31,6 @@ import { Chip } from "@/components/ui/chip"
 import { Input } from "@/components/ui/input"
 import { Segmented } from "@/components/ui/segmented"
 import { Switch } from "@/components/ui/switch"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
 import { retryableQuery } from "@/lib/query-retry"
 
 function stateVariant(state: ListDeviceRoutes200Item["state"]) {
@@ -135,7 +130,6 @@ export function DeviceRoutesCard({
           <h2 className="text-base leading-6 font-semibold tracking-[-0.006em]">
             {t("routes.deviceTitle")}
           </h2>
-          <p className="text-[13px] text-fg-3">{t("routes.deviceHint")}</p>
         </div>
         {canManage ? (
           <Button
@@ -190,12 +184,9 @@ export function DeviceRoutesCard({
                       </Chip>
                     ) : null}
                   </div>
-                  <p className="mt-0.5 text-xs text-fg-3">
-                    {route.note ||
-                      (route.state === "approved"
-                        ? t("routes.approvedRouteHint")
-                        : t("routes.deviceRouteHint"))}
-                  </p>
+                  {route.note ? (
+                    <p className="mt-0.5 text-xs text-fg-3">{route.note}</p>
+                  ) : null}
                 </div>
 
                 {isAdmin ? (
@@ -247,7 +238,6 @@ export function DeviceRoutesCard({
           >
             {t("devices.detail.acceptRoutes")}
           </label>
-          <p className="text-xs text-fg-3">{t("routes.acceptRoutesHint")}</p>
         </div>
       </div>
 
@@ -325,26 +315,13 @@ export function DeviceRoutesCard({
         </form>
       ) : null}
 
-      <div className="flex items-start gap-2 border-t border-line px-4 py-2.5 sm:px-5">
-        <p className="min-w-0 flex-1 text-xs text-fg-3">
-          {t("routes.deviceHonestNote")}
-        </p>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <button
-                aria-label={t("routes.technicalDetails")}
-                className="grid size-7 flex-none cursor-pointer place-items-center rounded-md text-fg-3 hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-                type="button"
-              />
-            }
-          >
-            <InfoIcon className="size-3.5" />
-          </TooltipTrigger>
-          <TooltipContent className="max-w-sm text-pretty">
-            {t("routes.deviceTechnicalNote")}
-          </TooltipContent>
-        </Tooltip>
+      <div className="border-t border-line px-4 py-2.5 sm:px-5">
+        <Link
+          className="text-[13px] font-medium text-brand-text hover:underline"
+          href={`/networks/${device.networkId}/routes`}
+        >
+          {t("routes.allNetworkRoutes")}
+        </Link>
       </div>
     </section>
   )

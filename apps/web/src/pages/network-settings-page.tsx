@@ -2,7 +2,6 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useLocation } from "wouter"
 import {
-  ChevronDownIcon,
   KeyRoundIcon,
   LinkIcon,
   PlusIcon,
@@ -28,7 +27,6 @@ import { CopyInline } from "@/components/shared/copy-inline"
 import { NetworkMagicDnsCard } from "@/components/network-magic-dns-card"
 import { NetworkPeersCard } from "@/components/network-peers-card"
 import { NetworkRendezvousCard } from "@/components/network-rendezvous-card"
-import { NetworkRoutesCard } from "@/components/network-routes-card"
 import { NetworkSecuritySettings } from "@/components/network/network-security-card"
 import {
   NetworkShell,
@@ -339,23 +337,6 @@ function SettingsTab({ data }: { data: NetworkShellData }) {
               </div>
             </SettingsRow>
 
-            <div className="border-t border-line px-4 py-4 sm:px-5 sm:py-5">
-              <details className="rounded-lg ring-1 ring-line">
-                <summary className="flex cursor-pointer items-center gap-2 px-3 py-2.5 text-[13px] font-medium hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none">
-                  <ChevronDownIcon
-                    aria-hidden="true"
-                    className="size-4 text-fg-3"
-                  />
-                  {t("settings.advanced")} · {t("settings.routesRow")}
-                </summary>
-                <div className="border-t border-line px-3 py-3">
-                  <p className="mb-3 text-xs text-fg-3">
-                    {t("settings.routesHint")}
-                  </p>
-                  <NetworkRoutesCard embedded networkId={network.id} />
-                </div>
-              </details>
-            </div>
           </SettingsCard>
         ) : null}
 

@@ -748,6 +748,7 @@ export const enTranslation = {
     tabs: {
       label: "Network sections",
       devices: "Devices",
+      routes: "Routes",
       map: "Map",
       access: "Access",
       settings: "Settings",
@@ -1591,6 +1592,7 @@ export const enTranslation = {
     confirm: "Enable anyway",
   },
   routes: {
+    allNetworkRoutes: "All network routes",
     title: "Subnet routes and internet exit",
     deviceTitle: "Routes",
     description:

@@ -750,6 +750,7 @@ export const ruTranslation: Translation = {
     tabs: {
       label: "Разделы сети",
       devices: "Устройства",
+      routes: "Маршруты",
       map: "Карта",
       access: "Доступ",
       settings: "Настройки",
@@ -1598,6 +1599,7 @@ export const ruTranslation: Translation = {
     confirm: "Всё равно включить",
   },
   routes: {
+    allNetworkRoutes: "Все маршруты сети",
     title: "Маршруты подсетей и выход в интернет",
     deviceTitle: "Маршруты",
     description:
