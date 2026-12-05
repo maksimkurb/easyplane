@@ -1,9 +1,6 @@
 import { useId } from "react"
 import { useTranslation } from "react-i18next"
-import {
-  ChevronDownIcon,
-  SlidersHorizontalIcon,
-} from "lucide-react"
+import { ChevronDownIcon, SlidersHorizontalIcon } from "lucide-react"
 
 import type { AccessChain, AccessChainName } from "@/lib/access-policy"
 import { ACCESS_CHAINS } from "@/lib/access-policy"
@@ -132,7 +129,7 @@ export function DefaultActionsRow({
     >
       <div className="flex min-w-0 items-center gap-2">
         <p
-          className="min-w-0 flex-1 truncate text-[12.5px] leading-[18px] text-fg-2"
+          className="min-w-0 flex-1 truncate text-[12.5px] leading-[18px] text-fg-2 max-sm:whitespace-normal"
           title={expanded ? undefined : summary}
         >
           {expanded ? t("accessA.defaults.everythingElse") : summary}
@@ -147,9 +144,7 @@ export function DefaultActionsRow({
             onClick={onToggleExpanded}
             type="button"
           >
-            {expanded
-              ? t("accessA.defaults.done")
-              : t("accessA.defaults.edit")}
+            {expanded ? t("accessA.defaults.done") : t("accessA.defaults.edit")}
             <ChevronDownIcon
               aria-hidden="true"
               className={cn(

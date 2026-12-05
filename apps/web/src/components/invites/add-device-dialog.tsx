@@ -353,7 +353,7 @@ export function AddDeviceDialog({
             <span className="block truncate font-medium">
               {label.trim() || t("addDevice.inviteOptions")}
             </span>
-            <span className="block truncate text-xs text-fg-3">{summary}</span>
+            <span className="block text-xs text-fg-3">{summary}</span>
           </span>
           <span className="flex-none text-[13px] font-medium text-brand-text">
             {optionsOpen ? t("common.done") : t("addDevice.change")}

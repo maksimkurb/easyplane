@@ -79,7 +79,7 @@ export function PendingDeviceRow({
           />
         </span>
         <div className="flex min-w-0 flex-col justify-center gap-0.5">
-          <div className="flex min-w-0 items-center gap-x-2">
+          <div className="flex min-w-0 items-center gap-x-2 max-sm:flex-wrap">
             <Link
               aria-label={t("devices.openDevice", { name })}
               className="min-w-[10ch] shrink truncate font-semibold hover:underline"
@@ -90,7 +90,7 @@ export function PendingDeviceRow({
             <Chip className="flex-none" variant="warn">
               {t("devices.status.pending")}
             </Chip>
-            <span className="min-w-0 flex-1 truncate text-xs text-fg-3">
+            <span className="min-w-0 flex-1 truncate text-xs text-fg-3 max-sm:basis-full max-sm:whitespace-normal">
               {t("approvals.wantsToJoin")}{" "}
               <Link
                 className="font-medium text-fg-2 hover:text-foreground hover:underline"

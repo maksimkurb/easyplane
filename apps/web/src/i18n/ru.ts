@@ -246,7 +246,7 @@ export const ruTranslation: Translation = {
       shared_secret: "Общий секрет",
       credentials: "Персональные credential-ы",
     },
-    switchToCredentials: "Перейти на персональные credential-ы",
+    switchToCredentials: "Перейти на credential-ы",
     switchToShared: "Вернуться к общему секрету",
     switched: "Режим доступа изменён, устройства переотправляются",
     anchors: "Anchor-ов онлайн: {{online}} из {{total}}",
@@ -1065,7 +1065,7 @@ export const ruTranslation: Translation = {
     joinedApprove: "Одобрить устройство",
     joinedApproved: "Устройство одобрено. Оно появится в сети через мгновение.",
     joinedAskAdmin: "Попросите администратора одобрить устройство.",
-    createAnother: "Создать ещё одно приглашение",
+    createAnother: "Новое приглашение",
     stepDone: "Устройство подключено",
   },
   settings: {

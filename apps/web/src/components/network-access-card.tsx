@@ -86,7 +86,12 @@ export function AccessModeSwitchButton({
   }
   return (
     <>
-      <Button onClick={() => setOpen(true)} size="sm" variant="outline">
+      <Button
+        className="h-auto min-h-9 max-w-full py-1.5 text-left whitespace-normal max-sm:h-auto max-sm:min-h-11"
+        onClick={() => setOpen(true)}
+        size="sm"
+        variant="outline"
+      >
         <KeyRoundIcon className="size-4" />
         {credentialsMode
           ? t("access.switchToShared")

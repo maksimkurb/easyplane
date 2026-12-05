@@ -1063,7 +1063,7 @@ export const enTranslation = {
     joinedApproved:
       "Device approved. It will appear in the network in a moment.",
     joinedAskAdmin: "Ask an admin to approve the device.",
-    createAnother: "Create another invite",
+    createAnother: "New invite",
     stepDone: "Device connected",
   },
   settings: {
