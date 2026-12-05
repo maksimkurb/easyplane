@@ -730,6 +730,10 @@ export class PushService {
    * ACL for the config being pushed: always the network's active policy (see
    * `activePolicyVersion`), never the version a revision recorded, so the
    * pushed ACL and the revision snapshot are compiled from the same input.
+   *
+   * Fails closed: a policy that cannot be compiled throws, so the push is
+   * recorded as failed and the device keeps its previous config. Pushing
+   * without an ACL instead would open a network that has rules enabled.
    */
   private async aclFor(
     network: Network,
@@ -741,12 +745,13 @@ export class PushService {
     try {
       return await this.options.compileAcl(network, device.id, version);
     } catch (error) {
-      this.options.logger.warn("failed to compile the network policy", {
+      const message = error instanceof Error ? error.message : String(error);
+      this.options.logger.error("failed to compile the network policy; push blocked", {
         deviceId: device.id,
         policyVersion: version,
-        error: error instanceof Error ? error.message : String(error),
+        error: message,
       });
-      return undefined;
+      throw new Error(`access policy v${version} failed to compile: ${message}`);
     }
   }
 

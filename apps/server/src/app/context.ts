@@ -186,7 +186,7 @@ export async function createAppContext(
       await devicesService?.notifyDevice(deviceId, reason);
     },
     compileAcl: async (network, deviceId, policyVersion) => {
-      if (!policies) return undefined;
+      if (!policies) throw new Error("policy service is not ready");
       return policies.compileForVersion(network, deviceId, policyVersion);
     },
     declareRoutes: async (device, declared) => {

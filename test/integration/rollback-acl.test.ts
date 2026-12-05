@@ -254,4 +254,37 @@ describe("device rollback keeps the network's current ACL", () => {
     expect(result.source).not.toBe("rollback");
     expect((await revisions())[0]?.revision).toBe(policyRevision.revision);
   });
+
+  it("blocks the push instead of sending a config without the ACL when the policy fails to compile", async () => {
+    const runsBefore = fake.runs.length;
+    const policies = test.context.policies;
+    const original = policies.compileForVersion.bind(policies);
+    policies.compileForVersion = async () => {
+      throw new Error("compiler exploded");
+    };
+    try {
+      const edited = await test.app.inject({
+        method: "POST",
+        url: `/api/devices/${deviceId}/revisions`,
+        headers: headers(),
+        payload: { config: { mtu: 1280 }, note: "mtu while broken" },
+      });
+      expect(edited.statusCode).toBe(201);
+      const device = await waitFor(
+        async () => {
+          const response = await test.app.inject({
+            method: "GET",
+            url: `/api/devices/${deviceId}`,
+            headers: authed(admin),
+          });
+          return response.json() as { lastPushError: string | null };
+        },
+        (value) => value.lastPushError !== null,
+      );
+      expect(device.lastPushError).toContain("compiler exploded");
+      expect(fake.runs.length).toBe(runsBefore);
+    } finally {
+      policies.compileForVersion = original;
+    }
+  });
 });
