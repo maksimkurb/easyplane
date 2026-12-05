@@ -73,7 +73,18 @@ const PENDING_DEVICE = {
   machineId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   advertisedEndpoints: [],
   isHub: false,
+  inviteId: "invite-1",
   createdAt: new Date().toISOString(),
+}
+
+/** Pending from an older invite: must never be offered for approval. */
+const UNRELATED_PENDING = {
+  ...PENDING_DEVICE,
+  id: "device-unrelated",
+  hostname: "old-router",
+  dnsName: "old-router",
+  machineId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  inviteId: "invite-old",
 }
 
 function stubApi({ devices = [] }: { devices?: unknown[] } = {}) {
@@ -232,5 +243,25 @@ describe("AddDeviceDialog", () => {
       ).toBe(true)
     )
     expect(await screen.findByText("Device connected")).toBeInTheDocument()
+  })
+
+  it("ignores a pending device that joined with another invite", async () => {
+    const calls = stubApi({ devices: [UNRELATED_PENDING] })
+    const user = userEvent.setup()
+    renderWithProviders(
+      <AddDeviceDialog network={NETWORK} onOpenChange={() => undefined} open />
+    )
+
+    await user.click(
+      await screen.findByRole("button", { name: "Create invite" })
+    )
+    await waitFor(() =>
+      expect(calls.some((entry) => entry.url.includes("/api/devices"))).toBe(
+        true
+      )
+    )
+    expect(screen.queryByText("Device joined — approve it")).toBeNull()
+    expect(screen.queryByText(/old-router/)).toBeNull()
+    expect(screen.queryByRole("button", { name: "Approve device" })).toBeNull()
   })
 })

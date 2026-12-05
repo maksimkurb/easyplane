@@ -180,9 +180,14 @@ export function AddDeviceDialog({
       },
     }
   )
-  const joinedDevice = (devicesQuery.data?.data ?? []).find(
-    (device) => device.state === "pending"
-  )
+  // Only a device that joined with the invite just created counts; another
+  // pending device (an older invite) is never offered for approval here.
+  const joinedDevice = created
+    ? (devicesQuery.data?.data ?? []).find(
+        (device) =>
+          device.state === "pending" && device.inviteId === created.invite.id
+      )
+    : undefined
   const approvedDevice = approvedId
     ? (devicesQuery.data?.data ?? []).find((device) => device.id === approvedId)
     : undefined
