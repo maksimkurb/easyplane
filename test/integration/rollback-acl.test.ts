@@ -214,4 +214,44 @@ describe("device rollback keeps the network's current ACL", () => {
     expect(latest?.revision).toBe(rollback.revision);
     expect(latest?.snapshot?.acl).toBeDefined();
   });
+
+  it("appends nothing when only the policy differs, and says so in the response", async () => {
+    const before = await revisions();
+    const target = before[0]!;
+    const saved = await test.app.inject({
+      method: "PUT",
+      url: `/api/networks/${networkId}/policy`,
+      headers: headers(),
+      payload: {
+        document: {
+          acls: [
+            { name: "web", action: "accept", src: ["*"], dst: ["*:443"], proto: "tcp" },
+          ],
+        },
+        note: "v2",
+      },
+    });
+    expect(saved.statusCode).toBe(200);
+    // The policy save records a revision that differs from the previous one
+    // only by the ACL.
+    const policyRevision = (
+      await waitFor(
+        revisions,
+        (rows) => rows[0]!.revision > target.revision,
+      )
+    )[0]!;
+    await waitFor(appliedRevision, (value) => value === policyRevision.revision);
+
+    const rolled = await test.app.inject({
+      method: "POST",
+      url: `/api/devices/${deviceId}/revisions/${target.revision}/rollback`,
+      headers: headers(),
+    });
+    expect(rolled.statusCode).toBe(201);
+    // The web client relies on this to avoid claiming a rollback happened.
+    const result = (rolled.json() as { revision: RevisionDto }).revision;
+    expect(result.revision).toBe(policyRevision.revision);
+    expect(result.source).not.toBe("rollback");
+    expect((await revisions())[0]?.revision).toBe(policyRevision.revision);
+  });
 });

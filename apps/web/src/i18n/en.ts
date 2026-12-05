@@ -676,6 +676,8 @@ export const enTranslation = {
       rollbackConfirm: "Roll back to revision {{revision}}?",
       revisionCreated: "Revision created",
       rolledBack: "Rolled back to revision {{revision}}",
+      rollbackNoChange:
+        "Nothing changed: the result matches the current configuration",
       createdBy: "Author",
       system: "System",
       source: {

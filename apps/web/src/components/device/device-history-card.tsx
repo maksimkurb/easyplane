@@ -82,11 +82,21 @@ export function DeviceHistoryCard({
 
   const rollback = useRollbackDeviceRevision({
     mutation: {
-      onSuccess: async (_response, variables) => {
+      onSuccess: async (response, variables) => {
         setRollbackTarget(null)
-        toast.success(
-          t("devices.detail.rolledBack", { revision: variables.revision })
-        )
+        // The server appends nothing when the result equals what the device
+        // already has; the current revision comes back instead.
+        const saved = response.data.revision
+        if (
+          saved.source === "rollback" &&
+          saved.rollbackOfRevision === variables.revision
+        ) {
+          toast.success(
+            t("devices.detail.rolledBack", { revision: variables.revision })
+          )
+        } else {
+          toast.info(t("devices.detail.rollbackNoChange"))
+        }
         await refresh()
       },
       onError: (error) =>

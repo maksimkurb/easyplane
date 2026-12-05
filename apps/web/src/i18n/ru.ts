@@ -678,6 +678,8 @@ export const ruTranslation: Translation = {
       rollbackConfirm: "Откатить к ревизии {{revision}}?",
       revisionCreated: "Ревизия создана",
       rolledBack: "Выполнен откат к ревизии {{revision}}",
+      rollbackNoChange:
+        "Откат ничего не изменил: результат совпадает с текущей конфигурацией",
       createdBy: "Автор",
       system: "Система",
       source: {
