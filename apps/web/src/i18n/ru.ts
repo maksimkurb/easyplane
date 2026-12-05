@@ -179,17 +179,9 @@ export const ruTranslation: Translation = {
       short: "Импорт",
       title: "Импорт сети",
       back: "Назад к сетям",
-      description:
-        "Перенесите существующую сеть EasyTier в EasyPlane из TOML, по ссылке comp_cfg или из конфигурации подключённого устройства. Секрет сети сохраняется и не передаётся в этот браузер; перед сохранением проверьте различия.",
       sourceTitle: "Источник",
-      sourceDescription:
-        "Выберите, откуда взять описание сети, и постройте предпросмотр.",
       previewTitle: "Предпросмотр",
-      previewDescription:
-        "Разобранная сеть, предупреждения и различия с существующей сетью.",
       previewEmptyTitle: "Пока нечего показывать",
-      previewEmptyHint:
-        "Выберите источник слева и нажмите «Предпросмотр импорта». Ничего не сохраняется, пока вы не создадите сеть.",
       reset: "Начать заново",
       tabs: {
         toml: "TOML-конфигурация",
@@ -198,25 +190,16 @@ export const ruTranslation: Translation = {
       },
       tomlLabel: "EasyTier TOML",
       upload: "Загрузить файл",
-      tomlHint:
-        "Тот же формат, что у easytier-core -c config.toml. Ничего не сохраняется, пока вы не подтвердите предпросмотр.",
       linkLabel: "Ссылка",
-      linkHint:
-        "Ссылка https://<host>/comp_cfg?cfg=… (zlib + base64url от NetworkConfig EasyTier, как в GUI EasyTier).",
       deviceLabel: "Подключённое устройство",
       devicePlaceholder: "Выберите устройство в сети",
-      noDevices:
-        "Нет подключённых устройств; чтобы прочитать работающую конфигурацию, устройство должно быть онлайн и одобрено.",
+      noDevices: "Нет одобренных устройств онлайн",
       openDevices: "Открыть устройства",
-      deviceHint:
-        "Читает GetNetworkInstanceConfig с устройства. Секрет сохраняется; идентификатор экземпляра и hostname заменяются для каждого устройства.",
       instanceLabel: "Экземпляр",
       instanceAuto: "Выбрать автоматически",
       instanceManaged: "управляется EasyPlane",
       compareLabel: "Сравнить с (необязательно)",
       compareNone: "Без сравнения",
-      compareHint:
-        "Показывает, какие поля отличаются от существующей сети. Импортированные значения не применяются автоматически.",
       preview: "Предпросмотр импорта",
       previewAgain: "Обновить предпросмотр",
       commit: "Создать сеть",
@@ -231,11 +214,9 @@ export const ruTranslation: Translation = {
       current: "Сейчас",
       incoming: "Импортируется",
       peers: "Адреса для подключения",
-      peerKeepTitle: "Адреса сохраняются как внешние записи",
+      peerKeepTitle: "Сохранятся как внешние адреса",
       peerRawBadge: "внешний",
-      peerLinkSuggestion: "точно совпадает с {{name}} — свяжите после импорта",
-      peerKeepHint:
-        "Внешние записи отправляются всем устройствам. После импорта свяжите каждую с её устройством на странице сети, чтобы оно не набирало собственный адрес.",
+      peerLinkSuggestion: "совпадает с {{name}}",
       listeners: "Слушатели",
       routes: "Маршруты",
       networkName: "Имя сети EasyTier",

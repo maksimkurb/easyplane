@@ -178,17 +178,9 @@ export const enTranslation = {
       short: "Import",
       title: "Import a network",
       back: "Back to networks",
-      description:
-        "Bring an existing EasyTier network into EasyPlane from TOML, a comp_cfg share link, or the config a connected device is running. The network secret is preserved and never sent to this browser; review the diff before saving.",
       sourceTitle: "Source",
-      sourceDescription:
-        "Choose where the network definition comes from, then build a preview.",
       previewTitle: "Preview",
-      previewDescription:
-        "Parsed network, warnings and the diff against an existing network.",
       previewEmptyTitle: "Nothing to preview yet",
-      previewEmptyHint:
-        "Pick a source on the left and choose “Preview import”. Nothing is saved until you create the network.",
       reset: "Start over",
       tabs: {
         toml: "TOML config",
@@ -197,25 +189,16 @@ export const enTranslation = {
       },
       tomlLabel: "EasyTier TOML",
       upload: "Upload file",
-      tomlHint:
-        "The same file format as easytier-core -c config.toml. Nothing is saved until you confirm the preview.",
       linkLabel: "Share link",
-      linkHint:
-        "A https://<host>/comp_cfg?cfg=… link (zlib + base64url of the EasyTier NetworkConfig, as produced by the EasyTier GUI).",
       deviceLabel: "Connected device",
       devicePlaceholder: "Choose an online device",
-      noDevices:
-        "No connected devices; the device must be online and approved to read its running config.",
+      noDevices: "No approved devices online",
       openDevices: "Open devices",
-      deviceHint:
-        "Reads GetNetworkInstanceConfig from the device. The secret is preserved; the instance id and hostname are replaced per device.",
       instanceLabel: "Instance",
       instanceAuto: "Choose automatically",
       instanceManaged: "managed by EasyPlane",
       compareLabel: "Compare with (optional)",
       compareNone: "Do not compare",
-      compareHint:
-        "Shows which fields differ from an existing network. The imported values are never applied automatically.",
       preview: "Preview import",
       previewAgain: "Preview again",
       commit: "Create network",
@@ -230,11 +213,9 @@ export const enTranslation = {
       current: "Current",
       incoming: "Imported",
       peers: "Connection addresses",
-      peerKeepTitle: "Connection addresses kept as raw entries",
+      peerKeepTitle: "Kept as raw addresses",
       peerRawBadge: "raw",
-      peerLinkSuggestion: "exactly matches {{name}} — link it after the import",
-      peerKeepHint:
-        "Raw entries are sent to every device. After importing, link each one to its device on the network page so that device stops dialling its own address.",
+      peerLinkSuggestion: "matches {{name}}",
       listeners: "Listeners",
       routes: "Routes",
       networkName: "EasyTier network name",

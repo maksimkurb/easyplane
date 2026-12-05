@@ -22,7 +22,7 @@ import {
 } from "@/api/generated/easyplane"
 import type { PreviewNetworkImport200 } from "@/api/generated/model"
 import { useAuth } from "@/auth/auth-context"
-import { Field, FieldDescription, FieldLabel } from "@/components/shared/field"
+import { Field, FieldLabel } from "@/components/shared/field"
 import { OptionSelect } from "@/components/shared/option-select"
 import { PageContainer } from "@/components/layout/page-container"
 import { PageHeader } from "@/components/shared/page-header"
@@ -33,7 +33,6 @@ import { Button } from "@/components/ui/button"
 import { LinkButton } from "@/components/shared/link-button"
 import {
   Empty,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -157,10 +156,7 @@ export function NetworkImportPage() {
   if (!isAdmin) {
     return (
       <>
-        <PageHeader
-          description={t("networks.import.description")}
-          title={t("networks.import.title")}
-        />
+        <PageHeader title={t("networks.import.title")} />
         <Empty>
           <EmptyHeader>
             <EmptyTitle>{t("common.forbidden")}</EmptyTitle>
@@ -179,7 +175,6 @@ export function NetworkImportPage() {
             {t("networks.import.reset")}
           </Button>
         }
-        description={t("networks.import.description")}
         title={
           <span className="flex items-center gap-2">
             <Link
@@ -195,10 +190,7 @@ export function NetworkImportPage() {
       />
 
       <div className="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-        <SectionCard
-          description={t("networks.import.sourceDescription")}
-          title={t("networks.import.sourceTitle")}
-        >
+        <SectionCard title={t("networks.import.sourceTitle")}>
           <div
             aria-label={t("networks.import.sourceTitle")}
             className="flex flex-col gap-1 rounded-lg bg-muted p-1 sm:flex-row"
@@ -259,9 +251,6 @@ export function NetworkImportPage() {
                 placeholder={`[network_identity]\nnetwork_name = "..."\nnetwork_secret = "..."`}
                 value={toml}
               />
-              <p className="text-xs text-muted-foreground">
-                {t("networks.import.tomlHint")}
-              </p>
             </div>
           ) : null}
 
@@ -279,9 +268,6 @@ export function NetworkImportPage() {
                 placeholder="https://easytier.cn/comp_cfg?cfg=…"
                 value={link}
               />
-              <p className="text-xs text-muted-foreground">
-                {t("networks.import.linkHint")}
-              </p>
             </div>
           ) : null}
 
@@ -347,9 +333,6 @@ export function NetworkImportPage() {
                   />
                 </Field>
               ) : null}
-              <p className="text-xs text-muted-foreground">
-                {t("networks.import.deviceHint")}
-              </p>
             </div>
           ) : null}
 
@@ -373,7 +356,6 @@ export function NetworkImportPage() {
               triggerClassName="sm:max-w-none"
               value={existingId}
             />
-            <FieldDescription>{t("networks.import.compareHint")}</FieldDescription>
           </Field>
 
           <Button
@@ -406,7 +388,6 @@ export function NetworkImportPage() {
               </Badge>
             ) : undefined
           }
-          description={t("networks.import.previewDescription")}
           title={t("networks.import.previewTitle")}
         >
           {!preview ? (
@@ -416,9 +397,6 @@ export function NetworkImportPage() {
                   <FileSearchIcon />
                 </EmptyMedia>
                 <EmptyTitle>{t("networks.import.previewEmptyTitle")}</EmptyTitle>
-                <EmptyDescription>
-                  {t("networks.import.previewEmptyHint")}
-                </EmptyDescription>
               </EmptyHeader>
             </Empty>
           ) : (
@@ -586,9 +564,6 @@ export function NetworkImportPage() {
                       )
                     })}
                   </ul>
-                  <p className="mt-2 text-muted-foreground">
-                    {t("networks.import.peerKeepHint")}
-                  </p>
                 </div>
               ) : null}
 

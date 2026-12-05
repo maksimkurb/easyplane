@@ -114,7 +114,6 @@ describe("NetworkImportPage", () => {
     expect(screen.getByRole("tab", { name: /Share link/i })).toBeInTheDocument()
     expect(screen.getByRole("tab", { name: /From a device/i })).toBeInTheDocument()
     expect(screen.getByLabelText("EasyTier TOML")).toBeInTheDocument()
-    expect(screen.getByText(/never sent to this browser/i)).toBeInTheDocument()
     expect(screen.queryByLabelText(/network secret/i)).not.toBeInTheDocument()
     expect(
       screen.getByRole("button", { name: /Preview import/i })
@@ -133,7 +132,7 @@ describe("NetworkImportPage", () => {
     const select = screen.getByRole("combobox", { name: /Connected device/i })
     expect(select).toBeDisabled()
     expect(
-      screen.getByText(/No connected devices; the device must be online and approved/i)
+      screen.getByText("No approved devices online", { exact: false })
     ).toBeInTheDocument()
     expect(screen.getByRole("link", { name: /Open devices/i })).toHaveAttribute(
       "href",
@@ -153,7 +152,7 @@ describe("NetworkImportPage", () => {
       await screen.findByRole("combobox", { name: /Connected device/i })
     ).toBeEnabled()
     expect(
-      screen.queryByText(/No connected devices/i)
+      screen.queryByText(/No approved devices online/i)
     ).not.toBeInTheDocument()
   })
 
