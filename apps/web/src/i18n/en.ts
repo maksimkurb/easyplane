@@ -131,17 +131,6 @@ export const enTranslation = {
       range: "Address range",
       devices: "Devices",
     },
-    count: "{{count}} network",
-    count_one: "{{count}} network",
-    count_few: "{{count}} networks",
-    count_many: "{{count}} networks",
-    count_other: "{{count}} networks",
-    deviceCount: "{{count}} device",
-    deviceCount_one: "{{count}} device",
-    deviceCount_few: "{{count}} devices",
-    deviceCount_many: "{{count}} devices",
-    deviceCount_other: "{{count}} devices",
-    summary: "{{networks}} · {{devices}}",
     onlineOf: "{{online}} of {{total}} online",
     needAttention: "{{count}} device needs attention",
     needAttention_one: "{{count}} device needs attention",
@@ -252,7 +241,6 @@ export const enTranslation = {
     },
   },
   access: {
-    title: "Device authentication",
     mode: {
       shared_secret: "Shared secret",
       credentials: "Per-device credentials",
@@ -261,7 +249,6 @@ export const enTranslation = {
     switchToShared: "Switch back to a shared secret",
     switched: "Access mode changed; devices are being repushed",
     anchors: "Anchors online: {{online}} of {{total}}",
-    members: "Members: {{count}}",
     credentials: "Active credentials: {{count}}",
     role: "Role",
     anchorBadge: "Anchor",
@@ -564,12 +551,10 @@ export const enTranslation = {
         save: "Save",
         listenPort: {
           label: "Listen port",
-          hint: "The port this device listens on.",
           invalid: "Enter a whole number from 1 to 65535.",
         },
         externalPort: {
           label: "External port",
-          hint: "Leave empty if it is the same as the listen port.",
           invalid: "Enter a whole number from 1 to 65535.",
         },
         auto: {
@@ -577,23 +562,10 @@ export const enTranslation = {
           unknown:
             "The public IP is not known yet. It appears after the device connects.",
         },
-        routerHint:
-          "Set up your router so the external port leads to the device port. The public IP is detected automatically.",
         extra: {
           label: "Additional advertised addresses",
           placeholder:
             "tcp://example.com:11010\nudp://203.0.113.5:11010\nws://example.com:11011\nwss://example.com:443\nquic://example.com:11012\nwg://example.com:11013",
-          hint: "Only needed for a domain name or another connection type. These are added to the detected address.",
-          infoLabel: "Which addresses can I add?",
-          infoTitle: "One address per line",
-          kinds: {
-            tcp: "— the usual choice; works almost everywhere.",
-            udp: "— usually faster, but some networks block it.",
-            ws: "— through a regular web port.",
-            wss: "— like ws, encrypted; usually port 443.",
-            quic: "— fast, but needs an open UDP port.",
-            wg: "— if you already have a WireGuard address.",
-          },
         },
       },
       rollback: "Roll back",
@@ -614,11 +586,7 @@ export const enTranslation = {
 
   devicesGlobal: {
     title: "Devices",
-    description:
-      "Every device across all your networks. Search, filter and open one for details.",
     pendingTitle: "Pending approvals",
-    pendingDescription:
-      "Devices that connected with an invite and wait for an admin decision.",
     searchLabel: "Search devices",
     searchPlaceholder: "Name, IP, tag or description",
     networkFilter: "Network",
@@ -1162,7 +1130,6 @@ export const enTranslation = {
     progress: "{{done}} of {{total}} done",
     dismiss: "Dismiss setup checklist",
     optional: "Optional",
-    done: "Done",
     steps: {
       first: {
         title: "Add your first device",
@@ -1358,8 +1325,6 @@ export const enTranslation = {
     allNetworkRoutes: "All network routes",
     title: "Subnet routes and internet exit",
     deviceTitle: "Routes",
-    description:
-      "Requests stay pending until an admin approves them; only approved routes are pushed.",
     empty: "No route requests yet. Request one from a device page.",
     kind: "Kind",
     cidr: "CIDR",
@@ -1376,21 +1341,12 @@ export const enTranslation = {
     noteLabel: "Comment",
     declaredByDevice: "Declared by device",
     noLongerAdvertised: "No longer advertised",
-    declaredHint:
-      "A route a device advertises in its own persisted config appears here as a proposal. Approving it distributes it to devices that accept subnet routes; the device keeps advertising it either way.",
-    exitNodeConsent:
-      "Approving an internet exit records consent only: the device still needs the matching route in its operating system.",
-    requestHint:
-      "Members can request routes for a device; admins approve or reject them.",
-    viewerHint: "Open a device page to request a route.",
     requested: "Route requested",
     decided: "Route updated",
     approvedToast: "Subnet {{cidr}} approved",
     rejectedToast: "Route request rejected",
     request: "Request route",
     unapprovedTitle: "Routes seen on the wire that are not approved",
-    unapprovedHonestNote:
-      "EasyTier reports only peers in a device's route table, so these CIDRs come from other members' views. A separate local easytier-core process (file or CLI) is invisible to the control plane and must be changed on the device; an instance inside the managed process can be stopped with DeleteNetworkInstance while the device is online.",
     approved: "Approved",
     configured: "Configured",
     observed: "Seen by peers",
@@ -1399,20 +1355,9 @@ export const enTranslation = {
     unapproved: "Unapproved",
     noReportYet:
       "No report collected yet. It arrives with the next reconcile tick.",
-    deviceHint:
-      "Networks this device shares with the mesh. Only approved routes are sent.",
     deviceEmpty: "This device does not share any routes yet.",
-    deviceRouteHint: "Requested by the device",
-    approvedRouteHint: "Shared with the mesh",
     exitNodeApproved: "Internet exit approved",
-    acceptRoutesHint:
-      "Approved subnets and internet exits of other devices become available here.",
     acceptRoutesNote: "Use routes shared by other devices",
-    deviceHonestNote:
-      "Approved routes are sent to every device that accepts routes from other devices. This device keeps advertising them either way.",
-    deviceTechnicalNote:
-      "Configured routes come from the instance the panel manages. “Seen by peers” comes from other clients' route tables. A separate EasyTier process running on the device is invisible here and has to be changed on the device.",
-    technicalDetails: "Technical details",
     loadError: "Couldn't load routes. The rest of the page still works.",
     retry: "Retry",
   },
@@ -1768,8 +1713,6 @@ export const enTranslation = {
       },
     },
     hub: {
-      description:
-        "An anchor device is an always-on device that every other device connects through. Keep at least one online in a network that spans the internet.",
       endpointsInactive:
         "Saved addresses are only used while this device is an anchor device.",
     },
