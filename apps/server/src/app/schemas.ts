@@ -38,6 +38,8 @@ export const networkCountsSchema = z.object({
   pending: z.number().int(),
   approved: z.number().int(),
   blocked: z.number().int(),
+  /** Pending subnet and exit-node requests awaiting an admin decision. */
+  pendingRoutes: z.number().int(),
 });
 
 export const networkRendezvousSchema = z.object({

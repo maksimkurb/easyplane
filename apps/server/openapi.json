@@ -896,12 +896,18 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "pendingRoutes": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
                           "pending",
                           "approved",
-                          "blocked"
+                          "blocked",
+                          "pendingRoutes"
                         ],
                         "additionalProperties": false
                       }
@@ -1172,12 +1178,18 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "pendingRoutes": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
                         "pending",
                         "approved",
-                        "blocked"
+                        "blocked",
+                        "pendingRoutes"
                       ],
                       "additionalProperties": false
                     }
@@ -1431,12 +1443,18 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "pendingRoutes": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
                         "pending",
                         "approved",
-                        "blocked"
+                        "blocked",
+                        "pendingRoutes"
                       ],
                       "additionalProperties": false
                     }
@@ -1725,12 +1743,18 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "pendingRoutes": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
                         "pending",
                         "approved",
-                        "blocked"
+                        "blocked",
+                        "pendingRoutes"
                       ],
                       "additionalProperties": false
                     }
@@ -2250,12 +2274,18 @@
                               "type": "integer",
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
+                            },
+                            "pendingRoutes": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
                             }
                           },
                           "required": [
                             "pending",
                             "approved",
-                            "blocked"
+                            "blocked",
+                            "pendingRoutes"
                           ],
                           "additionalProperties": false
                         }
@@ -2641,12 +2671,18 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "pendingRoutes": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
                         "pending",
                         "approved",
-                        "blocked"
+                        "blocked",
+                        "pendingRoutes"
                       ],
                       "additionalProperties": false
                     }
@@ -4286,12 +4322,18 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "pendingRoutes": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
                         "pending",
                         "approved",
-                        "blocked"
+                        "blocked",
+                        "pendingRoutes"
                       ],
                       "additionalProperties": false
                     }

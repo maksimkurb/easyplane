@@ -54,6 +54,14 @@ import type {
 } from "./credential-service.js";
 import { AppError, conflict, invalid, notFound } from "./errors.js";
 
+/** Devices by state plus pending route/exit requests (see networkDeviceCounts). */
+export interface NetworkCounts {
+  pending: number;
+  approved: number;
+  blocked: number;
+  pendingRoutes: number;
+}
+
 export interface NetworkDto {
   id: string;
   name: string;
@@ -78,7 +86,7 @@ export interface NetworkDto {
   peerPlan: NetworkPeerPlanDto;
   createdAt: string;
   updatedAt: string;
-  deviceCounts: { pending: number; approved: number; blocked: number };
+  deviceCounts: NetworkCounts;
 }
 
 export interface NetworkRendezvousDto {
@@ -162,7 +170,7 @@ export interface NetworkPeerDto {
 
 function toDto(
   network: Network,
-  counts: { pending: number; approved: number; blocked: number },
+  counts: NetworkCounts,
   rendezvous: NetworkRendezvousDto,
   peerPlan: NetworkPeerPlanDto,
   access: NetworkAccessDto,
@@ -319,7 +327,7 @@ export class NetworkService {
 
   private async dto(
     network: Network,
-    counts: { pending: number; approved: number; blocked: number },
+    counts: NetworkCounts,
   ): Promise<NetworkDto> {
     const [peerPlan, access] = await Promise.all([
       this.peerPlanFor(network),
@@ -372,7 +380,7 @@ export class NetworkService {
       networkId: network.id,
       data: { networkId: network.id, reason: "created" },
     });
-    return this.dto(network, { pending: 0, approved: 0, blocked: 0 });
+    return this.dto(network, { pending: 0, approved: 0, blocked: 0, pendingRoutes: 0 });
   }
 
   /**
@@ -447,7 +455,7 @@ export class NetworkService {
       networkId: network.id,
       data: { networkId: network.id, reason: "imported" },
     });
-    return this.dto(network, { pending: 0, approved: 0, blocked: 0 });
+    return this.dto(network, { pending: 0, approved: 0, blocked: 0, pendingRoutes: 0 });
   }
 
   async list(orgId: string): Promise<NetworkDto[]> {

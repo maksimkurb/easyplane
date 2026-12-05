@@ -202,6 +202,19 @@ describe("device-declared routes: proposals, decisions and read-only state", () 
     });
     expect(await routes(router.id)).toHaveLength(2);
 
+    // The subnet and the exit offer both wait for a decision: the network's
+    // pending count (sidebar, networks list, header) includes them.
+    for (const url of [`/api/networks/${networkId}`, "/api/networks"]) {
+      const response = await test.app.inject({ method: "GET", url, headers: authed(admin) });
+      const body = response.json() as
+        | { id: string; deviceCounts: { pendingRoutes: number } }
+        | Array<{ id: string; deviceCounts: { pendingRoutes: number } }>;
+      const network = Array.isArray(body)
+        ? body.find((entry) => entry.id === networkId)
+        : body;
+      expect(network?.deviceCounts.pendingRoutes).toBe(2);
+    }
+
     const audit = await test.app.inject({
       method: "GET",
       url: "/api/audit?limit=200",

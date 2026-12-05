@@ -357,19 +357,32 @@ export async function deleteNetwork(db: DbExecutor, id: string): Promise<void> {
   await db.delete(networks).where(eq(networks.id, id));
 }
 
+/**
+ * Device counts by state plus the pending route and exit requests: together
+ * they are everything in the network that waits for an admin decision.
+ */
 export async function networkDeviceCounts(
   db: DbExecutor,
   networkId: string,
-): Promise<Record<DeviceState, number>> {
-  const rows = await db
-    .select({ state: devices.state, value: count() })
-    .from(devices)
-    .where(eq(devices.networkId, networkId))
-    .groupBy(devices.state);
-  const result: Record<DeviceState, number> = {
+): Promise<Record<DeviceState, number> & { pendingRoutes: number }> {
+  const [rows, routeRows] = await Promise.all([
+    db
+      .select({ state: devices.state, value: count() })
+      .from(devices)
+      .where(eq(devices.networkId, networkId))
+      .groupBy(devices.state),
+    db
+      .select({ value: count() })
+      .from(deviceRoutes)
+      .where(
+        and(eq(deviceRoutes.networkId, networkId), eq(deviceRoutes.state, "pending")),
+      ),
+  ]);
+  const result: Record<DeviceState, number> & { pendingRoutes: number } = {
     pending: 0,
     approved: 0,
     blocked: 0,
+    pendingRoutes: Number(routeRows[0]?.value ?? 0),
   };
   for (const row of rows) result[row.state] = Number(row.value);
   return result;

@@ -22,4 +22,9 @@ export type CommitNetworkImport201DeviceCounts = {
      * @maximum 9007199254740991
      */
   blocked: number;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  pendingRoutes: number;
 };
