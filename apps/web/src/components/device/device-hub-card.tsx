@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useQueryClient } from "@tanstack/react-query"
-import { InfoIcon, RadioTowerIcon } from "lucide-react"
+import { RadioTowerIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import {
@@ -18,23 +18,9 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
 
 /** Port EasyTier binds when the listen port field is empty. */
 const DEFAULT_LISTEN_PORT = 11010
-
-const ADDRESS_KINDS = [
-  { scheme: "tcp", example: "tcp://example.com:11010" },
-  { scheme: "udp", example: "udp://203.0.113.5:11010" },
-  { scheme: "ws", example: "ws://example.com:11011" },
-  { scheme: "wss", example: "wss://example.com:443" },
-  { scheme: "quic", example: "quic://example.com:11012" },
-  { scheme: "wg", example: "wg://example.com:11013" },
-] as const
 
 type PortDraft = number | null | "invalid"
 
@@ -78,7 +64,6 @@ export function DeviceHubCard({ device }: { device: GetDevice200 }) {
   // without an effect (and without losing an in-progress edit).
   const savedKey = JSON.stringify(saved)
   const [draftState, setDraftState] = useState({ base: savedKey, value: saved })
-  const [addressInfoOpen, setAddressInfoOpen] = useState(false)
   const draft = draftState.base === savedKey ? draftState.value : saved
   const dirty = JSON.stringify(draft) !== savedKey
 
@@ -155,7 +140,6 @@ export function DeviceHubCard({ device }: { device: GetDevice200 }) {
             <RadioTowerIcon aria-hidden="true" className="size-4 text-fg-2" />
             {t("devices.detail.hub.title")}
           </h2>
-          <p className="text-[13px] text-fg-3">{t("device.hub.description")}</p>
         </div>
         <Switch
           aria-label={t("devices.detail.hub.title")}
@@ -200,7 +184,9 @@ export function DeviceHubCard({ device }: { device: GetDevice200 }) {
                 {t("devices.detail.hub.listenPort.label")}
               </Label>
               <Input
-                aria-describedby={`listen-port-hint-${device.id}`}
+                aria-describedby={
+                  listenPort === "invalid" ? `listen-port-hint-${device.id}` : undefined
+                }
                 aria-invalid={listenPort === "invalid"}
                 className="h-11 sm:h-10"
                 disabled={!isAdmin || saving}
@@ -215,18 +201,14 @@ export function DeviceHubCard({ device }: { device: GetDevice200 }) {
                 type="number"
                 value={draft.listenPort}
               />
-              <p
-                className={
-                  listenPort === "invalid"
-                    ? "text-xs text-warn"
-                    : "text-xs text-fg-3"
-                }
-                id={`listen-port-hint-${device.id}`}
-              >
-                {listenPort === "invalid"
-                  ? t("devices.detail.hub.listenPort.invalid")
-                  : t("devices.detail.hub.listenPort.hint")}
-              </p>
+              {listenPort === "invalid" ? (
+                <p
+                  className="text-xs text-warn"
+                  id={`listen-port-hint-${device.id}`}
+                >
+                  {t("devices.detail.hub.listenPort.invalid")}
+                </p>
+              ) : null}
             </div>
 
             <div className="flex flex-col gap-1.5">
@@ -237,7 +219,9 @@ export function DeviceHubCard({ device }: { device: GetDevice200 }) {
                 {t("devices.detail.hub.externalPort.label")}
               </Label>
               <Input
-                aria-describedby={`external-port-hint-${device.id}`}
+                aria-describedby={
+                  externalPort === "invalid" ? `external-port-hint-${device.id}` : undefined
+                }
                 aria-invalid={externalPort === "invalid"}
                 className="h-11 sm:h-10"
                 disabled={!isAdmin || saving}
@@ -252,18 +236,14 @@ export function DeviceHubCard({ device }: { device: GetDevice200 }) {
                 type="number"
                 value={draft.externalPort}
               />
-              <p
-                className={
-                  externalPort === "invalid"
-                    ? "text-xs text-warn"
-                    : "text-xs text-fg-3"
-                }
-                id={`external-port-hint-${device.id}`}
-              >
-                {externalPort === "invalid"
-                  ? t("devices.detail.hub.externalPort.invalid")
-                  : t("devices.detail.hub.externalPort.hint")}
-              </p>
+              {externalPort === "invalid" ? (
+                <p
+                  className="text-xs text-warn"
+                  id={`external-port-hint-${device.id}`}
+                >
+                  {t("devices.detail.hub.externalPort.invalid")}
+                </p>
+              ) : null}
             </div>
           </div>
 
@@ -282,10 +262,6 @@ export function DeviceHubCard({ device }: { device: GetDevice200 }) {
             )}
           </div>
 
-          <p className="text-xs text-pretty text-fg-3">
-            {t("devices.detail.hub.routerHint")}
-          </p>
-
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center gap-1">
               <Label
@@ -294,42 +270,8 @@ export function DeviceHubCard({ device }: { device: GetDevice200 }) {
               >
                 {t("devices.detail.hub.extra.label")}
               </Label>
-              <Tooltip open={addressInfoOpen} onOpenChange={setAddressInfoOpen}>
-                <TooltipTrigger
-                  render={
-                    <button
-                      aria-label={t("devices.detail.hub.extra.infoLabel")}
-                      className="grid size-11 flex-none cursor-pointer place-items-center rounded-md text-fg-3 hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none sm:size-8"
-                      onClick={() =>
-                        setAddressInfoOpen((open) => !open)
-                      }
-                      type="button"
-                    />
-                  }
-                >
-                  <InfoIcon className="size-4 sm:size-3.5" />
-                </TooltipTrigger>
-                <TooltipContent className="max-w-sm text-pretty" side="bottom">
-                  <span className="flex flex-col gap-1.5">
-                    <span className="font-medium">
-                      {t("devices.detail.hub.extra.infoTitle")}
-                    </span>
-                    <span className="flex flex-col gap-1">
-                      {ADDRESS_KINDS.map((kind) => (
-                        <span key={kind.scheme}>
-                          <code>{kind.example}</code>{" "}
-                          {t(
-                            `devices.detail.hub.extra.kinds.${kind.scheme}` as const
-                          )}
-                        </span>
-                      ))}
-                    </span>
-                  </span>
-                </TooltipContent>
-              </Tooltip>
             </div>
             <Textarea
-              aria-describedby={`endpoints-hint-${device.id}`}
               className="min-h-[88px] font-mono text-xs break-all"
               disabled={!canManage || saving}
               id={`endpoints-${device.id}`}
@@ -340,12 +282,6 @@ export function DeviceHubCard({ device }: { device: GetDevice200 }) {
               rows={6}
               value={draft.endpoints}
             />
-            <p
-              className="text-xs text-pretty text-fg-3"
-              id={`endpoints-hint-${device.id}`}
-            >
-              {t("devices.detail.hub.extra.hint")}
-            </p>
           </div>
 
           {canManage && dirty ? (

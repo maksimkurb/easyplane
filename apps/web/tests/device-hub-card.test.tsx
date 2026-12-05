@@ -144,33 +144,4 @@ describe("DeviceHubCard", () => {
     expect(screen.getByText("tcp://203.0.113.5:13000")).toBeInTheDocument()
   })
 
-  it("explains every address kind in the info tooltip", async () => {
-    stubApi()
-    const user = userEvent.setup({ document })
-    renderWithProviders(<DeviceHubCard device={{ ...DEVICE, isHub: true }} />)
-
-    const info = screen.getByRole("button", {
-      name: "Which addresses can I add?",
-    })
-    await user.hover(info)
-    await waitFor(() =>
-      expect(screen.getByText("One address per line")).toBeInTheDocument()
-    )
-    expect(screen.getByText(/the usual choice/)).toBeInTheDocument()
-    expect(screen.getByText("wss://example.com:443")).toBeInTheDocument()
-    expect(screen.getByText(/WireGuard address/)).toBeInTheDocument()
-    expect(screen.getByText(/public IP is not known yet/i)).toBeInTheDocument()
-
-    // A tap/click opens the hint too (mobile has no hover).
-    await user.unhover(info)
-    await waitFor(() =>
-      expect(
-        screen.queryByText("One address per line")
-      ).not.toBeInTheDocument()
-    )
-    await user.click(info)
-    await waitFor(() =>
-      expect(screen.getByText("One address per line")).toBeInTheDocument()
-    )
-  })
 })
