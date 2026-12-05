@@ -839,9 +839,9 @@ export class PolicyService {
   }
 
   /**
-   * Compiles a policy version for revisions that pin one. A rolled-back
-   * revision must restore the ACL it was created with, including a version
-   * that was saved while the network was in `rules` mode.
+   * Compiles one stored policy version for a device. Push and revision
+   * snapshots call it with the network's active version only
+   * (`activePolicyVersion`); a rollback never restores an older ACL.
    */
   async compileForVersion(
     network: Network,

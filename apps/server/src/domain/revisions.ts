@@ -42,3 +42,17 @@ export function planRollback(
     rollbackOfRevision: target.revision,
   };
 }
+
+/**
+ * The policy version every pushed config and revision snapshot compiles its ACL
+ * from: the network's active policy, or 0 in `open` mode. A revision's stored
+ * `policyVersion` records which version was active when it was written; it is
+ * never used to pick an older ACL. A rollback restores a device's own settings
+ * only, so it can neither drop the current ACL nor resurrect an old one.
+ */
+export function activePolicyVersion(network: {
+  policyMode: "open" | "rules" | "json";
+  policyVersion: number;
+}): number {
+  return network.policyMode === "open" ? 0 : network.policyVersion;
+}

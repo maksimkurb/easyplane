@@ -67,6 +67,7 @@ import type { DeviceSessionRegistry } from "./device-sessions.js";
 import type { DeviationService } from "./deviation-service.js";
 import type { RevisionService } from "./revision-service.js";
 import { resolveExitNodeIps } from "../domain/exit-nodes.js";
+import { activePolicyVersion } from "../domain/revisions.js";
 
 export interface PushResult {
   status: "pushed" | "already-in-sync" | "skipped" | "error";
@@ -493,7 +494,7 @@ export class PushService {
     const [approvedRoutes, deviceRoutes, compiledAcl, peerRecords] = await Promise.all([
       approvedRoutesForNetwork(this.options.db, network.id),
       listDeviceRoutes(this.options.db, device.id),
-      this.aclFor(network, device, policyVersion),
+      this.aclFor(network, device),
       listNetworkPeerRecords(this.options.db, network.id),
     ]);
     const exitNodes = this.options.deviations
@@ -726,16 +727,16 @@ export class PushService {
   }
 
   /**
-   * ACL for the revision being pushed. Revisions created before M2 have no
-   * policy version; they follow the network's active policy.
+   * ACL for the config being pushed: always the network's active policy (see
+   * `activePolicyVersion`), never the version a revision recorded, so the
+   * pushed ACL and the revision snapshot are compiled from the same input.
    */
   private async aclFor(
     network: Network,
     device: Device,
-    policyVersion: number | null,
   ): Promise<acl.Acl | undefined> {
     if (!this.options.compileAcl) return undefined;
-    const version = policyVersion ?? network.policyVersion;
+    const version = activePolicyVersion(network);
     if (version <= 0) return undefined;
     try {
       return await this.options.compileAcl(network, device.id, version);

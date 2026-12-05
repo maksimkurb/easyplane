@@ -387,7 +387,7 @@ describe("M2: policy, MagicDNS and route approval API", () => {
     );
   });
 
-  it("pins the policy version on revisions and restores it on rollback", async () => {
+  it("records the policy version on revisions; rollback keeps the active policy", async () => {
     // v2 replaces the policy; every approved device gets a revision.
     const v2 = await test.app.inject({
       method: "PUT",
@@ -426,10 +426,12 @@ describe("M2: policy, MagicDNS and route approval API", () => {
       headers: headers(admin),
     });
     expect(rolled.statusCode).toBe(201);
+    // The ACL follows the network's active policy; a rollback restores only
+    // the device's own settings and never an older policy version.
     expect(
       (rolled.json() as { revision: { policyVersion: number | null } }).revision
         .policyVersion,
-    ).toBe(1);
+    ).toBe(2);
 
     // Disabling removes the ACL again and records a revision with version 0.
     const disabled = await test.app.inject({

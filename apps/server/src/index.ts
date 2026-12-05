@@ -208,6 +208,7 @@ export {
   type CredentialServiceOptions,
 } from "./services/credential-service.js";
 export {
+  activePolicyVersion,
   nextRevisionNumber,
   latestRevision,
   planRollback,

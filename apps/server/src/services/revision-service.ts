@@ -26,7 +26,7 @@ import {
   buildRevisionSnapshot,
   snapshotJson,
 } from "../domain/revision-snapshot.js";
-import { nextRevisionNumber } from "../domain/revisions.js";
+import { activePolicyVersion, nextRevisionNumber } from "../domain/revisions.js";
 import {
   EXIT_NODES_FIELD,
   resolveExitNodeIps,
@@ -120,10 +120,12 @@ export class RevisionService {
         : normalizeDesiredConfig(network.defaultConfig, {
             networkLength: cidrPrefix(network.ipv4Cidr),
           }));
+    // The recorded version is the one active now; inheriting the latest
+    // revision's value would keep a stale pin (e.g. from an old rollback).
     const policyVersion =
-      input.policyVersion !== undefined
+      input.policyVersion !== undefined && input.policyVersion !== null
         ? input.policyVersion
-        : (latest?.policyVersion ?? network.policyVersion);
+        : activePolicyVersion(network);
     const snapshot = await this.snapshotFor(device, network, config, policyVersion);
     const fingerprint = snapshotJson(snapshot);
 
@@ -355,7 +357,8 @@ export class RevisionService {
     );
     let compiledAcl: acl.Acl | undefined;
     if (this.options.compileAcl) {
-      const version = policyVersion ?? network.policyVersion;
+      // Same input as the push service: the network's active policy.
+      const version = activePolicyVersion(network);
       if (version > 0) {
         try {
           compiledAcl = await this.options.compileAcl(network, device.id, version);

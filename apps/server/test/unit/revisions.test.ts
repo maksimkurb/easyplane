@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  activePolicyVersion,
   latestRevision,
   nextRevisionNumber,
   planRollback,
@@ -40,5 +41,13 @@ describe("config revisions", () => {
   it("keeps incrementing after a rollback", () => {
     const plan = planRollback(records, 1);
     expect(nextRevisionNumber([...records, { revision: plan.revision, config: plan.config }])).toBe(9);
+  });
+});
+
+describe("activePolicyVersion", () => {
+  it("follows the network policy and is 0 in open mode", () => {
+    expect(activePolicyVersion({ policyMode: "rules", policyVersion: 3 })).toBe(3);
+    expect(activePolicyVersion({ policyMode: "json", policyVersion: 2 })).toBe(2);
+    expect(activePolicyVersion({ policyMode: "open", policyVersion: 3 })).toBe(0);
   });
 });

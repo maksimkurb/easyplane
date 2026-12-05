@@ -77,7 +77,11 @@ import {
   normalizeDnsZone,
   toDnsLabel,
 } from "../domain/magic-dns.js";
-import { nextRevisionNumber, planRollback } from "../domain/revisions.js";
+import {
+  activePolicyVersion,
+  nextRevisionNumber,
+  planRollback,
+} from "../domain/revisions.js";
 import { dedupePeerUrls } from "../domain/peers.js";
 import { readDriftState } from "../domain/drift.js";
 import {
@@ -1663,7 +1667,9 @@ export class DeviceService {
       config,
       `rollback to revision ${targetRevision}`,
       "rollback",
-      target.policyVersion,
+      // Never the target's recorded version: the ACL follows the network's
+      // active policy, like every other compiled network-wide part.
+      undefined,
       plan.rollbackOfRevision,
     );
     const revision =
@@ -2140,7 +2146,7 @@ export class DeviceService {
       config: effective as unknown as Record<string, unknown>,
       note: note.slice(0, 500),
       source,
-      policyVersion: policyVersion ?? latest?.policyVersion ?? network.policyVersion,
+      policyVersion: policyVersion ?? activePolicyVersion(network),
       rollbackOfRevision: rollbackOfRevision ?? null,
       createdBy: actor.userId,
     });
