@@ -63,7 +63,7 @@ describe("SetupChecklist", () => {
     expect(openAddDevice).toHaveBeenCalled()
   })
 
-  it("switches to optional steps once the required path is done", () => {
+  it("collapses the optional steps once the required path is done", async () => {
     renderWithProviders(
       <SetupChecklist
         devices={[device("laptop"), device("server")]}
@@ -72,10 +72,31 @@ describe("SetupChecklist", () => {
       />
     )
 
-    expect(screen.getByText("Optional next steps")).toBeInTheDocument()
+    const toggle = screen.getByRole("button", { name: /Optional next steps/ })
+    expect(toggle).toHaveAttribute("aria-expanded", "false")
+    expect(screen.queryByText(/Make a device reachable/)).not.toBeInTheDocument()
+
+    await userEvent.setup().click(toggle)
     expect(screen.queryByText(/Add your first device/)).not.toBeInTheDocument()
     expect(screen.getByText(/Make a device reachable/)).toBeInTheDocument()
     expect(screen.getByText(/Set up access rules/)).toBeInTheDocument()
+  })
+
+  it("does not reopen the approve step for a later pending device", () => {
+    renderWithProviders(
+      <SetupChecklist
+        devices={[
+          device("laptop"),
+          device("server"),
+          device("phone", { state: "pending" }),
+        ]}
+        network={NETWORK}
+        openAddDevice={() => undefined}
+      />
+    )
+
+    expect(screen.getByText("Optional next steps")).toBeInTheDocument()
+    expect(screen.queryByText("Set up your network")).not.toBeInTheDocument()
   })
 
   it("disappears on its own when every step is done", () => {

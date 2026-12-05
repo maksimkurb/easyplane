@@ -186,7 +186,7 @@ export function RuleRow({
       >
         <span className="flex min-w-0 items-center gap-2">
           <span
-            className="min-w-0 flex-1 truncate text-[13.5px] leading-[18px] font-semibold"
+            className="line-clamp-2 min-w-0 flex-1 text-[13.5px] leading-[18px] font-semibold [overflow-wrap:anywhere] sm:truncate"
             title={title}
           >
             {title}
@@ -205,11 +205,13 @@ export function RuleRow({
           </span>
         </span>
 
+        {/* Wraps instead of truncating: a cut destination makes the rule
+            unreadable, especially on a phone. */}
         <span
-          className="flex min-w-0 items-center gap-1 text-[12.5px] leading-[17px] text-fg-3"
+          className="flex min-w-0 flex-wrap items-center gap-x-1 text-[12.5px] leading-[17px] text-fg-3"
           title={fullSummary}
         >
-          <span className="min-w-0 truncate">
+          <span className="min-w-0 [overflow-wrap:anywhere]">
             <SubjectTokenList
               side="from"
               subjects={subjects}

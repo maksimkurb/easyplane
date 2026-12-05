@@ -167,4 +167,11 @@ describe("RuleRow", () => {
       "rounded-full"
     )
   })
+
+  it("wraps the subject line instead of cutting the destination off", () => {
+    render(row())
+    const line = screen.getByTitle(/Anyone → nas-01/)
+    expect(line.className).toContain("flex-wrap")
+    expect(line.firstElementChild?.className).not.toContain("truncate")
+  })
 })

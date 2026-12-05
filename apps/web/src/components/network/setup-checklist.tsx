@@ -2,8 +2,8 @@ import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import {
   ArrowRightIcon,
-  CheckIcon,
-  CircleIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
   PlusIcon,
   XIcon,
 } from "lucide-react"
@@ -12,7 +12,6 @@ import type { GetNetwork200, ListDevices200Item } from "@/api/generated/model"
 import { LinkButton } from "@/components/shared/link-button"
 import { Button } from "@/components/ui/button"
 import { Chip } from "@/components/ui/chip"
-import { cn } from "@/lib/utils"
 
 const DISMISS_KEY = "easyplane-setup-dismissed"
 
@@ -51,6 +50,7 @@ export function SetupChecklist({
 }) {
   const { t } = useTranslation()
   const [dismissed, setDismissed] = useState(() => readDismissed(network.id))
+  const [expanded, setExpanded] = useState(false)
 
   const approved = devices.filter((device) => device.state === "approved")
   const pending = devices.filter((device) => device.state === "pending")
@@ -58,7 +58,9 @@ export function SetupChecklist({
 
   const steps = useMemo(() => {
     const added = devices.length > 0
-    const approveDone = approved.length > 0 && pending.length === 0
+    // Done once any device was approved: later requests live in the
+    // approvals block and must not reopen the checklist of a settled network.
+    const approveDone = approved.length > 0
     const secondDone = approved.length >= 2
     const hubDone = devices.some((device) => device.isHub)
     const accessDone =
@@ -171,13 +173,14 @@ export function SetupChecklist({
 
   if (dismissed || steps.allDone) return null
 
-  // Once the required path is done, keep the card focused on what is left.
-  const visible = steps.requiredDone
-    ? steps.entries.filter((entry) => entry.optional)
-    : steps.entries
-  if (visible.length === 0) return null
+  // Only what is left is listed. Once the required path is done the optional
+  // steps start collapsed, so the device list stays near the top on a phone.
+  const remaining = steps.entries.filter((entry) => !entry.done)
+  if (remaining.length === 0) return null
+  const collapsible = steps.requiredDone
+  const open = !collapsible || expanded
 
-  const doneCount = steps.entries.filter((entry) => entry.done).length
+  const doneCount = steps.entries.length - remaining.length
   const total = steps.entries.length
 
   const dismiss = () => {
@@ -185,38 +188,43 @@ export function SetupChecklist({
     setDismissed(true)
   }
 
+  const heading = (
+    <>
+      <span
+        className="min-w-0 truncate text-[14px] leading-5 font-semibold tracking-[-0.006em]"
+        id="setup-checklist-title"
+      >
+        {steps.requiredDone ? t("setup.optionalTitle") : t("setup.title")}
+      </span>
+      <span className="flex-none text-xs text-fg-3 tabular-nums">
+        {t("setup.progress", { done: doneCount, total })}
+      </span>
+    </>
+  )
+
   return (
     <section
       aria-labelledby="setup-checklist-title"
       className="mb-4 overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-line"
     >
-      <div className="flex items-start gap-3 border-b border-line px-4 py-3.5 sm:px-5">
-        <span
-          aria-hidden="true"
-          className="mt-0.5 grid size-8 flex-none place-items-center rounded-lg bg-brand-soft text-brand-text ring-1 ring-line"
-        >
-          <CheckIcon className="size-4" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2
-            className="text-[15px] leading-5 font-semibold tracking-[-0.006em]"
-            id="setup-checklist-title"
+      <div className="flex min-h-11 items-center gap-2 px-4 py-1.5 sm:px-5">
+        {collapsible ? (
+          <button
+            aria-expanded={open}
+            className="flex min-h-9 min-w-0 flex-1 items-center gap-2 text-left"
+            onClick={() => setExpanded((value) => !value)}
+            type="button"
           >
-            {steps.requiredDone ? t("setup.optionalTitle") : t("setup.title")}
-          </h2>
-          <p className="mt-0.5 text-xs text-fg-3">
-            {t("setup.progress", { done: doneCount, total })}
-          </p>
-          <div
-            aria-hidden="true"
-            className="mt-2 h-1.5 w-full max-w-56 overflow-hidden rounded-full bg-surface-3"
-          >
-            <div
-              className="h-full rounded-full bg-brand transition-[width] duration-300"
-              style={{ width: `${Math.round((doneCount / total) * 100)}%` }}
-            />
-          </div>
-        </div>
+            {open ? (
+              <ChevronUpIcon aria-hidden="true" className="size-4 flex-none text-fg-3" />
+            ) : (
+              <ChevronDownIcon aria-hidden="true" className="size-4 flex-none text-fg-3" />
+            )}
+            {heading}
+          </button>
+        ) : (
+          <div className="flex min-w-0 flex-1 items-center gap-2">{heading}</div>
+        )}
         <Button
           aria-label={t("setup.dismiss")}
           onClick={dismiss}
@@ -228,65 +236,34 @@ export function SetupChecklist({
         </Button>
       </div>
 
-      <ol className="divide-y divide-line">
-        {visible.map((entry) => {
-          const title = t(`setup.steps.${entry.id}.title`)
-          const number =
-            steps.entries.findIndex((item) => item.id === entry.id) + 1
-          return (
-            <li
-              className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-3 sm:px-5"
-              key={entry.id}
-            >
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "grid size-5 flex-none place-items-center rounded-full sm:mt-0",
-                  entry.done
-                    ? "bg-ok-soft text-ok"
-                    : "bg-surface-2 text-fg-3 ring-1 ring-line"
-                )}
+      {open ? (
+        <ol className="divide-y divide-line border-t border-line">
+          {remaining.map((entry) => {
+            const number =
+              steps.entries.findIndex((item) => item.id === entry.id) + 1
+            return (
+              <li
+                className="flex min-h-12 items-center gap-3 px-4 py-2 sm:px-5"
+                key={entry.id}
               >
-                {entry.done ? (
-                  <CheckIcon className="size-3.5" />
-                ) : (
-                  <CircleIcon className="size-2 fill-current" />
-                )}
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={cn(
-                      "text-[13px] font-medium",
-                      entry.done && "text-fg-3 line-through decoration-fg-3/40"
-                    )}
-                  >
-                    {number}. {title}
+                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="text-[13px] font-medium">
+                    {number}. {t(`setup.steps.${entry.id}.title`)}
                   </span>
                   {entry.optional ? (
                     <Chip className="h-[18px] px-1.5 text-xs">
                       {t("setup.optional")}
                     </Chip>
                   ) : null}
-                  {entry.done ? (
-                    <span className="text-xs font-medium text-ok">
-                      {t("setup.done")}
-                    </span>
-                  ) : null}
-                </div>
-                <p className="mt-0.5 text-xs leading-4 text-fg-3">
-                  {t(`setup.steps.${entry.id}.body`)}
-                </p>
-              </div>
-              {entry.action && !entry.done ? (
-                <div className="flex flex-none [&>*]:w-full sm:[&>*]:w-auto">
-                  {entry.action}
-                </div>
-              ) : null}
-            </li>
-          )
-        })}
-      </ol>
+                </span>
+                {entry.action ? (
+                  <div className="flex flex-none">{entry.action}</div>
+                ) : null}
+              </li>
+            )
+          })}
+        </ol>
+      ) : null}
     </section>
   )
 }

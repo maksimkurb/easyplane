@@ -1381,28 +1381,23 @@ export const enTranslation = {
     steps: {
       first: {
         title: "Add your first device",
-        body: "Install EasyTier on a computer, server, router or phone and connect it with an invite.",
         action: "Add device",
       },
       approve: {
         title: "Approve the new device",
-        body: "A new device waits for your approval before it can join the network.",
         action: "Review pending",
         waiting: "Waiting for a device to connect.",
       },
       second: {
         title: "Add a second device",
-        body: "Two approved devices can talk to each other straight away.",
         action: "Add device",
       },
       hub: {
         title: "Make a device reachable from the internet",
-        body: "Make an always-on device an anchor so the others can find each other even behind a router. You can also do this on any device page.",
         action: "Open a device",
       },
       access: {
         title: "Set up access rules",
-        body: "Decide which devices may reach which. Optional: without rules all traffic is allowed.",
         action: "Open access rules",
       },
     },
