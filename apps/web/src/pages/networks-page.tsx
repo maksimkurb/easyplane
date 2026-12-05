@@ -12,6 +12,7 @@ import { useListDevices, useListNetworks } from "@/api/generated/easyplane"
 import { useAuth } from "@/auth/auth-context"
 import { PageContainer } from "@/components/layout/page-container"
 import { NewNetworkDialog } from "@/components/network/new-network-dialog"
+import { LoadError } from "@/components/shared/load-error"
 import { Button } from "@/components/ui/button"
 import { LinkButton } from "@/components/shared/link-button"
 import { Chip, Dot } from "@/components/ui/chip"
@@ -24,7 +25,8 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
-import { deviceHasIssue } from "@/lib/device-presentation"
+import { deviceNeedsAttention } from "@/lib/device-status"
+import { pendingDecisionCount } from "@/lib/pending"
 
 export function NetworksPage() {
   const { t } = useTranslation()
@@ -42,21 +44,22 @@ export function NetworksPage() {
   const statsByNetwork = useMemo(() => {
     const stats = new Map<
       string,
-      { online: number; total: number; pending: number; issues: number }
+      { online: number; total: number; issues: number }
     >()
     for (const device of devices) {
       const entry = stats.get(device.networkId) ?? {
         online: 0,
         total: 0,
-        pending: 0,
         issues: 0,
       }
-      if (device.state === "pending") entry.pending += 1
       if (device.state === "approved") {
         entry.total += 1
         if (device.online === "online") entry.online += 1
       }
-      if (deviceHasIssue(device)) entry.issues += 1
+      // Same rule as the network's own "Needs attention" filter.
+      if (device.state !== "pending" && deviceNeedsAttention(device)) {
+        entry.issues += 1
+      }
       stats.set(device.networkId, entry)
     }
     return stats
@@ -72,12 +75,6 @@ export function NetworksPage() {
           >
             {t("networks.title")}
           </h1>
-          <p className="mt-0.5 text-sm text-fg-3">
-            {t("networks.summary", {
-              networks: t("networks.count", { count: networks.length }),
-              devices: t("networks.deviceCount", { count: devices.length }),
-            })}
-          </p>
         </div>
         {isAdmin ? (
           <div className="flex w-full gap-2 sm:w-auto sm:flex-none">
@@ -102,7 +99,12 @@ export function NetworksPage() {
       </header>
 
       <section aria-label={t("networks.title")} className="mt-6">
-        {networksQuery.isLoading ? (
+        {networksQuery.isError ? (
+          <LoadError
+            onRetry={() => void networksQuery.refetch()}
+            pending={networksQuery.isFetching}
+          />
+        ) : networksQuery.isLoading ? (
           <div className="space-y-2">
             <Skeleton className="h-16 w-full rounded-xl" />
             <Skeleton className="h-16 w-full rounded-xl" />
@@ -142,7 +144,7 @@ export function NetworksPage() {
                 const stats = statsByNetwork.get(network.id)
                 const total = stats?.total ?? network.deviceCounts.approved
                 const online = stats?.online ?? 0
-                const waiting = stats?.pending ?? network.deviceCounts.pending
+                const waiting = pendingDecisionCount(network.deviceCounts)
                 const issues = stats?.issues ?? 0
                 const offline = Math.max(total - online, 0)
                 const hint =

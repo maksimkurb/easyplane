@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 
 import { AppShell } from "@/components/layout/app-shell"
 import { DevicesPage } from "@/pages/devices-page"
+import { PendingPage } from "@/pages/pending-page"
 
 const meta = {
   title: "Pages/Devices",
@@ -23,7 +24,7 @@ export const PendingApprovals: Story = {
   parameters: { location: "/pending" },
   render: () => (
     <AppShell>
-      <DevicesPage pendingOnly />
+      <PendingPage />
     </AppShell>
   ),
 }

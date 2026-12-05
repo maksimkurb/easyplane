@@ -72,6 +72,7 @@ export const ruTranslation: Translation = {
     skipToContent: "Перейти к содержимому",
     error: "Что-то пошло не так",
     retry: "Повторить",
+    loadError: "Не удалось загрузить данные",
     save: "Сохранить",
     cancel: "Отмена",
     close: "Закрыть",
@@ -722,7 +723,7 @@ export const ruTranslation: Translation = {
     emptyNoDevicesHint:
       "Создайте сеть, пригласите устройство и подключите его. Оно появится здесь для одобрения.",
     goToNetworks: "Перейти к сетям",
-    emptyPending: "Нет устройств, ожидающих одобрения",
+    emptyPending: "Ничего не ждёт одобрения",
     emptyPendingHint:
       "Новые устройства появляются здесь после подключения по приглашению.",
     noMatches: "Устройства не найдены",

@@ -14,6 +14,7 @@ import { NetworkDevicesPage } from "@/pages/network-devices-page"
 import { NetworkImportPage } from "@/pages/network-import-page"
 import { NetworkSettingsPage } from "@/pages/network-settings-page"
 import { NetworksPage } from "@/pages/networks-page"
+import { PendingPage } from "@/pages/pending-page"
 
 // The map pulls in @xyflow/react; load it only when a map is opened so the
 // rest of the panel keeps its small bundle.
@@ -55,9 +56,7 @@ function App() {
             <DevicesPage />
           </Route>
           <Route component={DeviceDetailPage} path="/devices/:id" />
-          <Route path="/pending">
-            <DevicesPage pendingOnly />
-          </Route>
+          <Route component={PendingPage} path="/pending" />
           <Route component={AuditPage} path="/audit" />
           <Route>
             <Redirect to="/networks" />

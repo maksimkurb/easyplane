@@ -40,6 +40,8 @@ import { AnchorRemovalDialog } from "@/components/anchor-removal-dialog"
 import { useAuth } from "@/auth/auth-context"
 import { ExitNodeBadge } from "@/components/exit-node-badge"
 import { PageContainer } from "@/components/layout/page-container"
+import { LoadError } from "@/components/shared/load-error"
+import { NotFound } from "@/components/shared/not-found"
 import { ConfirmDialog } from "@/components/device/confirm-dialog"
 import { DeviceAccessCard } from "@/components/device-access-card"
 import { DeviceConnectionsCard } from "@/components/device/device-connections-card"
@@ -184,11 +186,18 @@ export function DeviceDetailPage() {
     )
   }
   if (!device) {
-    return (
-      <PageContainer className="py-10">
-        <p className="text-sm text-fg-3">{t("common.notFound")}</p>
-      </PageContainer>
-    )
+    const status = (deviceQuery.error as { status?: number } | null)?.status
+    if (deviceQuery.isError && status !== 404) {
+      return (
+        <PageContainer className="py-10">
+          <LoadError
+            onRetry={() => void deviceQuery.refetch()}
+            pending={deviceQuery.isFetching}
+          />
+        </PageContainer>
+      )
+    }
+    return <NotFound backHref="/devices" backLabel={t("nav.items.devices")} />
   }
 
   const name = deviceDisplayName(device)

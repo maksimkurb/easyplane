@@ -511,6 +511,9 @@ function processEvent(
         typeof data.deviceId === "string" ? data.deviceId : undefined
       result.add(targets.networkRoutes(networkId))
       result.add(targets.networkDevices(networkId))
+      // Pending route/exit requests are part of the network's pending count.
+      result.add(targets.networks())
+      result.add(targets.networkSettings(networkId))
       if (deviceId) {
         result.add(targets.device(deviceId))
         result.add(targets.deviceRoutes(deviceId))

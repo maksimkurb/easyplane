@@ -69,9 +69,15 @@ const devices: Device[] = [
   }),
 ]
 
-function stubApi() {
+function stubApi({ failDevices = false }: { failDevices?: boolean } = {}) {
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = String(input)
+    if (failDevices && url.startsWith("/api/devices")) {
+      return new Response(JSON.stringify({ error: "boom" }), {
+        status: 500,
+        headers: { "content-type": "application/json" },
+      })
+    }
     const body = url.endsWith("/api/auth/me")
       ? ADMIN
       : url.endsWith("/api/config")
@@ -118,6 +124,17 @@ function stubApi() {
 }
 
 describe("NetworkDevicesPage", () => {
+  it("shows an error with Retry instead of an empty network when devices fail to load", async () => {
+    stubApi({ failDevices: true })
+    renderWithProviders(<NetworkDevicesPage networkId={NETWORK_ID} />)
+
+    expect(await screen.findByText("Couldn't load data")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument()
+    expect(screen.queryByText(/0 of 0 online/)).not.toBeInTheDocument()
+    expect(screen.queryByText("Add your first device")).not.toBeInTheDocument()
+    expect(screen.queryByText(/No devices/)).not.toBeInTheDocument()
+  })
+
   it("searches by name and filters by online or issues", async () => {
     stubApi()
     const user = userEvent.setup()

@@ -57,7 +57,7 @@ const NETWORK = {
     rendezvousEndpoints: 0,
     hasPeerEndpoint: false,
   },
-  deviceCounts: { approved: 0, pending: 0, blocked: 0 },
+  deviceCounts: { approved: 0, pending: 0, blocked: 0, pendingRoutes: 0 },
 }
 
 function stubApi() {

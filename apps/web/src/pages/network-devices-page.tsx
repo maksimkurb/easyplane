@@ -12,6 +12,7 @@ import {
 import { DeviceRow } from "@/components/device/device-row"
 import { WireguardClientsCard } from "@/components/device/wireguard-clients-card"
 import { RouteLoadError } from "@/components/routes/route-load-error"
+import { LoadError } from "@/components/shared/load-error"
 import {
   Empty,
   EmptyDescription,
@@ -117,107 +118,120 @@ function DevicesTab({ data }: { data: NetworkShellData }) {
         />
       ) : null}
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="relative min-w-0 flex-1 sm:max-w-[320px] sm:flex-none">
-          <SearchIcon
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-3"
-          />
-          <Input
-            aria-label={t("devices.searchLabel")}
-            className="min-h-11 pl-9 text-ellipsis sm:min-h-10"
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={t("devices.searchPlaceholder")}
-            type="search"
-            value={query}
-          />
-        </div>
-        <div className="relative min-w-0 max-sm:w-full sm:flex-1">
-          <div className="overflow-x-auto pb-0.5 [scrollbar-width:none] max-sm:w-full [&::-webkit-scrollbar]:hidden">
-            <Segmented
-              className="max-sm:w-full max-sm:[&>button]:h-11 max-sm:[&>button]:min-w-0 max-sm:[&>button]:flex-1 max-sm:[&>button]:gap-1 max-sm:[&>button]:px-1.5"
-              label={t("devices.filterLabel")}
-              onValueChange={setFilter}
-              options={[
-                {
-                  value: "all",
-                  label: t("deviceStatus.filters.all"),
-                  count: rows.length,
-                },
-                {
-                  value: "online",
-                  label: t("deviceStatus.filters.online"),
-                  count: onlineCount,
-                },
-                {
-                  value: "offline",
-                  label: t("deviceStatus.filters.offline"),
-                  count: offlineCount,
-                },
-                {
-                  value: "attention",
-                  label: t("deviceStatus.filters.attention"),
-                  count: attentionCount,
-                },
-              ]}
-              value={filter}
-            />
-          </div>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent md:hidden"
-          />
-        </div>
-      </div>
-
-      {rows.length === 0 ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <MonitorSmartphoneIcon />
-            </EmptyMedia>
-            <EmptyTitle>{t("devices.title")}</EmptyTitle>
-            <EmptyDescription>{t("devices.empty")}</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+      {data.devicesFailed ? (
+        <LoadError className="mb-4" onRetry={data.retryDevices} />
       ) : (
-        <div className="overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-line">
-          <div
-            aria-hidden="true"
-            className="hidden h-10 grid-cols-[minmax(0,1fr)_auto_40px] items-center gap-x-2 border-b border-line px-4 text-xs font-medium text-fg-3 md:grid md:gap-x-4 md:px-5 lg:grid-cols-[minmax(0,2.4fr)_minmax(120px,1fr)_minmax(130px,1fr)_minmax(130px,1fr)_40px]"
-          >
-            <span>{t("devices.table.device")}</span>
-            <span className="hidden lg:block">
-              {t("devices.table.address")}
-            </span>
-            <span className="hidden lg:block">{t("devices.table.system")}</span>
-            <span>{t("deviceStatus.table.status")}</span>
-            <span />
-          </div>
-          {filtered.length === 0 ? (
-            <p className="flex min-h-28 items-center justify-center px-4 text-center text-sm text-fg-3">
-              {query.trim()
-                ? t("devices.noMatches")
-                : t("deviceStatus.filters.empty")}
-            </p>
-          ) : (
-            <div className="divide-y divide-line">
-              {filtered.map((device) => (
-                <DeviceRow
-                  credentialsMode={data.network.access.mode === "credentials"}
-                  device={device}
-                  key={device.id}
-                  networkId={data.network.id}
-                  routes={routesByDevice.get(device.id) ?? []}
-                  useRendezvous={data.network.useRendezvous}
+        <>
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <div className="relative min-w-0 flex-1 sm:max-w-[320px] sm:flex-none">
+              <SearchIcon
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-3"
+              />
+              <Input
+                aria-label={t("devices.searchLabel")}
+                className="min-h-11 pl-9 text-ellipsis sm:min-h-10"
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={t("devices.searchPlaceholder")}
+                type="search"
+                value={query}
+              />
+            </div>
+            <div className="relative min-w-0 max-sm:w-full sm:flex-1">
+              <div className="[scrollbar-width:none] overflow-x-auto pb-0.5 max-sm:w-full [&::-webkit-scrollbar]:hidden">
+                <Segmented
+                  className="max-sm:w-full max-sm:[&>button]:h-11 max-sm:[&>button]:min-w-0 max-sm:[&>button]:flex-1 max-sm:[&>button]:gap-1 max-sm:[&>button]:px-1.5"
+                  label={t("devices.filterLabel")}
+                  onValueChange={setFilter}
+                  options={[
+                    {
+                      value: "all",
+                      label: t("deviceStatus.filters.all"),
+                      count: rows.length,
+                    },
+                    {
+                      value: "online",
+                      label: t("deviceStatus.filters.online"),
+                      count: onlineCount,
+                    },
+                    {
+                      value: "offline",
+                      label: t("deviceStatus.filters.offline"),
+                      count: offlineCount,
+                    },
+                    {
+                      value: "attention",
+                      label: t("deviceStatus.filters.attention"),
+                      count: attentionCount,
+                    },
+                  ]}
+                  value={filter}
                 />
-              ))}
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent md:hidden"
+              />
+            </div>
+          </div>
+
+          {rows.length === 0 ? (
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <MonitorSmartphoneIcon />
+                </EmptyMedia>
+                <EmptyTitle>{t("devices.title")}</EmptyTitle>
+                <EmptyDescription>{t("devices.empty")}</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <div className="overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-line">
+              <div
+                aria-hidden="true"
+                className="hidden h-10 grid-cols-[minmax(0,1fr)_auto_40px] items-center gap-x-2 border-b border-line px-4 text-xs font-medium text-fg-3 md:grid md:gap-x-4 md:px-5 lg:grid-cols-[minmax(0,2.4fr)_minmax(120px,1fr)_minmax(130px,1fr)_minmax(130px,1fr)_40px]"
+              >
+                <span>{t("devices.table.device")}</span>
+                <span className="hidden lg:block">
+                  {t("devices.table.address")}
+                </span>
+                <span className="hidden lg:block">
+                  {t("devices.table.system")}
+                </span>
+                <span>{t("deviceStatus.table.status")}</span>
+                <span />
+              </div>
+              {filtered.length === 0 ? (
+                <p className="flex min-h-28 items-center justify-center px-4 text-center text-sm text-fg-3">
+                  {query.trim()
+                    ? t("devices.noMatches")
+                    : t("deviceStatus.filters.empty")}
+                </p>
+              ) : (
+                <div className="divide-y divide-line">
+                  {filtered.map((device) => (
+                    <DeviceRow
+                      credentialsMode={
+                        data.network.access.mode === "credentials"
+                      }
+                      device={device}
+                      key={device.id}
+                      networkId={data.network.id}
+                      routes={routesByDevice.get(device.id) ?? []}
+                      useRendezvous={data.network.useRendezvous}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           )}
-        </div>
+        </>
       )}
 
-      <WireguardClientsCard devices={data.devices} networkId={data.network.id} />
+      <WireguardClientsCard
+        devices={data.devices}
+        networkId={data.network.id}
+      />
     </>
   )
 }

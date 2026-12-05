@@ -28,10 +28,10 @@ const NETWORK = {
   name: "Home lab",
   networkName: "homelab-7f3a91",
   ipv4Cidr: "10.144.144.0/24",
-  deviceCounts: { approved: 3, pending: 1, blocked: 0 },
+  deviceCounts: { approved: 3, pending: 1, blocked: 0, pendingRoutes: 1 },
 }
 
-function stubApi(networks: unknown[] = []) {
+function stubApi(networks: unknown[] = [], failNetworks = false) {
   const fetchMock = async (input: RequestInfo | URL) => {
     const url = String(input)
     const body = url.endsWith("/api/auth/me")
@@ -47,8 +47,9 @@ function stubApi(networks: unknown[] = []) {
         : url.startsWith("/api/networks")
           ? networks
           : []
-    return new Response(JSON.stringify(body), {
-      status: 200,
+    const failed = failNetworks && url.startsWith("/api/networks")
+    return new Response(JSON.stringify(failed ? { error: "boom" } : body), {
+      status: failed ? 500 : 200,
       headers: { "content-type": "application/json" },
     })
   }
@@ -74,13 +75,24 @@ describe("NetworksPage", () => {
     ).toBeInTheDocument()
   })
 
-  it("pluralises the summary with i18next plural rules", async () => {
+  it("counts pending devices and route requests as waiting", async () => {
     stubApi([NETWORK])
     renderWithProviders(<NetworksPage />)
 
-    expect(await screen.findByText("1 network · 0 devices")).toBeInTheDocument()
-    expect(screen.getByText("Home lab")).toBeInTheDocument()
+    expect(await screen.findByText("Home lab")).toBeInTheDocument()
+    expect(screen.queryByText(/1 network ·/)).not.toBeInTheDocument()
     expect(screen.getAllByText("10.144.144.0/24").length).toBeGreaterThan(0)
-    expect(screen.getAllByText("1 waiting").length).toBeGreaterThan(0)
+    expect(screen.getAllByText("2 waiting").length).toBeGreaterThan(0)
   })
+
+  it("shows an error with Retry instead of an empty list when loading fails", async () => {
+    stubApi([], true)
+    renderWithProviders(<NetworksPage />)
+
+    expect(
+      await screen.findByText("Couldn't load data", {}, { timeout: 15_000 })
+    ).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument()
+    expect(screen.queryByText("No networks yet")).not.toBeInTheDocument()
+  }, 20_000)
 })

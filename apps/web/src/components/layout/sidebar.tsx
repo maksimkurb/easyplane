@@ -14,7 +14,7 @@ import {
 import { useTranslation } from "react-i18next"
 import { Link, useLocation } from "wouter"
 
-import { useListDevices, useListNetworks } from "@/api/generated/easyplane"
+import { useListNetworks } from "@/api/generated/easyplane"
 import { useAuth } from "@/auth/auth-context"
 import { AccountMenu } from "@/components/layout/account-menu"
 import { BrandMark } from "@/components/layout/brand-mark"
@@ -33,6 +33,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { initials } from "@/lib/initials"
+import { totalPendingDecisions } from "@/lib/pending"
 import { cn } from "@/lib/utils"
 
 const COLLAPSE_KEY = "easyplane-sidebar-collapsed"
@@ -238,9 +239,8 @@ function SidebarNav({
   const { isAdmin } = useAuth()
   const [location] = useLocation()
   const networksQuery = useListNetworks()
-  const pendingQuery = useListDevices({ state: "pending" })
   const networks = networksQuery.data?.data ?? []
-  const pendingCount = pendingQuery.data?.data.length ?? 0
+  const pendingCount = totalPendingDecisions(networks)
 
   const activeNetworkId =
     location.match(/^\/networks\/(?!import(?:\/|$))([^/]+)/)?.[1] ?? null

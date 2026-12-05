@@ -70,6 +70,7 @@ export const enTranslation = {
     skipToContent: "Skip to content",
     error: "Something went wrong",
     retry: "Retry",
+    loadError: "Couldn't load data",
     save: "Save",
     cancel: "Cancel",
     close: "Close",
@@ -720,7 +721,7 @@ export const enTranslation = {
     emptyNoDevicesHint:
       "Create a network, invite a device and connect it. It will appear here for approval.",
     goToNetworks: "Go to networks",
-    emptyPending: "No devices are waiting for approval",
+    emptyPending: "Nothing is waiting for approval",
     emptyPendingHint:
       "New devices appear here after they connect with an invite.",
     noMatches: "No devices match your search",

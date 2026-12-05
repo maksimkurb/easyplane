@@ -95,7 +95,7 @@ const BASE_NETWORK = {
   },
   createdAt: new Date().toISOString(),
   updatedAt: new Date().toISOString(),
-  deviceCounts: { approved: 3, pending: 1, blocked: 0 },
+  deviceCounts: { approved: 3, pending: 1, blocked: 0, pendingRoutes: 0 },
 }
 
 export function makeNetwork(overrides: Partial<Network> & { id: string }): Network {

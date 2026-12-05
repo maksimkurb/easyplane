@@ -13,6 +13,7 @@ import type { ListDevices200Item } from "@/api/generated/model"
 import { DeviceRow } from "@/components/device/device-row"
 import { PageContainer } from "@/components/layout/page-container"
 import { PendingDeviceRow } from "@/components/layout/pending-device-row"
+import { LoadError } from "@/components/shared/load-error"
 import { PageHeader } from "@/components/shared/page-header"
 import { LinkButton } from "@/components/shared/link-button"
 import { Button } from "@/components/ui/button"
@@ -35,7 +36,12 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
-import { deviceHasIssue, deviceName } from "@/lib/device-presentation"
+import { deviceName } from "@/lib/device-presentation"
+import { deriveDeviceStatus } from "@/lib/device-status"
+
+function issue(device: ListDevices200Item): boolean {
+  return device.state !== "pending" && deriveDeviceStatus(device).needsAttention
+}
 
 type Filter = "all" | "online" | "issues" | "pending"
 
@@ -45,15 +51,11 @@ type Filter = "all" | "online" | "issues" | "pending"
  * device that is reachable from the global page is never mistaken for one from
  * another network. Pending devices get inline Approve/Reject here as well.
  */
-export function DevicesPage({
-  pendingOnly = false,
-}: {
-  pendingOnly?: boolean
-}) {
+export function DevicesPage() {
   const { t } = useTranslation()
   const [networkId, setNetworkId] = useState("all")
   const [query, setQuery] = useState("")
-  const [filter, setFilter] = useState<Filter>(pendingOnly ? "pending" : "all")
+  const [filter, setFilter] = useState<Filter>("all")
 
   const networksQuery = useListNetworks()
   const devicesQuery = useListDevices()
@@ -74,8 +76,11 @@ export function DevicesPage({
   const counts = useMemo(
     () => ({
       all: devices.length,
-      online: devices.filter((device) => device.online === "online").length,
-      issues: devices.filter(deviceHasIssue).length,
+      // Same rules as a network's device list: only approved devices count as
+      // online, and "needs attention" never includes a pending device.
+      online: devices.filter((device) => deriveDeviceStatus(device).connected)
+        .length,
+      issues: devices.filter(issue).length,
       pending: devices.filter((device) => device.state === "pending").length,
     }),
     [devices]
@@ -85,8 +90,9 @@ export function DevicesPage({
     const needle = query.trim().toLowerCase()
     return devices.filter((device) => {
       if (networkId !== "all" && device.networkId !== networkId) return false
-      if (filter === "online" && device.online !== "online") return false
-      if (filter === "issues" && !deviceHasIssue(device)) return false
+      if (filter === "online" && !deriveDeviceStatus(device).connected)
+        return false
+      if (filter === "issues" && !issue(device)) return false
       if (filter === "pending" && device.state !== "pending") return false
       if (!needle) return true
       const haystack = [
@@ -174,7 +180,7 @@ export function DevicesPage({
   const resetFilters = () => {
     setQuery("")
     setNetworkId("all")
-    setFilter(pendingOnly ? "pending" : "all")
+    setFilter("all")
   }
 
   const networkOptions = [
@@ -184,18 +190,7 @@ export function DevicesPage({
 
   return (
     <PageContainer className="py-6 sm:py-8">
-      <PageHeader
-        description={
-          pendingOnly
-            ? t("devicesGlobal.pendingDescription")
-            : t("devicesGlobal.description")
-        }
-        title={
-          pendingOnly
-            ? t("devicesGlobal.pendingTitle")
-            : t("devicesGlobal.title")
-        }
-      />
+      <PageHeader title={t("devicesGlobal.title")} />
 
       <div className="mb-4 flex flex-col gap-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -255,8 +250,8 @@ export function DevicesPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-0 max-w-full">
-            <div className="overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="relative max-w-full min-w-0">
+            <div className="[scrollbar-width:none] overflow-x-auto pb-0.5 [&::-webkit-scrollbar]:hidden">
               <Segmented
                 className="max-sm:[&>button]:h-11"
                 label={t("devicesGlobal.filterLabel")}
@@ -305,7 +300,12 @@ export function DevicesPage({
         </div>
       </div>
 
-      {devicesQuery.isLoading ? (
+      {devicesQuery.isError ? (
+        <LoadError
+          onRetry={() => void devicesQuery.refetch()}
+          pending={devicesQuery.isFetching}
+        />
+      ) : devicesQuery.isLoading ? (
         <div className="space-y-2">
           <Skeleton className="h-16 w-full rounded-xl" />
           <Skeleton className="h-16 w-full rounded-xl" />
@@ -402,9 +402,7 @@ export function DevicesPage({
                       />
                     ) : (
                       <DeviceRow
-                        credentialsMode={
-                          network?.access.mode === "credentials"
-                        }
+                        credentialsMode={network?.access.mode === "credentials"}
                         device={device}
                         key={device.id}
                         networkId={device.networkId}

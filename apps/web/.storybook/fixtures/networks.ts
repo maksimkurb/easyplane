@@ -8,6 +8,7 @@ import type {
   ListUsers200Item,
 } from "@/api/generated/model"
 import { devices } from "./devices"
+import { networkRoutes } from "./network"
 
 /**
  * One typed network fixture is used for both `/api/networks` (list) and
@@ -24,6 +25,9 @@ const counts = (networkId: string) => {
     pending: list.filter((device) => device.state === "pending").length,
     approved: list.filter((device) => device.state === "approved").length,
     blocked: list.filter((device) => device.state === "blocked").length,
+    pendingRoutes: networkRoutes.routes.filter(
+      (route) => route.networkId === networkId && route.state === "pending"
+    ).length,
   }
 }
 

@@ -123,29 +123,42 @@ describe("DevicesPage", () => {
     expect(screen.getByRole("link", { name: /pixel-8/i })).toBeInTheDocument()
   })
 
-  it("preselects Pending on the approvals route", async () => {
-    stubApi(devices)
-    renderWithProviders(<DevicesPage pendingOnly />)
+  it("counts only approved devices as online, like a network's list", async () => {
+    stubApi([
+      ...devices,
+      makeDevice({
+        id: "d-pending-online",
+        hostname: "tablet",
+        dnsName: "tablet",
+        online: "online",
+        state: "pending",
+        sync: "not-applicable",
+        virtualIpv4: null,
+      }),
+    ])
+    renderWithProviders(<DevicesPage />)
 
-    const pending = await screen.findByRole("radio", { name: /^Waiting for approval/ })
-    expect(pending).toHaveAttribute("aria-checked", "true")
     expect(
-      screen.queryByRole("link", { name: /owrt-h1/i })
-    ).not.toBeInTheDocument()
+      await screen.findByRole("radio", { name: /^Online\D*1$/ })
+    ).toBeInTheDocument()
   })
 
-  it("shows only the pending empty state when there is nothing to approve", async () => {
-    stubApi(devices.filter((device) => device.state !== "pending"))
-    renderWithProviders(<DevicesPage pendingOnly />)
+  it("shows an error with Retry instead of an empty list when loading fails", async () => {
+    stubApi(devices)
+    const ok = globalThis.fetch
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).startsWith("/api/devices")
+        ? new Response(JSON.stringify({ error: "boom" }), {
+            status: 500,
+            headers: { "content-type": "application/json" },
+          })
+        : ok(input, init)) as typeof fetch
+    renderWithProviders(<DevicesPage />)
 
-    expect(
-      await screen.findByText("No devices are waiting for approval")
-    ).toBeInTheDocument()
-    expect(screen.queryByText("No devices yet")).not.toBeInTheDocument()
-    // Nothing is filtered here, so there is nothing to reset.
-    expect(
-      screen.queryByRole("button", { name: "Clear filters" })
-    ).not.toBeInTheDocument()
+    expect(await screen.findByText("Couldn't load data")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument()
+    expect(screen.queryByText(/No devices yet/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Go to networks/i)).not.toBeInTheDocument()
   })
 
   it("shows the owner's name instead of a raw id and normalises tags", async () => {

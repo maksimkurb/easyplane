@@ -19,7 +19,10 @@ import { AddDeviceDialog } from "@/components/invites/add-device-dialog"
 import { NetworkHero, type NetworkTab } from "@/components/network/network-hero"
 import { SetupChecklist } from "@/components/network/setup-checklist"
 import { PageContainer } from "@/components/layout/page-container"
+import { LoadError } from "@/components/shared/load-error"
+import { NotFound } from "@/components/shared/not-found"
 import { Skeleton } from "@/components/ui/skeleton"
+import { pendingDecisionCount } from "@/lib/pending"
 
 export type NetworkShellData = {
   network: GetNetwork200
@@ -29,8 +32,11 @@ export type NetworkShellData = {
   /** Approved devices, the denominator of "x of y online". */
   total: number
   online: number
-  /** Pending devices plus pending routes. */
+  /** Pending devices plus pending routes (see lib/pending). */
   waiting: number
+  /** The device list failed to load; lists show an error, not "empty". */
+  devicesFailed: boolean
+  retryDevices: () => void
   /** Opens the Add device invite dialog (it lives in the shell). */
   openAddDevice: () => void
 }
@@ -88,18 +94,25 @@ export function NetworkShell({
   }
 
   if (!network) {
-    return (
-      <PageContainer className="py-10">
-        <p className="text-sm text-fg-3">{t("common.notFound")}</p>
-      </PageContainer>
-    )
+    const status = (networkQuery.error as { status?: number } | null)?.status
+    if (networkQuery.isError && status !== 404) {
+      return (
+        <PageContainer className="py-10">
+          <LoadError
+            onRetry={() => void networkQuery.refetch()}
+            pending={networkQuery.isFetching}
+          />
+        </PageContainer>
+      )
+    }
+    return <NotFound backHref="/networks" backLabel={t("nav.items.networks")} />
   }
 
+  const devicesFailed = devicesQuery.isError
   const approved = devices.filter((device) => device.state === "approved")
   const online = approved.filter((device) => device.online === "online").length
-  const waiting =
-    devices.filter((device) => device.state === "pending").length +
-    routes.filter((route) => route.state === "pending").length
+  const waiting = pendingDecisionCount(network.deviceCounts)
+  const retryDevices = () => void devicesQuery.refetch()
 
   return (
     <>
@@ -108,6 +121,7 @@ export function NetworkShell({
         deviceCount={
           devices.filter((device) => device.state !== "pending").length
         }
+        devicesFailed={devicesFailed}
         devicesLoading={devicesQuery.isLoading}
         network={network}
         onAddDevice={() => setAddOpen(true)}
@@ -118,7 +132,7 @@ export function NetworkShell({
       <PageContainer className="pt-5 pb-10">
         {/* The checklist is the network's overview; on the Map, Access and
             Settings tabs it would push the content the user came for down. */}
-        {canManage && tab === "devices" ? (
+        {canManage && tab === "devices" && !devicesFailed ? (
           <SetupChecklist
             devices={devices}
             network={network}
@@ -133,6 +147,8 @@ export function NetworkShell({
           total: approved.length,
           online,
           waiting,
+          devicesFailed,
+          retryDevices,
           openAddDevice: () => setAddOpen(true),
         })}
       </PageContainer>

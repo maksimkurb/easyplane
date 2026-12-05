@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { AlertTriangleIcon, CheckIcon } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query"
@@ -35,11 +36,14 @@ export function ApprovalsPanel({
   devices,
   routes,
   invites,
+  title,
 }: {
   networkId: string
   devices: ListDevices200Item[]
   routes: ListNetworkRoutes200RoutesItem[]
   invites: ListInvites200Item[]
+  /** Heading override (the pending page names the network instead). */
+  title?: ReactNode
 }) {
   const { t, i18n } = useTranslation()
   const { canManage } = useAuth()
@@ -126,12 +130,14 @@ export function ApprovalsPanel({
 
   return (
     <section
-      aria-label={t("approvals.title")}
+      aria-label={typeof title === "string" ? title : t("approvals.title")}
       className="mb-5 overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-warn-line"
     >
       <div className="flex h-12 items-center gap-2.5 border-b border-warn-line bg-warn-soft px-4 font-semibold text-warn sm:px-5">
         <AlertTriangleIcon aria-hidden="true" className="size-4" />
-        <span className="min-w-0 flex-1 truncate">{t("approvals.title")}</span>
+        <span className="min-w-0 flex-1 truncate">
+          {title ?? t("approvals.title")}
+        </span>
         <Chip variant="warn">{count}</Chip>
       </div>
 

@@ -21,9 +21,12 @@ const ADMIN = {
   providers: [],
 }
 
+// One pending device plus a pending subnet and a pending exit offer: the badge
+// counts every decision, the same as the network's own header.
 const network = makeNetwork({
   id: "8a2f1b0e-0000-4000-8000-000000000010",
   name: "Home lab",
+  deviceCounts: { approved: 3, pending: 1, blocked: 0, pendingRoutes: 2 },
 })
 
 const pending = [
@@ -87,9 +90,9 @@ describe("Sidebar", () => {
     ).toHaveAttribute("href", "/audit")
 
     const approvals = screen.getByRole("link", {
-      name: "Waiting for approval, 2 waiting",
+      name: "Waiting for approval, 3 waiting",
     })
-    expect(await within(approvals).findByText("2")).toBeInTheDocument()
+    expect(await within(approvals).findByText("3")).toBeInTheDocument()
 
     const account = screen.getByRole("button", {
       name: "AD Admin admin@example.com — account, language and theme",

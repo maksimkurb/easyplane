@@ -68,6 +68,7 @@ export function NetworkHero({
   waiting,
   deviceCount,
   devicesLoading = false,
+  devicesFailed = false,
   onAddDevice,
 }: {
   network: GetNetwork200
@@ -78,6 +79,8 @@ export function NetworkHero({
   deviceCount: number
   /** While the device list loads, counts show a placeholder instead of 0. */
   devicesLoading?: boolean
+  /** The device list failed to load: show no counts rather than zeros. */
+  devicesFailed?: boolean
   onAddDevice: () => void
 }) {
   const { t } = useTranslation()
@@ -141,7 +144,7 @@ export function NetworkHero({
               <span className="font-mono text-xs whitespace-nowrap">
                 {network.ipv4Cidr}
               </span>
-              {devicesLoading ? (
+              {devicesFailed ? null : devicesLoading ? (
                 <Skeleton className="h-4 w-24" />
               ) : (
                 <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
@@ -219,7 +222,7 @@ export function NetworkHero({
         <div className="relative">
           <nav
             aria-label={t("network.tabs.label")}
-            className="mt-4 -mx-4 flex [scrollbar-width:none] gap-1 overflow-x-auto px-4 sm:mx-0 sm:mt-5 sm:px-0 [&::-webkit-scrollbar]:hidden"
+            className="-mx-4 mt-4 flex [scrollbar-width:none] gap-1 overflow-x-auto px-4 sm:mx-0 sm:mt-5 sm:px-0 [&::-webkit-scrollbar]:hidden"
           >
             {TABS.map((tab) => {
               const current = tab.id === active
@@ -235,7 +238,7 @@ export function NetworkHero({
                   key={tab.id}
                 >
                   {t(tab.labelKey)}
-                  {tab.id === "devices" ? (
+                  {tab.id === "devices" && !devicesFailed ? (
                     devicesLoading ? (
                       <Skeleton className="h-5 w-6 rounded-[10px]" />
                     ) : waiting > 0 ? (

@@ -26,7 +26,7 @@ const EXISTING = {
   name: "Existing",
   networkName: "existing-1",
   ipv4Cidr: "10.144.144.0/24",
-  deviceCounts: { approved: 0, pending: 0, blocked: 0 },
+  deviceCounts: { approved: 0, pending: 0, blocked: 0, pendingRoutes: 0 },
 }
 
 const CREATED = {
