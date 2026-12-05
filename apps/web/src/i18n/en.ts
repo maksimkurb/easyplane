@@ -328,11 +328,7 @@ export const enTranslation = {
     },
     inviteRole: "What kind of device is this?",
     inviteAnchor: "Anchor (always-on node)",
-    inviteAnchorHint:
-      "A server or VPS that stays online. It holds the network secret and publishes the trusted device list.",
     inviteMember: "Regular device",
-    inviteMemberHint:
-      "A phone, laptop or other device that joins with its own revocable credential.",
     inviteRoleHelp:
       "The first device of a credentials network must be an anchor. At least one anchor must be online for new regular devices to connect through a rendezvous node; two always-on anchors are recommended.",
     revoke: "Revoke access",
@@ -597,7 +593,8 @@ export const enTranslation = {
         },
         auto: {
           label: "Automatically",
-          unknown: "The public IP is not known yet. It appears after the device connects.",
+          unknown:
+            "The public IP is not known yet. It appears after the device connects.",
         },
         routerHint:
           "Set up your router so the external port leads to the device port. The public IP is detected automatically.",
@@ -1064,23 +1061,13 @@ export const enTranslation = {
 
   addDevice: {
     title: "Add a device to {{network}}",
-    description: "Use the invite on the device, then approve it in the list.",
     inviteLink: "Invite link",
-    labelHint:
-      "Give the invite a name so you can find it in the list later.",
     canBeUsed: "Can be used",
     change: "Change",
     noLimit: "No limit",
     custom: "Custom",
     customUses: "Maximum uses",
     customUsesHint: "Choose 1–10000 devices.",
-    usesOneHint: "The link stops working after one device joins.",
-    usesHint: "Stops working after {{count}} devices join.",
-    usesHint_one: "Stops working after {{count}} device joins.",
-    usesHint_few: "Stops working after {{count}} devices join.",
-    usesHint_many: "Stops working after {{count}} devices join.",
-    usesHint_other: "Stops working after {{count}} devices join.",
-    usesUnlimitedHint: "Reusable until it expires or you revoke it.",
     devices: "devices",
     expires: "Expires",
     oneDay: "1 day",
@@ -1088,35 +1075,11 @@ export const enTranslation = {
     never: "Never",
     customExpiry: "Expiry date and time",
     customExpiryHint: "Choose a time in the next 365 days.",
-    customExpiryNote: "In your time zone.",
-    approvalNote:
-      "New devices wait for your approval before they get an address.",
-    approvalShort: "needs approval",
-    modeLabel: "Is EasyTier on the device?",
-    join: "Join",
-    joinHint: "EasyTier is already installed",
-    install: "Install",
-    installHint: "Set up EasyTier and join in one go",
-    runOnDevice: "Run on the device",
-    commandHint:
-      "Same command on Linux, macOS, Windows and OpenWrt. Stop any EasyTier already running with a local config first.",
-    createFirst: "Create the invite to get the command",
     qrLabel: "QR code with the invite link",
-    qrPlaceholder: "QR appears after you create the invite",
-    inApp: "Or in the EasyTier app",
-    inAppHint:
-      "Scan the code on a phone, or paste the link into Config server.",
     platformLabel: "Device system",
-    runOnHost: "Run on the host",
-    dockerHint: "Needs host networking and access to /dev/net/tun.",
     installUnavailableTitle: "Automatic install scripts are not available yet",
-    installUnavailableBody:
-      "The panel cannot install EasyTier for you yet. Install it from the official releases, then run the join command below.",
     getEasyTier: "Get EasyTier",
-    androidStep1: "Install EasyTier for Android",
-    androidStep2: "Open it and scan this code",
-    tokenWarning:
-      "The link is shown only now. Copy it before you close this window.",
+    tokenWarning: "The link is shown only now",
     create: "Create invite",
     oneDevice: "One device",
     upTo: "Up to {{count}} devices",
@@ -1131,48 +1094,27 @@ export const enTranslation = {
     stepLabel: "Step {{current}} of 2",
     deviceTypeLabel: "What kind of device?",
     typeComputer: "Computer or server",
-    typeComputerHint: "Linux, macOS, Windows or Docker",
     typeRouter: "Router",
-    typeRouterHint: "OpenWrt and similar",
     typePhone: "Phone",
-    typePhoneHint: "Android or iPhone app",
     installedLabel: "Is EasyTier already installed?",
     installedYes: "Already installed",
     installedNo: "Not installed yet",
-    installedYesHint: "You will get one command that joins the network.",
-    installedNoHint:
-      "Install EasyTier first. If it is already on the device, choose “Already installed”.",
     openReleases: "Open downloads",
     inviteOptions: "Invite options",
-    inviteOptionsSummary: "{{uses}} · {{expiry}}",
     labelPlaceholder: "e.g. Living-room server",
-    approvalExplain:
-      "Every new device waits for approval, so a lost link cannot add a device without you noticing.",
     optionsHeading: "Invite details",
-    resultTitle: "Connect the device",
     resultComputer: "Run this on the device",
     resultRouter: "Run this on the router, for example over SSH",
-    resultPhone: "Scan this code in the EasyTier app",
     phoneStepInstall: "Install EasyTier for Android",
     phoneStepScan: "Open the app and scan this code",
     phoneOrLink: "Or paste this link into Config server",
-    routerNote:
-      "Run it as root and make sure no other EasyTier instance is running with a local config.",
     waitingTitle: "Waiting for the device to connect…",
-    waitingHint:
-      "This page updates automatically. Keep it open until the device appears.",
     joinedTitle: "Device joined — approve it",
-    joinedBody:
-      "{{hostname}} connected with this invite. Approve it to let it join the network.",
     joinedApprove: "Approve device",
     joinedApproved:
       "Device approved. It will appear in the network in a moment.",
     joinedAskAdmin: "Ask an admin to approve the device.",
-    waitingForAdmin: "Waiting for an admin to approve…",
-    back: "Back",
     createAnother: "Create another invite",
-    copiedCommand: "Command copied",
-    copiedLink: "Link copied",
     stepDone: "Device connected",
   },
   settings: {
@@ -1559,12 +1501,18 @@ export const enTranslation = {
       device_push_requested: "{{actor}} asked {{target}} to pull its config",
       device_renamed: "{{actor}} renamed {{target}} to {{name}}",
       device_tags_updated: "{{actor}} updated the tags of {{target}}",
-      wireguard_client_created: "{{actor}} added the WireGuard client {{target}}",
-      wireguard_client_deleted: "{{actor}} deleted the WireGuard client {{target}}",
-      wireguard_client_renamed: "{{actor}} renamed the WireGuard client {{target}}",
-      wireguard_client_tags_updated: "{{actor}} updated the tags of the WireGuard client {{target}}",
-      wireguard_client_config_viewed: "{{actor}} opened the config of the WireGuard client {{target}}",
-      wireguard_portal_config_viewed: "{{actor}} opened the shared WireGuard portal config",
+      wireguard_client_created:
+        "{{actor}} added the WireGuard client {{target}}",
+      wireguard_client_deleted:
+        "{{actor}} deleted the WireGuard client {{target}}",
+      wireguard_client_renamed:
+        "{{actor}} renamed the WireGuard client {{target}}",
+      wireguard_client_tags_updated:
+        "{{actor}} updated the tags of the WireGuard client {{target}}",
+      wireguard_client_config_viewed:
+        "{{actor}} opened the config of the WireGuard client {{target}}",
+      wireguard_portal_config_viewed:
+        "{{actor}} opened the shared WireGuard portal config",
       device_description_updated:
         "{{actor}} updated the description of {{target}}",
       device_owner_updated: "{{actor}} changed the owner of {{target}}",

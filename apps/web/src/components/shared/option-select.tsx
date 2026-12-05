@@ -1,5 +1,4 @@
 import { useId, type ReactNode } from "react"
-import { InfoIcon } from "lucide-react"
 
 import {
   Select,
@@ -19,8 +18,7 @@ export type OptionSelectOption = {
 /**
  * A Select for a list that can legitimately be empty (no online devices, no
  * approved peers, …). With zero options the trigger is disabled, so pressing it
- * cannot open an empty popup, and a bordered inline hint explains what is
- * missing. A plain `Select` with an empty `SelectContent` leaves users with a
+ * cannot open an empty popup, and a bordered inline line names what is missing. A plain `Select` with an empty `SelectContent` leaves users with a
  * blank popup and no way to tell whether the list is loading or empty.
  */
 export function OptionSelect({
@@ -71,9 +69,7 @@ export function OptionSelect({
         value={value}
       >
         <SelectTrigger
-          aria-describedby={
-            isEmpty && empty ? emptyHintId : ariaDescribedBy
-          }
+          aria-describedby={isEmpty && empty ? emptyHintId : ariaDescribedBy}
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}
           className={triggerClassName}
@@ -115,14 +111,13 @@ export function SelectEmptyHint({
   return (
     <div
       className={cn(
-        "flex items-start gap-2 rounded-lg border border-dashed bg-muted/40 px-3 py-2 text-xs text-pretty text-muted-foreground [&_a]:font-medium [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2 [&_a:hover]:text-primary/80",
+        "rounded-lg border border-dashed bg-muted/40 px-3 py-2 text-xs text-pretty text-muted-foreground [&_a]:font-medium [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2 [&_a:hover]:text-primary/80",
         className
       )}
       data-slot="select-empty"
       id={id}
       role="status"
     >
-      <InfoIcon aria-hidden="true" className="mt-px size-3.5 shrink-0" />
       <div className="min-w-0">{children}</div>
     </div>
   )

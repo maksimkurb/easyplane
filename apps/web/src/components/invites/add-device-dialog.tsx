@@ -4,12 +4,11 @@ import { QRCodeSVG } from "qrcode.react"
 import {
   CheckIcon,
   CopyIcon,
-  InfoIcon,
   LinkIcon,
   MonitorIcon,
   RouterIcon,
-  ShieldIcon,
   SmartphoneIcon,
+  TriangleAlertIcon,
   XIcon,
 } from "lucide-react"
 import { toast } from "sonner"
@@ -28,7 +27,6 @@ import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -293,7 +291,7 @@ export function AddDeviceDialog({
           {summary}
         </span>
         <Button
-          className="max-sm:flex-1"
+          className="max-sm:min-w-0 max-sm:flex-1"
           onClick={close}
           type="button"
           variant="ghost"
@@ -301,7 +299,7 @@ export function AddDeviceDialog({
           {t("common.cancel")}
         </Button>
         <Button
-          className="max-sm:flex-1"
+          className="max-sm:min-w-0 max-sm:flex-1"
           disabled={createInvite.isPending || usesInvalid || expiryInvalid}
           onClick={create}
           type="button"
@@ -315,14 +313,18 @@ export function AddDeviceDialog({
           {summary}
         </span>
         <Button
-          className="max-sm:flex-1"
+          className="max-sm:min-w-0 max-sm:flex-1"
           onClick={reset}
           type="button"
           variant="outline"
         >
           {t("addDevice.createAnother")}
         </Button>
-        <Button className="max-sm:flex-1" onClick={close} type="button">
+        <Button
+          className="max-sm:min-w-0 max-sm:flex-1"
+          onClick={close}
+          type="button"
+        >
           {t("common.done")}
         </Button>
       </>
@@ -381,9 +383,6 @@ export function AddDeviceDialog({
               placeholder={t("addDevice.labelPlaceholder")}
               value={label}
             />
-            <span className="text-xs text-fg-3">
-              {t("addDevice.labelHint")}
-            </span>
           </label>
 
           <div className="flex flex-col gap-1.5">
@@ -419,15 +418,11 @@ export function AddDeviceDialog({
                 </span>
               </div>
             ) : null}
-            <span className="text-xs text-fg-3">
-              {usesInvalid
-                ? t("addDevice.customUsesHint")
-                : uses === "1"
-                  ? t("addDevice.usesOneHint")
-                  : uses === "unlimited"
-                    ? t("addDevice.usesUnlimitedHint")
-                    : t("addDevice.usesHint", { count: maxUses })}
-            </span>
+            {usesInvalid ? (
+              <span className="text-xs text-err" role="alert">
+                {t("addDevice.customUsesHint")}
+              </span>
+            ) : null}
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -456,11 +451,11 @@ export function AddDeviceDialog({
                   type="datetime-local"
                   value={customExpiry}
                 />
-                <span className="text-xs text-fg-3">
-                  {expiryInvalid
-                    ? t("addDevice.customExpiryHint")
-                    : t("addDevice.customExpiryNote")}
-                </span>
+                {expiryInvalid ? (
+                  <span className="text-xs text-err" role="alert">
+                    {t("addDevice.customExpiryHint")}
+                  </span>
+                ) : null}
               </div>
             ) : null}
           </div>
@@ -481,29 +476,15 @@ export function AddDeviceDialog({
                 ]}
                 value={role}
               />
-              <span className="text-xs text-fg-3">
-                {role === "anchor"
-                  ? t("access.inviteAnchorHint")
-                  : t("access.inviteMemberHint")}
-              </span>
             </div>
           ) : null}
-
-          <div className="h-px bg-line" />
-          <p className="flex items-start gap-2 text-xs text-fg-3">
-            <ShieldIcon
-              aria-hidden="true"
-              className="mt-0.5 size-3.5 flex-none"
-            />
-            <span>{t("addDevice.approvalExplain")}</span>
-          </p>
         </div>
       ) : null}
     </aside>
   )
 
   const stepOne = (
-    <div className="grid items-start gap-5 min-[821px]:grid-cols-[minmax(0,1fr)_minmax(0,300px)] min-[821px]:gap-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 min-[821px]:grid-cols-[minmax(0,1fr)_minmax(0,300px)] min-[821px]:gap-6">
       <div className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-col gap-2">
           <span className="text-[13px] font-medium">
@@ -516,19 +497,16 @@ export function AddDeviceDialog({
             value={deviceType}
           >
             <DeviceTypeCard
-              hint={t("addDevice.typeComputerHint")}
               icon={<MonitorIcon className="size-4" />}
               label={t("addDevice.typeComputer")}
               value="computer"
             />
             <DeviceTypeCard
-              hint={t("addDevice.typeRouterHint")}
               icon={<RouterIcon className="size-4" />}
               label={t("addDevice.typeRouter")}
               value="router"
             />
             <DeviceTypeCard
-              hint={t("addDevice.typePhoneHint")}
               icon={<SmartphoneIcon className="size-4" />}
               label={t("addDevice.typePhone")}
               value="phone"
@@ -551,36 +529,10 @@ export function AddDeviceDialog({
             ]}
             value={installed}
           />
-          <span className="text-xs text-fg-3">
-            {installed === "yes"
-              ? t("addDevice.installedYesHint")
-              : t("addDevice.installedNoHint")}
-          </span>
         </div>
 
         {installed === "no" && deviceType !== "phone" ? (
-          <div className="flex items-start gap-3 rounded-xl bg-warn-soft px-4 py-3 ring-1 ring-warn-line">
-            <InfoIcon
-              aria-hidden="true"
-              className="mt-0.5 size-4 flex-none text-warn"
-            />
-            <div className="min-w-0">
-              <p className="text-[13px] font-medium text-warn">
-                {t("addDevice.installUnavailableTitle")}
-              </p>
-              <p className="mt-0.5 text-xs text-fg-2">
-                {t("addDevice.installUnavailableBody")}
-              </p>
-              <a
-                className="mt-2 inline-flex h-8 items-center rounded-lg bg-card px-3 text-[13px] font-medium ring-1 ring-line-2 hover:bg-surface-2"
-                href="https://github.com/EasyTier/EasyTier/releases"
-                rel="noreferrer"
-                target="_blank"
-              >
-                {t("addDevice.openReleases")}
-              </a>
-            </div>
-          </div>
+          <InstallerNotice />
         ) : null}
       </div>
 
@@ -591,34 +543,10 @@ export function AddDeviceDialog({
   const resultBlock = (
     <div className="flex min-w-0 flex-col gap-4">
       {installed === "no" && deviceType !== "phone" ? (
-        <div className="flex items-start gap-3 rounded-xl bg-warn-soft px-4 py-3 ring-1 ring-warn-line">
-          <InfoIcon
-            aria-hidden="true"
-            className="mt-0.5 size-4 flex-none text-warn"
-          />
-          <div className="min-w-0">
-            <p className="text-[13px] font-medium text-warn">
-              {t("addDevice.installUnavailableTitle")}
-            </p>
-            <p className="mt-0.5 text-xs text-fg-2">
-              {t("addDevice.installUnavailableBody")}
-            </p>
-            <a
-              className="mt-2 inline-flex h-8 items-center rounded-lg bg-card px-3 text-[13px] font-medium ring-1 ring-line-2 hover:bg-surface-2"
-              href="https://github.com/EasyTier/EasyTier/releases"
-              rel="noreferrer"
-              target="_blank"
-            >
-              {t("addDevice.openReleases")}
-            </a>
-          </div>
-        </div>
+        <InstallerNotice />
       ) : null}
       {deviceType === "phone" ? (
         <div className="flex flex-col gap-4">
-          <p className="text-[13px] font-medium">
-            {t("addDevice.resultPhone")}
-          </p>
           <Step number={1}>
             <span className="flex-1">{t("addDevice.phoneStepInstall")}</span>
             <a
@@ -682,19 +610,12 @@ export function AddDeviceDialog({
               }
               value={platform === "docker" ? dockerCommand : command}
             />
-            <p className="text-xs text-fg-3">
-              {deviceType === "router"
-                ? t("addDevice.routerNote")
-                : platform === "docker"
-                  ? t("addDevice.dockerHint")
-                  : t("addDevice.commandHint")}
-            </p>
           </Field>
         </div>
       )}
 
       <div className="flex items-start gap-3 rounded-xl bg-warn-soft px-4 py-2.5 ring-1 ring-warn-line">
-        <InfoIcon
+        <TriangleAlertIcon
           aria-hidden="true"
           className="mt-0.5 size-4 flex-none text-warn"
         />
@@ -703,7 +624,7 @@ export function AddDeviceDialog({
 
       <div
         aria-live="polite"
-        className="min-h-[76px] rounded-xl bg-surface-2 px-4 py-3 ring-1 ring-line"
+        className="rounded-xl bg-surface-2 px-4 py-3 ring-1 ring-line"
       >
         {approvedDevice || approvedId ? (
           <div className="flex items-start gap-2.5">
@@ -711,14 +632,9 @@ export function AddDeviceDialog({
               aria-hidden="true"
               className="mt-0.5 size-4 flex-none text-ok"
             />
-            <div className="min-w-0">
-              <p className="text-[13px] font-medium">
-                {t("addDevice.stepDone")}
-              </p>
-              <p className="mt-0.5 text-xs text-fg-3">
-                {t("addDevice.joinedApproved")}
-              </p>
-            </div>
+            <p className="min-w-0 text-[13px] font-medium">
+              {t("addDevice.stepDone")}
+            </p>
           </div>
         ) : joinedDevice ? (
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -727,12 +643,9 @@ export function AddDeviceDialog({
                 {t("addDevice.joinedTitle")}
               </p>
               <p className="mt-0.5 text-xs break-words text-fg-3">
-                {t("addDevice.joinedBody", {
-                  hostname:
-                    joinedDevice.dnsName ??
-                    joinedDevice.hostname ??
-                    joinedDevice.machineId.slice(0, 8),
-                })}
+                {joinedDevice.dnsName ??
+                  joinedDevice.hostname ??
+                  joinedDevice.machineId.slice(0, 8)}
               </p>
             </div>
             {canManage ? (
@@ -756,14 +669,9 @@ export function AddDeviceDialog({
               aria-hidden="true"
               className="mt-1 size-2.5 flex-none animate-pulse rounded-full bg-brand"
             />
-            <div className="min-w-0">
-              <p className="text-[13px] font-medium">
-                {t("addDevice.waitingTitle")}
-              </p>
-              <p className="mt-0.5 text-xs text-fg-3">
-                {t("addDevice.waitingHint")}
-              </p>
-            </div>
+            <p className="min-w-0 text-[13px] font-medium">
+              {t("addDevice.waitingTitle")}
+            </p>
           </div>
         )}
       </div>
@@ -791,9 +699,6 @@ export function AddDeviceDialog({
       <DialogTitle className="text-lg leading-7">
         {t("addDevice.title", { network: network.name })}
       </DialogTitle>
-      <DialogDescription>
-        {step === 1 ? t("addDevice.description") : t("addDevice.resultTitle")}
-      </DialogDescription>
       <p
         className="text-xs font-medium text-fg-3 outline-none"
         ref={stepLabelRef}
@@ -859,15 +764,33 @@ export function AddDeviceDialog({
   )
 }
 
+/** The panel cannot install EasyTier yet: point at the official downloads. */
+function InstallerNotice() {
+  const { t } = useTranslation()
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-warn-soft px-4 py-3 ring-1 ring-warn-line">
+      <p className="min-w-0 flex-1 text-[13px] font-medium text-warn">
+        {t("addDevice.installUnavailableTitle")}
+      </p>
+      <a
+        className="inline-flex h-8 flex-none items-center rounded-lg bg-card px-3 text-[13px] font-medium ring-1 ring-line-2 hover:bg-surface-2 max-sm:h-11"
+        href="https://github.com/EasyTier/EasyTier/releases"
+        rel="noreferrer"
+        target="_blank"
+      >
+        {t("addDevice.openReleases")}
+      </a>
+    </div>
+  )
+}
+
 function DeviceTypeCard({
   value,
   label,
-  hint,
   icon,
 }: {
   value: DeviceType
   label: string
-  hint: string
   icon: React.ReactNode
 }) {
   return (
@@ -878,7 +801,6 @@ function DeviceTypeCard({
           {icon}
           {label}
         </span>
-        <span className="mt-0.5 block text-xs leading-4 text-fg-3">{hint}</span>
       </span>
     </label>
   )

@@ -330,11 +330,7 @@ export const ruTranslation: Translation = {
     },
     inviteRole: "Что это за устройство?",
     inviteAnchor: "Anchor (постоянно включённый узел)",
-    inviteAnchorHint:
-      "Сервер или VPS, который всегда онлайн. Хранит секрет сети и публикует список доверенных устройств.",
     inviteMember: "Обычное устройство",
-    inviteMemberHint:
-      "Телефон, ноутбук или другое устройство; входит по своему отзываемому credential-у.",
     inviteRoleHelp:
       "Первое устройство сети с credential-ами должно быть anchor-ом. Для подключения новых обычных устройств через rendezvous-узел нужен хотя бы один anchor онлайн; рекомендуются два постоянно включённых anchor-а.",
     revoke: "Отозвать доступ",
@@ -1068,26 +1064,13 @@ export const ruTranslation: Translation = {
   },
   addDevice: {
     title: "Добавить устройство в «{{network}}»",
-    description:
-      "Используйте приглашение на устройстве, затем одобрите его в списке.",
     inviteLink: "Приглашение",
-    labelHint:
-      "Придумайте название, чтобы потом найти приглашение в списке.",
     canBeUsed: "Можно использовать",
     change: "Изменить",
     noLimit: "Без лимита",
     custom: "Своё",
     customUses: "Максимум использований",
     customUsesHint: "Выберите от 1 до 10000 устройств.",
-    usesOneHint:
-      "Ссылка перестанет работать после подключения одного устройства.",
-    usesHint: "Перестанет работать после подключения {{count}} устройств.",
-    usesHint_one: "Перестанет работать после подключения {{count}} устройства.",
-    usesHint_few: "Перестанет работать после подключения {{count}} устройств.",
-    usesHint_many: "Перестанет работать после подключения {{count}} устройств.",
-    usesHint_other:
-      "Перестанет работать после подключения {{count}} устройств.",
-    usesUnlimitedHint: "Многоразовая, пока не истечёт или не будет отозвана.",
     devices: "устройств",
     expires: "Истекает",
     oneDay: "1 день",
@@ -1095,35 +1078,11 @@ export const ruTranslation: Translation = {
     never: "Никогда",
     customExpiry: "Дата и время истечения",
     customExpiryHint: "Выберите время в пределах следующих 365 дней.",
-    customExpiryNote: "В вашем часовом поясе.",
-    approvalNote:
-      "Новые устройства ждут вашего одобрения, прежде чем получат адрес.",
-    approvalShort: "требуется одобрение",
-    modeLabel: "EasyTier уже установлен?",
-    join: "Подключить",
-    joinHint: "EasyTier уже установлен",
-    install: "Установить",
-    installHint: "Установить EasyTier и подключить за один шаг",
-    runOnDevice: "Выполните на устройстве",
-    commandHint:
-      "Одна и та же команда в Linux, macOS, Windows и OpenWrt. Остановите EasyTier, запущенный с локальным конфигом.",
-    createFirst: "Создайте приглашение, чтобы получить команду",
     qrLabel: "QR-код со ссылкой приглашения",
-    qrPlaceholder: "QR-код появится после создания приглашения",
-    inApp: "Или в приложении EasyTier",
-    inAppHint:
-      "Отсканируйте код на телефоне или вставьте ссылку в поле «Config server».",
     platformLabel: "Система устройства",
-    runOnHost: "Выполните на хосте",
-    dockerHint: "Нужны сеть хоста и доступ к /dev/net/tun.",
     installUnavailableTitle: "Автоматическая установка пока недоступна",
-    installUnavailableBody:
-      "Панель пока не может установить EasyTier сама. Установите его из официальных релизов и выполните команду подключения ниже.",
     getEasyTier: "Скачать EasyTier",
-    androidStep1: "Установите EasyTier для Android",
-    androidStep2: "Откройте его и отсканируйте этот код",
-    tokenWarning:
-      "Ссылка показывается только сейчас. Скопируйте её до закрытия окна.",
+    tokenWarning: "Ссылка показывается только сейчас",
     create: "Создать приглашение",
     oneDevice: "Одно устройство",
     upTo: "До {{count}} устройств",
@@ -1138,47 +1097,26 @@ export const ruTranslation: Translation = {
     stepLabel: "Шаг {{current}} из 2",
     deviceTypeLabel: "Что это за устройство?",
     typeComputer: "Компьютер или сервер",
-    typeComputerHint: "Linux, macOS, Windows или Docker",
     typeRouter: "Роутер",
-    typeRouterHint: "OpenWrt и подобные",
     typePhone: "Телефон",
-    typePhoneHint: "Приложение для Android или iPhone",
     installedLabel: "EasyTier уже установлен?",
     installedYes: "Уже установлен",
     installedNo: "Ещё не установлен",
-    installedYesHint: "Вы получите одну команду для подключения к сети.",
-    installedNoHint:
-      "Сначала установите EasyTier. Если он уже есть на устройстве, выберите «Уже установлен».",
     openReleases: "Открыть загрузки",
     inviteOptions: "Параметры приглашения",
-    inviteOptionsSummary: "{{uses}} · {{expiry}}",
     labelPlaceholder: "например, сервер в гостиной",
-    approvalExplain:
-      "Каждое новое устройство ждёт одобрения, поэтому потерянная ссылка не добавит устройство незаметно.",
     optionsHeading: "Детали приглашения",
-    resultTitle: "Подключите устройство",
     resultComputer: "Выполните на устройстве",
     resultRouter: "Выполните на роутере, например по SSH",
-    resultPhone: "Отсканируйте код в приложении EasyTier",
     phoneStepInstall: "Установите EasyTier для Android",
     phoneStepScan: "Откройте приложение и отсканируйте этот код",
     phoneOrLink: "Или вставьте эту ссылку в Config server",
-    routerNote:
-      "Запустите от root и убедитесь, что другой экземпляр EasyTier не работает с локальным конфигом.",
     waitingTitle: "Ждём подключения устройства…",
-    waitingHint:
-      "Страница обновляется автоматически. Не закрывайте её, пока устройство не появится.",
     joinedTitle: "Устройство подключилось — одобрите его",
-    joinedBody:
-      "{{hostname}} подключилось по этому приглашению. Одобрите устройство, чтобы оно вошло в сеть.",
     joinedApprove: "Одобрить устройство",
     joinedApproved: "Устройство одобрено. Оно появится в сети через мгновение.",
     joinedAskAdmin: "Попросите администратора одобрить устройство.",
-    waitingForAdmin: "Ждём одобрения администратора…",
-    back: "Назад",
     createAnother: "Создать ещё одно приглашение",
-    copiedCommand: "Команда скопирована",
-    copiedLink: "Ссылка скопирована",
     stepDone: "Устройство подключено",
   },
   settings: {
@@ -1568,12 +1506,15 @@ export const ruTranslation: Translation = {
       device_tags_updated: "{{actor}} обновил теги {{target}}",
       wireguard_client_created: "{{actor}} добавил WireGuard-клиент {{target}}",
       wireguard_client_deleted: "{{actor}} удалил WireGuard-клиент {{target}}",
-      wireguard_client_renamed: "{{actor}} переименовал WireGuard-клиент {{target}}",
-      wireguard_client_tags_updated: "{{actor}} обновил теги WireGuard-клиента {{target}}",
-      wireguard_client_config_viewed: "{{actor}} открыл конфигурацию WireGuard-клиента {{target}}",
-      wireguard_portal_config_viewed: "{{actor}} открыл общую конфигурацию WireGuard-портала",
-      device_description_updated:
-        "{{actor}} обновил описание {{target}}",
+      wireguard_client_renamed:
+        "{{actor}} переименовал WireGuard-клиент {{target}}",
+      wireguard_client_tags_updated:
+        "{{actor}} обновил теги WireGuard-клиента {{target}}",
+      wireguard_client_config_viewed:
+        "{{actor}} открыл конфигурацию WireGuard-клиента {{target}}",
+      wireguard_portal_config_viewed:
+        "{{actor}} открыл общую конфигурацию WireGuard-портала",
+      device_description_updated: "{{actor}} обновил описание {{target}}",
       device_owner_updated: "{{actor}} сменил владельца {{target}}",
       device_endpoints_updated:
         "{{actor}} обновил объявленные адреса {{target}}",
@@ -1777,7 +1718,8 @@ export const ruTranslation: Translation = {
       pendingTitle: "Ожидает одобрения",
       offlineTitle: "Не в сети",
       offlineBody: "Последняя активность: {{when}}",
-      offlinePending: "Последняя активность: {{when}} · ждёт ревизию {{revision}}",
+      offlinePending:
+        "Последняя активность: {{when}} · ждёт ревизию {{revision}}",
       updatingTitle: "Применяется ревизия {{revision}}",
       updatingBody: "Сейчас работает ревизия {{applied}}",
       pushFailedTitle: "Последняя отправка конфигурации не удалась",

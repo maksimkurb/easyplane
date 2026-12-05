@@ -146,7 +146,11 @@ describe("AddDeviceDialog", () => {
     await user.click(within(uses).getByRole("radio", { name: "Custom" }))
     const customUses = screen.getByRole("spinbutton", { name: "Maximum uses" })
     await user.clear(customUses)
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Choose 1–10000 devices."
+    )
     await user.type(customUses, "25")
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
 
     const expires = screen.getByRole("radiogroup", { name: "Expires" })
     await user.click(within(expires).getByRole("radio", { name: "Never" }))
@@ -230,9 +234,7 @@ describe("AddDeviceDialog", () => {
     expect(
       await screen.findByText("Device joined — approve it")
     ).toBeInTheDocument()
-    expect(
-      screen.getByText(/pixel-8 connected with this invite/)
-    ).toBeInTheDocument()
+    expect(screen.getByText("pixel-8")).toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: "Approve device" }))
     await waitFor(() =>
