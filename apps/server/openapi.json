@@ -10110,6 +10110,9 @@
                       "id": {
                         "type": "string"
                       },
+                      "deviceId": {
+                        "type": "string"
+                      },
                       "field": {
                         "type": "string"
                       },
@@ -10136,6 +10139,85 @@
                     },
                     "required": [
                       "id",
+                      "deviceId",
+                      "field",
+                      "baseRevision",
+                      "panelValue",
+                      "clientValue",
+                      "origin",
+                      "firstSeenAt",
+                      "lastSeenAt"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/networks/{networkId}/deviations": {
+      "get": {
+        "operationId": "listNetworkDeviations",
+        "tags": [
+          "devices"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "networkId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "deviceId": {
+                        "type": "string"
+                      },
+                      "field": {
+                        "type": "string"
+                      },
+                      "baseRevision": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "panelValue": {},
+                      "clientValue": {},
+                      "origin": {
+                        "type": "string",
+                        "enum": [
+                          "client",
+                          "baseline"
+                        ]
+                      },
+                      "firstSeenAt": {
+                        "type": "string"
+                      },
+                      "lastSeenAt": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "deviceId",
                       "field",
                       "baseRevision",
                       "panelValue",

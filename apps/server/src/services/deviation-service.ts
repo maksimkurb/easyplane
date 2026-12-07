@@ -4,6 +4,7 @@ import {
   getDeviceById,
   insertDeviation,
   listActiveDeviations,
+  listActiveDeviationsForNetwork,
   listDevicesInNetwork,
   approvedRoutesForNetwork,
   resolveDeviation,
@@ -36,6 +37,7 @@ export interface ConfigBaseline {
 
 export interface DeviationDto {
   id: string;
+  deviceId: string;
   field: string;
   baseRevision: number;
   panelValue: unknown;
@@ -133,8 +135,23 @@ export class DeviationService {
 
   async list(deviceId: string): Promise<DeviationDto[]> {
     const rows = await listActiveDeviations(this.options.db, deviceId);
-    return rows.map((row) => ({
+    return rows.map((row) => this.toDto(row));
+  }
+
+  async listForNetwork(networkId: string): Promise<DeviationDto[]> {
+    const rows = await listActiveDeviationsForNetwork(
+      this.options.db,
+      networkId,
+    );
+    return rows.map((row) => this.toDto(row));
+  }
+
+  private toDto(
+    row: Awaited<ReturnType<typeof listActiveDeviations>>[number],
+  ): DeviationDto {
+    return {
       id: row.id,
+      deviceId: row.deviceId,
       field: row.field,
       baseRevision: row.baseRevision,
       panelValue: row.panelValue,
@@ -142,7 +159,7 @@ export class DeviationService {
       origin: row.origin,
       firstSeenAt: row.firstSeenAt.toISOString(),
       lastSeenAt: row.lastSeenAt.toISOString(),
-    }));
+    };
   }
 
   /**

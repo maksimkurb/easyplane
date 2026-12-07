@@ -2,13 +2,15 @@ import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "wouter"
 import { SearchIcon } from "lucide-react"
-import { useQueries } from "@tanstack/react-query"
 
 import {
-  getListDeviceDeviationsQueryOptions,
+  useListNetworkDeviations,
   useListNetworkRoutes,
 } from "@/api/generated/easyplane"
-import type { ListDevices200Item } from "@/api/generated/model"
+import type {
+  ListDevices200Item,
+  ListNetworkDeviations200Item,
+} from "@/api/generated/model"
 import { ApprovalsPanel } from "@/components/network/approvals-panel"
 import {
   NetworkShell,
@@ -72,12 +74,19 @@ function DevicesTab({ data }: { data: NetworkShellData }) {
     () => rows.filter((device) => device.state === "approved"),
     [rows]
   )
-  const deviationQueries = useQueries({
-    queries: approved.map((device) => ({
-      ...getListDeviceDeviationsQueryOptions(device.id),
-      staleTime: 30_000,
-    })),
+  const deviationsQuery = useListNetworkDeviations(data.network.id, {
+    query: { staleTime: 30_000 },
   })
+
+  const exitDeviationByDevice = useMemo(() => {
+    const map = new Map<string, ListNetworkDeviations200Item>()
+    for (const deviation of deviationsQuery.data?.data ?? []) {
+      if (deviation.field === "exit_nodes") {
+        map.set(deviation.deviceId, deviation)
+      }
+    }
+    return map
+  }, [deviationsQuery.data])
 
   const nameById = useMemo(
     () => new Map(data.devices.map((device) => [device.id, deviceDisplayName(device)])),
@@ -95,9 +104,8 @@ function DevicesTab({ data }: { data: NetworkShellData }) {
 
   const deviations = useMemo(
     () =>
-      approved.flatMap((device, index) => {
-        const entries = deviationQueries[index]?.data?.data ?? []
-        const deviation = entries.find((entry) => entry.field === "exit_nodes")
+      approved.flatMap((device) => {
+        const deviation = exitDeviationByDevice.get(device.id)
         if (!deviation) return []
         const values = Array.isArray(deviation.clientValue)
           ? (deviation.clientValue as unknown[]).filter(
@@ -122,7 +130,7 @@ function DevicesTab({ data }: { data: NetworkShellData }) {
           },
         ]
       }),
-    [approved, deviationQueries, idByIp, nameById]
+    [approved, exitDeviationByDevice, idByIp, nameById]
   )
 
   const filtered = useMemo(() => {

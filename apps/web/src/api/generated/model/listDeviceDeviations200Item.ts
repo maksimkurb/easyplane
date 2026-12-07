@@ -9,6 +9,7 @@ import type { ListDeviceDeviations200ItemOrigin } from './listDeviceDeviations20
 
 export type ListDeviceDeviations200Item = {
   id: string;
+  deviceId: string;
   field: string;
   /**
      * @minimum -9007199254740991

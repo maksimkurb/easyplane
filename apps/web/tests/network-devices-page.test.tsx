@@ -111,7 +111,9 @@ function stubApi({ failDevices = false }: { failDevices?: boolean } = {}) {
             }
           : url.startsWith(`/api/networks/${NETWORK_ID}/invites`)
             ? []
-            : url.startsWith("/api/devices")
+            : url.startsWith(`/api/networks/${NETWORK_ID}/deviations`)
+              ? []
+              : url.startsWith("/api/devices")
               ? devices
               : url.startsWith(`/api/networks/${NETWORK_ID}`)
                 ? network

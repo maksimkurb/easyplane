@@ -100,6 +100,7 @@ import type {
   ListInvites200Item,
   ListLoginProviders200,
   ListMagicDnsNames200,
+  ListNetworkDeviations200Item,
   ListNetworkPeers200,
   ListNetworkPolicyVersions200Item,
   ListNetworkRoutes200,
@@ -4532,6 +4533,112 @@ export function useListDeviceDeviations<TData = Awaited<ReturnType<typeof listDe
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getListDeviceDeviationsQueryOptions(deviceId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listNetworkDeviationsResponse200 = {
+  data: ListNetworkDeviations200Item[]
+  status: 200
+}
+
+export type listNetworkDeviationsResponseSuccess = (listNetworkDeviationsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listNetworkDeviationsResponse = (listNetworkDeviationsResponseSuccess)
+
+export const getListNetworkDeviationsUrl = (networkId: string,) => {
+
+
+
+
+  return `/api/networks/${networkId}/deviations`
+}
+
+export const listNetworkDeviations = async (networkId: string, options?: Parameters<typeof apiFetch>[1]): Promise<listNetworkDeviationsResponse> => {
+
+  return apiFetch<listNetworkDeviationsResponse>(getListNetworkDeviationsUrl(networkId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListNetworkDeviationsQueryKey = (networkId: string,) => {
+    return [
+    `/api/networks/${networkId}/deviations`
+    ] as const;
+    }
+
+
+export const getListNetworkDeviationsQueryOptions = <TData = Awaited<ReturnType<typeof listNetworkDeviations>>, TError = unknown>(networkId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNetworkDeviations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListNetworkDeviationsQueryKey(networkId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listNetworkDeviations>>> = ({ signal }) => listNetworkDeviations(networkId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: networkId !== null && networkId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listNetworkDeviations>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListNetworkDeviationsQueryResult = NonNullable<Awaited<ReturnType<typeof listNetworkDeviations>>>
+export type ListNetworkDeviationsQueryError = unknown
+
+
+export function useListNetworkDeviations<TData = Awaited<ReturnType<typeof listNetworkDeviations>>, TError = unknown>(
+ networkId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNetworkDeviations>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listNetworkDeviations>>,
+          TError,
+          Awaited<ReturnType<typeof listNetworkDeviations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListNetworkDeviations<TData = Awaited<ReturnType<typeof listNetworkDeviations>>, TError = unknown>(
+ networkId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNetworkDeviations>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listNetworkDeviations>>,
+          TError,
+          Awaited<ReturnType<typeof listNetworkDeviations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListNetworkDeviations<TData = Awaited<ReturnType<typeof listNetworkDeviations>>, TError = unknown>(
+ networkId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNetworkDeviations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListNetworkDeviations<TData = Awaited<ReturnType<typeof listNetworkDeviations>>, TError = unknown>(
+ networkId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNetworkDeviations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListNetworkDeviationsQueryOptions(networkId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

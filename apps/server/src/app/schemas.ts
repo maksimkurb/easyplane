@@ -615,6 +615,7 @@ export const updateDeviceExitNodeSchema = z
 
 export const deviationSchema = z.object({
   id: z.string(),
+  deviceId: z.string(),
   field: z.string(),
   baseRevision: z.number().int(),
   panelValue: z.unknown(),

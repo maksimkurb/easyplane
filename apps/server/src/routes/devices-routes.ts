@@ -16,6 +16,7 @@ import {
   deviationsSchema,
   okSchema,
   paramsDeviceSchema,
+  paramsNetworkSchema,
   paramsRevisionSchema,
   pushResultSchema,
   revisionSchema,
@@ -430,6 +431,26 @@ export function registerDeviceRoutes(
       );
       void device;
       return context.deviations.list(request.params.deviceId);
+    },
+  );
+
+  typed.get(
+    "/api/networks/:networkId/deviations",
+    {
+      schema: {
+        operationId: "listNetworkDeviations",
+        tags: ["devices"],
+        params: paramsNetworkSchema,
+        response: { 200: deviationsSchema },
+      },
+    },
+    async (request) => {
+      const auth = requireAuth(request);
+      await context.networks.requireNetwork(
+        auth.organisation.id,
+        request.params.networkId,
+      );
+      return context.deviations.listForNetwork(request.params.networkId);
     },
   );
 

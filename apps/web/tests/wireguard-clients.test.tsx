@@ -105,6 +105,7 @@ function stubApi(options: { clients?: ListWireguardClients200Item[] } = {}) {
       return json({ routes: [], reports: [] })
     }
     if (url.startsWith(`/api/networks/${NETWORK_ID}/invites`)) return json([])
+    if (url.startsWith(`/api/networks/${NETWORK_ID}/deviations`)) return json([])
     if (url.startsWith("/api/devices")) return json(devices)
     if (url.startsWith(`/api/networks/${NETWORK_ID}`)) return json(network)
     return json([])

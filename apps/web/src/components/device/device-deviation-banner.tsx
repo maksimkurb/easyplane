@@ -7,6 +7,7 @@ import {
   getListDeviceDeviationsQueryKey,
   getListDeviceExitNodeTargetsQueryKey,
   getListDevicesQueryKey,
+  getListNetworkDeviationsQueryKey,
   useListDeviceDeviations,
   useListDevices,
   useRevertDeviceDeviation,
@@ -38,6 +39,11 @@ export function DeviceDeviationBanner({ device }: { device: GetDevice200 }) {
     await queryClient.invalidateQueries({
       queryKey: getListDeviceDeviationsQueryKey(device.id),
     })
+    if (device.networkId) {
+      await queryClient.invalidateQueries({
+        queryKey: getListNetworkDeviationsQueryKey(device.networkId),
+      })
+    }
     await queryClient.invalidateQueries({
       queryKey: getListDeviceExitNodeTargetsQueryKey(device.id),
     })

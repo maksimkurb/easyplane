@@ -350,6 +350,8 @@ export * from './listLoginProviders200ProvidersItem';
 export * from './listMagicDnsNames200';
 export * from './listMagicDnsNames200NamesItem';
 export * from './listMagicDnsNames200NamesItemState';
+export * from './listNetworkDeviations200Item';
+export * from './listNetworkDeviations200ItemOrigin';
 export * from './listNetworkPeers200';
 export * from './listNetworkPeers200PeersItem';
 export * from './listNetworkPeers200PeersItemDeviceState';

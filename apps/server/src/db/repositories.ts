@@ -1773,6 +1773,28 @@ export async function listActiveDeviations(
     .orderBy(asc(deviceDeviations.firstSeenAt), asc(deviceDeviations.id));
 }
 
+/**
+ * Active deviations of every device in a network. The join is a safety net:
+ * deviations carry their own network id, but the device row is the authority.
+ */
+export async function listActiveDeviationsForNetwork(
+  db: DbExecutor,
+  networkId: string,
+): Promise<(typeof deviceDeviations.$inferSelect)[]> {
+  const rows = await db
+    .select({ deviation: deviceDeviations })
+    .from(deviceDeviations)
+    .innerJoin(devices, eq(devices.id, deviceDeviations.deviceId))
+    .where(
+      and(
+        eq(devices.networkId, networkId),
+        isNull(deviceDeviations.resolvedAt),
+      ),
+    )
+    .orderBy(asc(deviceDeviations.firstSeenAt), asc(deviceDeviations.id));
+  return rows.map((row) => row.deviation);
+}
+
 export async function insertDeviation(
   db: DbExecutor,
   values: typeof deviceDeviations.$inferInsert,
