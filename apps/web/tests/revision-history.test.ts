@@ -9,7 +9,8 @@ import {
 function revision(
   number: number,
   snapshot: Record<string, unknown> | null,
-  note = ""
+  note = "",
+  source: ListDeviceRevisions200Item["source"] = "manual"
 ): ListDeviceRevisions200Item {
   return {
     id: `rev-${number}`,
@@ -17,7 +18,7 @@ function revision(
     revision: number,
     config: {},
     note,
-    source: "manual",
+    source,
     policyVersion: null,
     rollbackOfRevision: null,
     snapshot,
@@ -65,5 +66,16 @@ describe("revision history", () => {
       { kind: "single", revision: revisions[0] },
       { kind: "single", revision: revisions[1] },
     ])
+  })
+
+  it("groups policy-saved revisions without snapshots", () => {
+    const rows = groupRevisions([
+      revision(5, null, "policy v29", "policy"),
+      revision(4, null, "policy v28", "policy"),
+      revision(3, null, "policy v27", "policy"),
+      revision(2, null, "tags: kz", "manual"),
+    ])
+    expect(rows.map((row) => row.kind)).toEqual(["policy", "single"])
+    expect(rows[0]?.kind === "policy" ? rows[0].count : 0).toBe(3)
   })
 })

@@ -14,7 +14,7 @@ export function DeviceNetworkFacts({
 }) {
   const { t } = useTranslation()
   const name =
-    device.magicDnsName ??
+    dnsFqdn(device.magicDnsName, null) ||
     dnsFqdn(device.dnsName ?? device.hostname, device.magicDnsZone)
 
   return (

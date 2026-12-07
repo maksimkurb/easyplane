@@ -37,7 +37,7 @@ export function DeviceMoreCard({
   const [configOpen, setConfigOpen] = useState(false)
   const latest = revisions[0]
   const magicName =
-    device.magicDnsName ??
+    dnsFqdn(device.magicDnsName, null) ||
     dnsFqdn(device.dnsName ?? device.hostname, device.magicDnsZone)
 
   return (

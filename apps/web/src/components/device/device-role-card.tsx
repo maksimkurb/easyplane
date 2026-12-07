@@ -93,11 +93,15 @@ export function DeviceRoleCard({
     },
   })
 
-  const host =
+  const host = (
     device.magicDnsName ||
     dnsFqdn(device.dnsName ?? device.hostname, device.magicDnsZone) ||
     device.hostname
+  ).replace(/\.$/, "")
   const listenPort = device.listenPort ?? DEFAULT_LISTEN_PORT
+  // What other devices actually dial: the operator's advertised address, not
+  // the overlay DNS name.
+  const advertised = device.advertisedEndpoints[0]?.replace(/^[a-z0-9+.-]+:\/\//i, "")
   const portalOn = device.wgListenPort !== null
   const portalPort = device.wgListenPort ?? DEFAULT_WIREGUARD_PORT
 
@@ -116,10 +120,11 @@ export function DeviceRoleCard({
           </span>
           <span className="mt-0.5 block truncate font-mono text-[13px] text-fg-3">
             {device.isHub
-              ? t("redesign.device.acceptsAddress", {
+              ? (advertised ??
+                t("redesign.device.acceptsAddress", {
                   host,
                   port: listenPort,
-                })
+                }))
               : t("redesign.device.notAccepting")}
           </span>
         </button>

@@ -282,8 +282,10 @@ export function DeviceDetailPage() {
                 {name}
               </h1>
               <div className="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 text-[15px]">
-                <span className="inline-flex items-center gap-2">
-                  <DeviceStatusDot status={status} />
+                <span className="inline-flex items-baseline gap-2">
+                  <span className="inline-flex h-[1lh] flex-none items-center">
+                    <DeviceStatusDot status={status} />
+                  </span>
                   <span className="font-medium">
                     {deviceStatusLine(
                       t,

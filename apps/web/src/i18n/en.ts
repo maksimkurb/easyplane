@@ -412,7 +412,6 @@ export const enTranslation = {
       socksPort: "Port",
     },
     details: {
-      latencyFirst: "Chooses the lowest-latency path",
       noTun: "Proxy and relay only",
     },
     compression: {

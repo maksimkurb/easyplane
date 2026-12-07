@@ -204,11 +204,7 @@ export function DeviceNetworkForm({
       </Section>
 
       <Section title={t("deviceNetwork.groups.route")}>
-        {toggle(
-          "latencyFirst",
-          t("deviceNetwork.fields.latencyFirst"),
-          t("deviceNetwork.details.latencyFirst")
-        )}
+        {toggle("latencyFirst", t("deviceNetwork.fields.latencyFirst"))}
         {toggle("p2pOnly", t("deviceNetwork.fields.p2pOnly"))}
         {toggle("disableP2p", t("deviceNetwork.fields.disableP2p"))}
         {toggle("relayData", t("deviceNetwork.fields.relayData"))}

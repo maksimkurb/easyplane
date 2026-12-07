@@ -412,7 +412,6 @@ export const ruTranslation: Translation = {
       socksPort: "Порт",
     },
     details: {
-      latencyFirst: "Выбирает путь с наименьшей задержкой",
       noTun: "Только прокси и ретрансляция",
     },
     compression: {

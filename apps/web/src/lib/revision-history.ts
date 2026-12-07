@@ -3,7 +3,7 @@ import { diffRevisions } from "@/lib/revision-diff"
 
 type Revision = Pick<
   ListDeviceRevisions200Item,
-  "revision" | "snapshot" | "config" | "note"
+  "revision" | "snapshot" | "config" | "note" | "source"
 >
 
 /**
@@ -15,6 +15,9 @@ export function isPolicyOnlyRevision(
   newer: Revision,
   older: Revision
 ): boolean {
+  // A revision written by a policy save is policy-only by definition; older
+  // rows of this kind carry no snapshot and an unchanged config.
+  if (newer.source === "policy") return true
   const newerSnapshot = newer.snapshot as Record<string, unknown> | null
   const olderSnapshot = older.snapshot as Record<string, unknown> | null
   const left = newerSnapshot ?? (newer.config as Record<string, unknown>)
@@ -52,7 +55,10 @@ export function groupRevisions(
 
   revisions.forEach((revision, index) => {
     const older = revisions[index + 1]
-    if (older && isPolicyOnlyRevision(revision, older)) {
+    if (
+      revision.source === "policy" ||
+      (older && isPolicyOnlyRevision(revision, older))
+    ) {
       policyRun.push(revision)
       return
     }

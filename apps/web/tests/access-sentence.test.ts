@@ -187,6 +187,18 @@ describe("rule sentence builder", () => {
     ).toBe("kz can ping 4 subnets")
   })
 
+  it("counts plain CIDR destinations and lists them as detail", () => {
+    const result = sentence(
+      {
+        protocol: "icmp",
+        to: ["cidr:192.168.40.0/23", "cidr:192.168.42.0/24", "cidr:192.168.62.0/24"],
+      },
+      "ru"
+    )
+    expect(result.text).toBe("kz может пинговать 3 подсети")
+    expect(result.detail).toBe("192.168.40.0/23, 192.168.42.0/24, 192.168.62.0/24")
+  })
+
   it("says reach the internet, with the exit device when one is known", () => {
     expect(
       sentence({ from: ["tag:eu"], to: ["subnet:internet"] }).text

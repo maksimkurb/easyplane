@@ -58,7 +58,8 @@ function isInternetSubject(
 }
 
 function subnetCidr(subject: string, subjects: AccessSubjects): string | undefined {
-  const { name } = stripSubjectKind(subject)
+  const { kind, name } = stripSubjectKind(subject)
+  if (kind === "cidr") return name
   const subnet = findSubnet(subjects, name)
   if (subnet) return subnet.cidr
   const parsed = prettySubnetName(name)
@@ -163,7 +164,9 @@ export function buildRuleSentence(
 
   const destinationKinds = rule.to.map((subject) => stripSubjectKind(subject).kind)
   const allSubnets =
-    rule.to.length > 1 && destinationKinds.every((kind) => kind === "subnet")
+    rule.to.length > 1 &&
+    destinationKinds.every((kind) => kind === "subnet" || kind === "cidr") &&
+    rule.to.every((subject) => !isInternetSubject(subject, subjects))
   const internet =
     rule.to.length === 1 ? isInternetSubject(rule.to[0]!, subjects) : null
   const ports = portPhrase(rule, t)
