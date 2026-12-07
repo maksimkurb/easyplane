@@ -1,7 +1,6 @@
 import type { TFunction } from "i18next"
 
 import type {
-  AccessChain,
   AccessChainName,
   AccessProtocol,
   AccessRule,
@@ -10,13 +9,28 @@ import type {
 import {
   checkPort,
   findDevice,
-  findGroup,
   findSubnet,
-  findTag,
+  isGeneratedRuleName,
   portsSummary,
   stripSubjectKind,
   subjectChip,
 } from "@/lib/access-policy"
+import { prettySubnetName } from "@/lib/access-subnet"
+
+export {
+  parseAutoSubnetName,
+  prettySubnetName,
+  type PrettySubnet,
+} from "@/lib/access-subnet"
+export {
+  computeAccessMatrix,
+  type AccessMatrix,
+  type MatrixCell,
+  type MatrixCellStatus,
+  type MatrixEntity,
+  type MatrixRuleDecision,
+} from "@/lib/access-matrix"
+export { isGeneratedRuleName }
 
 /* ---------------------------------------------------------------- validation */
 
@@ -146,49 +160,6 @@ export function serviceSummary(rule: AccessRule, t: TFunction): string {
   })
 }
 
-/* ----------------------------------------------------------- subnet names */
-
-/**
- * Imported/auto subnet names encode the route: `owrt-h1-192-168-40-0-23` is
- * 192.168.40.0/23 behind owrt-h1. Nobody should read that as a name, so the
- * UI shows the address and the exit device instead.
- */
-export function parseAutoSubnetName(
-  name: string
-): { cidr: string; via: string } | null {
-  const match =
-    /^(.+?)-(\d{1,3})-(\d{1,3})-(\d{1,3})-(\d{1,3})-(\d{1,2})$/.exec(name)
-  if (!match) return null
-  const octets = match.slice(2, 6).map(Number)
-  const prefix = Number(match[6])
-  if (octets.some((octet) => octet > 255) || prefix > 32) return null
-  return { cidr: `${octets.join(".")}/${prefix}`, via: match[1]! }
-}
-
-export type PrettySubnet = {
-  /** Human name, or the CIDR when the stored name is machine-made. */
-  label: string
-  via?: string
-  /** True when the stored name was replaced by an address. */
-  auto: boolean
-}
-
-export function prettySubnetName(
-  name: string,
-  cidr?: string,
-  via?: string
-): PrettySubnet {
-  const parsed = parseAutoSubnetName(name)
-  if (!parsed) {
-    return { label: name, ...(via ? { via } : {}), auto: false }
-  }
-  return {
-    label: cidr ?? parsed.cidr,
-    via: via ?? parsed.via,
-    auto: true,
-  }
-}
-
 /* ---------------------------------------------------------------- sentences */
 
 function phrase(
@@ -277,20 +248,6 @@ export function suggestedRuleName(
     from: first("from"),
     to: first("to"),
   })
-}
-
-/**
- * Stored names can arrive from imports as compiler-ish text
- * (`Allow KZ -> router-max`, `allow tag:kz -> cidr:…`). Those are data, not a
- * name a person wrote, and must not become the row heading.
- */
-export function isGeneratedRuleName(name: string): boolean {
-  const value = name.trim()
-  if (!value) return false
-  if (/^(allow|deny|block|drop)\b/i.test(value) && /->|→/.test(value)) {
-    return true
-  }
-  return /\b(?:tag|group|subnet|device|cidr|host):/i.test(value)
 }
 
 /** Chip-sized label with the same humanising the sentences get. */
@@ -431,129 +388,3 @@ export function ruleIndexForCompiledName(
   return null
 }
 
-/* -------------------------------------------------------------- who → whom */
-
-export type MatrixEntity = {
-  key: string
-  subject: string
-  label: string
-  kind: "tag" | "group"
-  deviceIds: Set<string>
-}
-
-export type MatrixCellStatus = "allow" | "deny" | "partial" | "empty" | "self"
-
-export type MatrixCell = {
-  status: MatrixCellStatus
-  rules: string[]
-  usesDefault: boolean
-}
-
-export type AccessMatrix = {
-  rows: MatrixEntity[]
-  cols: MatrixEntity[]
-  cells: MatrixCell[][]
-}
-
-function subjectMatchesDevice(
-  subject: string,
-  deviceId: string,
-  subjects: AccessSubjects
-): boolean {
-  const { kind, name } = stripSubjectKind(subject)
-  if (kind === "any") return true
-  if (kind === "device") return findDevice(subjects, name)?.id === deviceId
-  if (kind === "tag") {
-    return (
-      findTag(subjects, name)?.devices.some(
-        (device) => device.id === deviceId
-      ) ?? false
-    )
-  }
-  if (kind === "group") {
-    return (
-      findGroup(subjects, name)?.devices.some(
-        (device) => device.id === deviceId
-      ) ?? false
-    )
-  }
-  return false
-}
-
-function ruleLabel(rule: AccessRule, index: number): string {
-  return rule.name?.trim() ? rule.name.trim() : `#${index + 1}`
-}
-
-/**
- * A compact, read-only summary: rows are tag/user-group sources, columns are
- * tag/user-group destinations. Every concrete device pair is evaluated with the
- * same first-match-wins order as the compiler; a cell is "partial" when some
- * pairs inside it are allowed and some are denied.
- */
-export function computeAccessMatrix(
-  subjects: AccessSubjects,
-  rules: AccessRule[],
-  chains: Record<AccessChainName, AccessChain>
-): AccessMatrix {
-  const entities: MatrixEntity[] = [
-    ...subjects.tags.map((tag) => ({
-      key: `tag:${tag.name}`,
-      subject: `tag:${tag.name}`,
-      label: tag.name,
-      kind: "tag" as const,
-      deviceIds: new Set(tag.devices.map((device) => device.id)),
-    })),
-    ...subjects.userGroups.map((group) => ({
-      key: `group:${group.name}`,
-      subject: `group:${group.name}`,
-      label: group.name,
-      kind: "group" as const,
-      deviceIds: new Set(group.devices.map((device) => device.id)),
-    })),
-  ]
-  const enabled = rules
-    .map((rule, index) => ({ rule, index }))
-    .filter((entry) => entry.rule.enabled !== false)
-  const defaultAllowed =
-    chains.inbound.default === "allow" && chains.outbound.default === "allow"
-
-  const cells = entities.map((source) =>
-    entities.map((destination): MatrixCell => {
-      let allowed = 0
-      let denied = 0
-      let usesDefault = false
-      const deciding = new Set<string>()
-      for (const srcId of source.deviceIds) {
-        for (const dstId of destination.deviceIds) {
-          if (srcId === dstId) continue
-          const match = enabled.find(
-            ({ rule }) =>
-              rule.from.some((subject) =>
-                subjectMatchesDevice(subject, srcId, subjects)
-              ) &&
-              rule.to.some((subject) =>
-                subjectMatchesDevice(subject, dstId, subjects)
-              )
-          )
-          if (!match) {
-            usesDefault = true
-            if (defaultAllowed) allowed += 1
-            else denied += 1
-            continue
-          }
-          deciding.add(ruleLabel(match.rule, match.index))
-          if (match.rule.action === "allow") allowed += 1
-          else denied += 1
-        }
-      }
-      if (allowed + denied === 0) {
-        return { status: "self", rules: [], usesDefault: false }
-      }
-      const status: MatrixCellStatus =
-        denied === 0 ? "allow" : allowed === 0 ? "deny" : "partial"
-      return { status, rules: [...deciding], usesDefault }
-    })
-  )
-
-  return { rows: entities, cols: entities, cells }
-}
