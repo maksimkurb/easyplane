@@ -1,8 +1,6 @@
-import type { TFunction } from "i18next"
 import { useTranslation } from "react-i18next"
 import {
   ArrowDownIcon,
-  ArrowRightIcon,
   ArrowUpIcon,
   CopyIcon,
   GripVerticalIcon,
@@ -12,7 +10,7 @@ import {
 } from "lucide-react"
 
 import type { AccessRule, AccessSubjects } from "@/lib/access-policy"
-import { portsSummary } from "@/lib/access-policy"
+import { buildRuleSentence } from "@/lib/access-sentence"
 import { Switch } from "@/components/ui/switch"
 import {
   DropdownMenu,
@@ -20,49 +18,24 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { SubjectTokenList } from "@/components/access/access-chips"
-import {
-  isGeneratedRuleName,
-  ruleDisplayTitle,
-  subjectVisibleText,
-} from "@/components/access/access-rule-summary"
+import { SubjectTokenView } from "@/components/access/access-chips"
 import { cn } from "@/lib/utils"
-
-function subjectLine(
-  values: string[],
-  side: "from" | "to",
-  subjects: AccessSubjects,
-  t: TFunction
-): string {
-  return values
-    .map((subject) => subjectVisibleText(subject, subjects, side, t))
-    .join(", ")
-}
 
 /**
  * The row is one big button whose accessible name must contain every visible
- * fragment in reading order: heading, action, both subject groups, ports, the
- * disabled state and any error. The truncated summary keeps the full list here.
- * The purpose ("Edit rule N") goes last so the name still starts with the
- * visible heading.
+ * fragment in reading order: heading, sentence, CIDR detail, any error. The
+ * purpose ("Edit rule N") goes last so the name still starts with the visible
+ * heading.
  */
 function ruleVisibleName(
-  rule: AccessRule,
-  subjects: AccessSubjects,
-  title: string,
+  sentence: ReturnType<typeof buildRuleSentence>,
   label: string,
-  error: string | undefined,
-  t: TFunction
+  error: string | undefined
 ): string {
-  const action =
-    rule.action === "allow" ? t("accessA.rules.allow") : t("accessA.rules.deny")
   return [
-    title,
-    action,
-    subjectLine(rule.from, "from", subjects, t) || t("accessA.preview.anyone"),
-    subjectLine(rule.to, "to", subjects, t) || t("accessA.preview.anywhere"),
-    portsSummary(rule, t),
-    rule.enabled === false ? t("accessA.rules.off") : null,
+    sentence.title,
+    sentence.text,
+    sentence.detail,
     error ?? null,
     label,
   ]
@@ -115,24 +88,11 @@ export function RuleRow({
   onDrop: () => void
 }) {
   const { t } = useTranslation()
-  const storedName = rule.name?.trim()
-  const name =
-    storedName && !isGeneratedRuleName(storedName) ? storedName : undefined
-  // Every row gets a heading. Without a human name it is the plain-language
-  // summary, so unnamed rules no longer look like a different kind of row.
-  const title = ruleDisplayTitle(rule, subjects, t)
+  const sentence = buildRuleSentence(rule, subjects, t)
+  const name = sentence.title
   const purpose = t("accessA.rules.edit", { rule: index + 1 })
-  const visibleName = ruleVisibleName(rule, subjects, title, purpose, error, t)
+  const visibleName = ruleVisibleName(sentence, purpose, error)
   const dimmed = rule.enabled === false
-  const action =
-    rule.action === "allow" ? t("accessA.rules.allow") : t("accessA.rules.deny")
-  const fullSummary = [
-    subjectLine(rule.from, "from", subjects, t) || t("accessA.preview.anyone"),
-    "→",
-    subjectLine(rule.to, "to", subjects, t) || t("accessA.preview.anywhere"),
-    "·",
-    portsSummary(rule, t),
-  ].join(" ")
 
   return (
     <div
@@ -177,59 +137,45 @@ export function RuleRow({
       <button
         aria-label={visibleName}
         className={cn(
-          "flex min-w-0 cursor-pointer flex-col gap-0.5 text-left focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
+          "flex min-w-0 cursor-pointer flex-col gap-0.5 py-1 text-left focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
           dimmed && "opacity-60"
         )}
         data-testid={`rule-open-${index}`}
         onClick={onOpen}
         type="button"
       >
-        <span className="flex min-w-0 items-center gap-2">
-          <span
-            className="line-clamp-2 min-w-0 flex-1 text-[13.5px] leading-[18px] font-semibold [overflow-wrap:anywhere] sm:truncate"
-            title={title}
-          >
-            {title}
+        {sentence.title ? (
+          <span className="line-clamp-2 min-w-0 text-[14px] leading-[19px] font-semibold [overflow-wrap:anywhere]">
+            {sentence.title}
           </span>
-          <span
-            className={cn(
-              "inline-flex flex-none items-center gap-1 text-[11.5px] leading-4 font-semibold",
-              rule.action === "allow" ? "text-ok" : "text-err"
-            )}
-          >
-            <span
-              aria-hidden="true"
-              className="size-1.5 flex-none rounded-full bg-current"
-            />
-            {action}
-          </span>
-        </span>
-
+        ) : null}
         {/* Wraps instead of truncating: a cut destination makes the rule
             unreadable, especially on a phone. */}
         <span
-          className="flex min-w-0 flex-wrap items-center gap-x-1 text-[12.5px] leading-[17px] text-fg-3"
-          title={fullSummary}
+          className={cn(
+            "min-w-0 [overflow-wrap:anywhere]",
+            sentence.title
+              ? "text-[13px] leading-[18px] text-fg-2"
+              : "text-[14.5px] leading-[20px] font-medium"
+          )}
         >
-          <span className="min-w-0 [overflow-wrap:anywhere]">
-            <SubjectTokenList
-              side="from"
-              subjects={subjects}
-              values={rule.from}
-            />
-            <ArrowRightIcon
-              aria-hidden="true"
-              className="mx-1 inline size-3 flex-none align-[-1px] text-fg-3"
-            />
-            <SubjectTokenList side="to" subjects={subjects} values={rule.to} />
-          </span>
-          <span aria-hidden="true" className="flex-none text-fg-3">
-            ·
-          </span>
-          <span className="flex-none pl-0.5 whitespace-nowrap tabular-nums">
-            {portsSummary(rule, t, 2)}
-          </span>
+          {sentence.parts.map((part, partIndex) =>
+            part.type === "text" ? (
+              <span key={partIndex}>{part.text}</span>
+            ) : (
+              <SubjectTokenView
+                chip={part.chip}
+                className="align-baseline text-[13px]"
+                key={`${part.type}-${part.subject}-${partIndex}`}
+              />
+            )
+          )}
         </span>
+        {sentence.detail ? (
+          <span className="min-w-0 font-mono text-[12px] leading-[17px] text-fg-3 [overflow-wrap:anywhere]">
+            {sentence.detail}
+          </span>
+        ) : null}
 
         {error ? (
           <span
