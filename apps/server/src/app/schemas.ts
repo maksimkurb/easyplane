@@ -42,6 +42,114 @@ export const networkCountsSchema = z.object({
   pendingRoutes: z.number().int(),
 });
 
+const compressionAlgoSchema = z.enum(["none", "zstd"]);
+
+/** Complete EasyTier settings that can be a network default or overridden. */
+export const networkSettingsSchema = z.object({
+  /** TUN MTU; EasyTier's build default is 1380. */
+  mtu: z.number().int().min(576).max(9000),
+  latencyFirst: z.boolean(),
+  p2pOnly: z.boolean(),
+  disableP2p: z.boolean(),
+  relayData: z.boolean(),
+  dataCompressAlgo: compressionAlgoSchema,
+  noTun: z.boolean(),
+});
+
+/** Network default update; `null` clears an explicit default. */
+export const networkSettingsPatchSchema = z.object({
+  mtu: z.number().int().min(576).max(9000).nullable().optional(),
+  latencyFirst: z.boolean().nullable().optional(),
+  p2pOnly: z.boolean().nullable().optional(),
+  disableP2p: z.boolean().nullable().optional(),
+  relayData: z.boolean().nullable().optional(),
+  dataCompressAlgo: compressionAlgoSchema.nullable().optional(),
+  noTun: z.boolean().nullable().optional(),
+});
+
+/** Per-device overrides; absent means "same as the network". */
+export const networkOverridesSchema = z.object({
+  mtu: z.number().int().min(576).max(9000).optional(),
+  latencyFirst: z.boolean().optional(),
+  p2pOnly: z.boolean().optional(),
+  disableP2p: z.boolean().optional(),
+  relayData: z.boolean().optional(),
+  dataCompressAlgo: compressionAlgoSchema.optional(),
+  noTun: z.boolean().optional(),
+});
+
+const ipv4Schema = z
+  .string()
+  .regex(/^\d{1,3}(\.\d{1,3}){3}$/, "must be an IPv4 address");
+const portSchema = z.number().int().min(1).max(65535);
+
+export const portForwardSchema = z.object({
+  proto: z.enum(["tcp", "udp"]),
+  bindIp: ipv4Schema,
+  bindPort: portSchema,
+  dstIp: ipv4Schema,
+  dstPort: portSchema,
+  /** Panel-only label; never sent to EasyTier. */
+  label: z.string().nullable(),
+});
+
+export const deviceNetworkSettingsSchema = z.object({
+  revision: z.number().int().nullable(),
+  network: networkSettingsSchema,
+  effective: networkSettingsSchema,
+  overrides: networkOverridesSchema,
+  portForwards: z.array(portForwardSchema),
+  socks5: z.object({ enabled: z.boolean(), port: z.number().int().nullable() }),
+  /** Fields this EasyTier build can apply and report back. */
+  supported: z.object({
+    relayData: z.boolean(),
+    compression: z.boolean(),
+    portForwards: z.boolean(),
+    socks5: z.boolean(),
+  }),
+  connection: z.object({
+    isHub: z.boolean(),
+    listenPort: z.number().int().nullable(),
+    protocols: z.array(z.string()),
+    listeners: z.array(z.string()),
+    advertisedEndpoints: z.array(z.string()),
+  }),
+});
+
+export const updateDeviceNetworkSchema = z
+  .object({
+    settings: networkSettingsSchema,
+    portForwards: z.array(z.object({
+      proto: z.enum(["tcp", "udp"]),
+      bindIp: ipv4Schema,
+      bindPort: portSchema,
+      dstIp: ipv4Schema,
+      dstPort: portSchema,
+      label: z.string().trim().min(1).max(80).optional(),
+    })).max(64).optional(),
+    socks5: z
+      .object({ enabled: z.boolean(), port: z.number().int().min(1).max(65535).nullable() })
+      .optional(),
+    note: z.string().max(500).optional(),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    if (value.settings.p2pOnly && value.settings.disableP2p) {
+      ctx.addIssue({
+        code: "custom",
+        message: "direct-only connections and relay-only cannot both be on",
+        path: ["settings", "disableP2p"],
+      });
+    }
+    if (value.socks5?.enabled && value.socks5.port === null) {
+      ctx.addIssue({
+        code: "custom",
+        message: "SOCKS5 needs a port",
+        path: ["socks5", "port"],
+      });
+    }
+  });
+
 export const networkRendezvousSchema = z.object({
   configured: z.boolean(),
   useBundled: z.boolean(),
@@ -117,6 +225,8 @@ export const networkSchema = z.object({
   policyMode: z.enum(["open", "rules", "json"]),
   useRendezvous: z.boolean(),
   p2pOnly: z.boolean(),
+  /** Effective network defaults for the inheritable EasyTier settings. */
+  networkSettings: networkSettingsSchema,
   access: networkAccessSchema,
   rendezvous: networkRendezvousSchema,
   peerPlan: networkPeerPlanSchema,
@@ -375,6 +485,8 @@ export const patchNetworkSchema = z
     useRendezvous: z.boolean().optional(),
     /** Push `p2p_only` to every device (advanced; disables relay fallback). */
     p2pOnly: z.boolean().optional(),
+    /** Inheritable EasyTier settings; existing devices follow unless overridden. */
+    networkSettings: networkSettingsPatchSchema.optional(),
   })
   .strict();
 

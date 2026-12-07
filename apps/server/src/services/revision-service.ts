@@ -16,7 +16,11 @@ import {
   updateRevisionSnapshot,
 } from "../db/repositories.js";
 import type { Device, Network } from "../db/schema.js";
-import { normalizeDesiredConfig, type DesiredConfig } from "../domain/desired-config.js";
+import type { DesiredConfig } from "../domain/desired-config.js";
+import {
+  effectiveDesiredConfig,
+  effectiveP2pOnly,
+} from "../domain/network-settings.js";
 import { effectiveHubEndpoints } from "../domain/hub.js";
 import { cidrPrefix } from "../domain/ip.js";
 import { compilePeerUrls } from "../domain/peers.js";
@@ -25,6 +29,7 @@ import type { RevisionSnapshot } from "../domain/revision-snapshot.js";
 import {
   buildRevisionSnapshot,
   snapshotJson,
+  withSnapshotDefaults,
 } from "../domain/revision-snapshot.js";
 import { activePolicyVersion, nextRevisionNumber } from "../domain/revisions.js";
 import {
@@ -111,15 +116,20 @@ export class RevisionService {
     const { actor, device, network } = input;
     const revisions = await listRevisions(this.options.db, device.id);
     const latest = revisions[0];
-    const config =
+    const rawConfig =
       input.config ??
       (latest
-        ? normalizeDesiredConfig(latest.config, {
-            networkLength: cidrPrefix(network.ipv4Cidr),
-          })
-        : normalizeDesiredConfig(network.defaultConfig, {
-            networkLength: cidrPrefix(network.ipv4Cidr),
-          }));
+        ? latest.config
+        : network.defaultConfig);
+    // Network defaults and the device's own overrides are applied over the
+    // stored revision: the revision is still the source of truth for
+    // everything else, but an inherited setting follows the network.
+    const config = effectiveDesiredConfig(
+      rawConfig,
+      network,
+      device.networkOverrides,
+      { networkLength: cidrPrefix(network.ipv4Cidr) },
+    );
     // The recorded version is the one active now; inheriting the latest
     // revision's value would keep a stale pin (e.g. from an old rollback).
     const policyVersion =
@@ -131,7 +141,9 @@ export class RevisionService {
 
     if (latest) {
       const previous = latest.snapshot
-        ? snapshotJson(latest.snapshot as unknown as RevisionSnapshot)
+        ? snapshotJson(
+            withSnapshotDefaults(latest.snapshot as unknown as RevisionSnapshot),
+          )
         : null;
       if (previous === null) {
         if (input.backfillLegacy) {
@@ -415,6 +427,7 @@ export class RevisionService {
       },
       config,
       policyVersion,
+      p2pOnly: effectiveP2pOnly(network, device.networkOverrides),
       peerUrls,
       acl: compiledAcl,
       approvedRoutes,

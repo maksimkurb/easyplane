@@ -41,6 +41,10 @@ import {
 } from "../domain/peers.js";
 import { effectiveHubEndpoints } from "../domain/hub.js";
 import {
+  networkDefaults,
+  type NetworkSettings,
+} from "../domain/network-settings.js";
+import {
   constantTimeEqual,
   generateNetworkSecret,
   slugify,
@@ -78,6 +82,8 @@ export interface NetworkDto {
   useRendezvous: boolean;
   /** Every device is pushed `p2p_only` (advanced; no relay fallback). */
   p2pOnly: boolean;
+  /** Effective defaults for the inheritable EasyTier settings. */
+  networkSettings: NetworkSettings;
   /** Read-only credential/anchor state for the access-mode card. */
   access: NetworkAccessDto;
   /** Read-only bundled rendezvous state for this network. */
@@ -187,6 +193,7 @@ function toDto(
     policyMode: network.policyMode,
     useRendezvous: network.useRendezvous,
     p2pOnly: network.p2pOnly,
+    networkSettings: networkDefaults(network),
     access,
     rendezvous,
     peerPlan,
@@ -799,6 +806,7 @@ export class NetworkService {
       magicDnsZone?: string;
       useRendezvous?: boolean;
       p2pOnly?: boolean;
+      networkSettings?: Partial<Record<keyof NetworkSettings, number | boolean | string | null>>;
     },
   ): Promise<NetworkDto> {
     const network = await this.requireNetwork(orgId, id);
@@ -852,8 +860,28 @@ export class NetworkService {
     const rendezvousChanged =
       values.useRendezvous !== undefined &&
       values.useRendezvous !== network.useRendezvous;
+    let defaultConfig = network.defaultConfig;
+    if (values.networkSettings) {
+      const next: Record<string, unknown> = { ...defaultConfig };
+      for (const [key, value] of Object.entries(values.networkSettings)) {
+        if (key === "p2pOnly") continue;
+        if (value === null || value === undefined) {
+          delete next[key];
+        } else {
+          next[key] = value;
+        }
+      }
+      defaultConfig = next;
+    }
+    const networkSettingsChanged =
+      JSON.stringify(defaultConfig) !== JSON.stringify(network.defaultConfig);
+    const requestedP2p =
+      values.networkSettings?.p2pOnly === null
+        ? false
+        : (values.networkSettings?.p2pOnly as boolean | undefined) ??
+          values.p2pOnly;
     const p2pChanged =
-      values.p2pOnly !== undefined && values.p2pOnly !== network.p2pOnly;
+      requestedP2p !== undefined && requestedP2p !== network.p2pOnly;
     const updated = await updateNetwork(this.db, id, {
       ...(values.name !== undefined ? { name: values.name.trim() } : {}),
       ...(values.ipv4Cidr !== undefined ? { ipv4Cidr: values.ipv4Cidr } : {}),
@@ -864,16 +892,19 @@ export class NetworkService {
       ...(values.useRendezvous !== undefined
         ? { useRendezvous: values.useRendezvous }
         : {}),
-      ...(values.p2pOnly !== undefined ? { p2pOnly: values.p2pOnly } : {}),
+      ...(requestedP2p !== undefined ? { p2pOnly: requestedP2p } : {}),
+      ...(networkSettingsChanged ? { defaultConfig } : {}),
     });
     if (!updated) notFound("network not found");
-    const action = rendezvousChanged
-      ? "network.rendezvous_updated"
-      : p2pChanged
-        ? "network.p2p_updated"
-        : dnsChanged
-          ? "network.magicdns_updated"
-          : "network.updated";
+    const action = networkSettingsChanged
+      ? "network.network_settings_updated"
+      : rendezvousChanged
+        ? "network.rendezvous_updated"
+        : p2pChanged
+          ? "network.p2p_updated"
+          : dnsChanged
+            ? "network.magicdns_updated"
+            : "network.updated";
     await this.audit.record({
       orgId,
       actorUserId: userId,
@@ -897,6 +928,12 @@ export class NetworkService {
             }
           : {}),
         ...(p2pChanged ? { p2pOnly: updated.p2pOnly } : {}),
+        ...(networkSettingsChanged
+          ? {
+              networkSettings: values.networkSettings,
+              networkSettingsBefore: networkDefaults(network),
+            }
+          : {}),
       },
     });
     this.realtime?.publish({
@@ -905,11 +942,13 @@ export class NetworkService {
       networkId: id,
       data: {
         networkId: id,
-        reason: rendezvousChanged
-          ? "rendezvous-updated"
-          : p2pChanged
-            ? "p2p-updated"
-            : "updated",
+        reason: networkSettingsChanged
+          ? "network-settings-updated"
+          : rendezvousChanged
+            ? "rendezvous-updated"
+            : p2pChanged
+              ? "p2p-updated"
+              : "updated",
       },
     });
     return this.dto(updated, await networkDeviceCounts(this.db, id));

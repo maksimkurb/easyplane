@@ -21,7 +21,13 @@ import {
   isConfigReadOnly,
   normalizeDesiredConfig,
   CONFIG_PERMISSION_READ_ONLY,
+  type ConfigFeatureSupport,
 } from "../domain/desired-config.js";
+import {
+  effectiveDesiredConfig,
+  effectiveP2pOnly,
+  featureSupportFor,
+} from "../domain/network-settings.js";
 import {
   desiredFingerprint,
   nextDriftState,
@@ -412,7 +418,13 @@ export class PushService {
               latest.config,
               latest.policyVersion,
             );
-            if (configMatchesDesired(reported.config, desired.config)) {
+            if (
+              configMatchesDesired(
+                reported.config,
+                desired.config,
+                desired.support,
+              )
+            ) {
               if (readDriftState(device.reportedState)) {
                 await this.clearDrift(deviceId, "config matches desired");
                 device.reportedState = withoutDriftState(device.reportedState);
@@ -454,6 +466,7 @@ export class PushService {
             const driftReasons = describeConfigMismatch(
               reported.config,
               desired.config,
+              desired.support,
             );
             const fingerprint = desiredFingerprint(desired.config);
             const drift = readDriftState(device.reportedState);
@@ -490,7 +503,11 @@ export class PushService {
     network: Network,
     rawConfig: Record<string, unknown>,
     policyVersion: number | null,
-  ): Promise<{ config: manage.NetworkConfig; portalFingerprint: string | null }> {
+  ): Promise<{
+    config: manage.NetworkConfig;
+    portalFingerprint: string | null;
+    support: ConfigFeatureSupport;
+  }> {
     const [approvedRoutes, deviceRoutes, compiledAcl, peerRecords] = await Promise.all([
       approvedRoutesForNetwork(this.options.db, network.id),
       listDeviceRoutes(this.options.db, device.id),
@@ -589,16 +606,21 @@ export class PushService {
       { managedCredentials, memberCredentialSecret, role },
       vpnPortal,
     );
-    if (!vpnPortal) return { config, portalFingerprint: null };
+    const support = featureSupportFor(device.easytierVersion);
+    if (!vpnPortal) return { config, portalFingerprint: null, support };
     const portalFingerprint = desiredFingerprint(config);
     // The device rejected this exact portal config before. Keep our rows and
     // the network running: push the same config without the portal field.
     const rejected = readPortalApplyError(device.reportedState);
     if (rejected?.fingerprint === portalFingerprint) {
       const { vpnPortalConfig: _omitted, ...rest } = config;
-      return { config: rest as manage.NetworkConfig, portalFingerprint };
+      return {
+        config: rest as manage.NetworkConfig,
+        portalFingerprint,
+        support,
+      };
     }
-    return { config, portalFingerprint };
+    return { config, portalFingerprint, support };
   }
 
   /**
@@ -675,7 +697,11 @@ export class PushService {
     },
     vpnPortalConfig?: manage.VpnPortalConfig,
   ): manage.NetworkConfig {
-    const stored = normalizeDesiredConfig(rawConfig);
+    const stored = effectiveDesiredConfig(
+      rawConfig,
+      network,
+      device.networkOverrides,
+    );
     const credentialMode = network.accessMode === "credentials";
     return buildNetworkConfig({
       networkId: network.id,
@@ -693,6 +719,7 @@ export class PushService {
       managedCredentials: credentials.managedCredentials,
       memberCredentialSecret: credentials.memberCredentialSecret,
       stored,
+      support: featureSupportFor(device.easytierVersion),
       peerUrls,
       // A hub binds its listen port; non-hubs keep whatever the revision
       // stored. The effective list also makes an existing hub converge even
@@ -718,7 +745,7 @@ export class PushService {
         : [],
       exitNodes,
       acl: compiledAcl,
-      p2pOnly: network.p2pOnly,
+      p2pOnly: effectiveP2pOnly(network, device.networkOverrides),
       // Credential mode always needs secure mode: it carries the Noise key
       // that *is* the credential. The rendezvous node needs it for the
       // shared-secret proof.
@@ -815,7 +842,11 @@ export class PushService {
       }
     }
 
-    let desired: { config: manage.NetworkConfig; portalFingerprint: string | null };
+    let desired: {
+      config: manage.NetworkConfig;
+      portalFingerprint: string | null;
+      support: ConfigFeatureSupport;
+    };
     try {
       desired = await this.desiredConfigFor(
         device,

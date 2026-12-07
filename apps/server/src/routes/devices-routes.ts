@@ -10,6 +10,7 @@ import {
   createRevisionResponseSchema,
   createRevisionSchema,
   deviceExitNodeOptionsSchema,
+  deviceNetworkSettingsSchema,
   deviceSchema,
   deviceStateSchema,
   deviationsSchema,
@@ -24,6 +25,7 @@ import {
   updateDeviceEndpointsSchema,
   updateDeviceExitNodeSchema,
   updateDeviceHubSchema,
+  updateDeviceNetworkSchema,
 } from "../app/schemas.js";
 import { pushNetworkDevices } from "../services/push-service.js";
 
@@ -460,6 +462,54 @@ export function registerDeviceRoutes(
           role: auth.user.role,
         },
         request.params.deviceId,
+      );
+    },
+  );
+
+  typed.get(
+    "/api/devices/:deviceId/network",
+    {
+      schema: {
+        operationId: "getDeviceNetworkSettings",
+        tags: ["config"],
+        params: paramsDeviceSchema,
+        response: { 200: deviceNetworkSettingsSchema },
+      },
+    },
+    async (request) => {
+      const auth = requireAuth(request);
+      return context.devices.getNetworkSettings(
+        {
+          orgId: auth.organisation.id,
+          userId: auth.user.id,
+          role: auth.user.role,
+        },
+        request.params.deviceId,
+      );
+    },
+  );
+
+  typed.patch(
+    "/api/devices/:deviceId/network",
+    {
+      schema: {
+        operationId: "updateDeviceNetworkSettings",
+        tags: ["config"],
+        params: paramsDeviceSchema,
+        body: updateDeviceNetworkSchema,
+        response: { 200: createRevisionResponseSchema },
+      },
+    },
+    async (request) => {
+      const auth = requireRole(request, ["admin", "member"]);
+      return context.devices.updateNetworkSettings(
+        {
+          orgId: auth.organisation.id,
+          userId: auth.user.id,
+          role: auth.user.role,
+        },
+        request.params.deviceId,
+        request.body,
       );
     },
   );
