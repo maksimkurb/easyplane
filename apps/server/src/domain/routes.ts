@@ -390,7 +390,7 @@ export function buildRouteReport(input: {
         observed.add(raw);
       }
     }
-    if (!knownIps.has(peer.ipv4)) {
+    if (!knownIps.has(peer.ipv4) && peer.proxyCidrs.length > 0) {
       unknownPeers.push({
         ...peer,
         proxyCidrs: peer.proxyCidrs.map((raw) => {

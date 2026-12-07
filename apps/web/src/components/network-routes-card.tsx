@@ -31,6 +31,13 @@ function stateVariant(state: "pending" | "approved" | "rejected") {
   return "warning" as const
 }
 
+/** WireGuard portal clients are reported as unknown peers without routes. */
+function hasUnknownProxyCidrs(
+  peers: Array<{ proxyCidrs: string[] }>
+): boolean {
+  return peers.some((peer) => peer.proxyCidrs.length > 0)
+}
+
 /**
  * Subnet/exit-node approvals plus what the clients actually advertise.
  * Only approved rows are compiled into the pushed config.
@@ -79,7 +86,7 @@ export function NetworkRoutesCard({
       entry.report !== null &&
       (entry.report.configuredCidrs.length > 0 ||
         entry.report.observedCidrs.length > 0 ||
-        entry.report.unknownPeers.length > 0 ||
+        hasUnknownProxyCidrs(entry.report.unknownPeers) ||
         entry.report.unapprovedCidrs.length > 0 ||
         entry.report.unapprovedObservedCidrs.length > 0)
   )
@@ -88,7 +95,7 @@ export function NetworkRoutesCard({
       entry.report !== null &&
       (entry.report.unapprovedCidrs.length > 0 ||
         entry.report.unapprovedObservedCidrs.length > 0 ||
-        entry.report.unknownPeers.length > 0)
+        hasUnknownProxyCidrs(entry.report.unknownPeers))
   )
 
   const body = (
