@@ -28,7 +28,7 @@ import {
   type RuleEditing,
 } from "@/components/access/access-rules"
 import { AccessMatrix } from "@/components/access/access-matrix"
-import { DefaultActionsRow } from "@/components/access/default-actions"
+import { AccessDefaults } from "@/components/access/default-actions"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAccessPolicy } from "@/hooks/use-access-policy"
@@ -68,8 +68,6 @@ function AccessTab({ data }: { data: NetworkShellData }) {
   const [jsonConfirm, setJsonConfirm] = useState(false)
   const [editing, setEditing] = useState<RuleEditing | null>(null)
   const [testOpen, setTestOpen] = useState(false)
-  const [defaultsOpen, setDefaultsOpen] = useState(false)
-  const [defaultsAdvanced, setDefaultsAdvanced] = useState(false)
 
   if (editor.loading || (subjectsQuery.isLoading && !subjectsQuery.data)) {
     return (
@@ -223,23 +221,11 @@ function AccessTab({ data }: { data: NetworkShellData }) {
             subjects={subjects}
           />
 
-          <section className="min-w-0 rounded-xl bg-card px-3 pt-2 pb-1 shadow-sm ring-1 ring-line">
-            <DefaultActionsRow
-              advancedExpanded={defaultsAdvanced}
-              chains={editor.document.chains}
-              disabled={!canEdit || editor.saving}
-              expanded={defaultsOpen}
-              onChange={editor.changeChain}
-              onToggleAdvanced={() =>
-                setDefaultsAdvanced((current) => !current)
-              }
-              onToggleExpanded={() => {
-                const next = !defaultsOpen
-                setDefaultsOpen(next)
-                if (!next) setDefaultsAdvanced(false)
-              }}
-            />
-          </section>
+          <AccessDefaults
+            chains={editor.document.chains}
+            disabled={!canEdit || editor.saving}
+            onChange={editor.changeChain}
+          />
 
           <AccessMatrix
             chains={editor.document.chains}

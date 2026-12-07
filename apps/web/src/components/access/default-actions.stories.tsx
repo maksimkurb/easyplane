@@ -1,9 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 
 import {
+  AccessDefaults,
   ChainDefaultsForm,
-  DefaultActionsPanel,
-  DefaultActionsRow,
 } from "@/components/access/default-actions"
 import { accessChains } from "../../../.storybook/fixtures/access"
 
@@ -11,32 +10,33 @@ const noop = () => undefined
 
 const meta = {
   title: "Access/DefaultActions",
-  component: DefaultActionsRow,
+  component: AccessDefaults,
   args: {
     chains: accessChains,
     onChange: noop,
-    onToggleAdvanced: noop,
-    onToggleExpanded: noop,
   },
   render: (args) => (
     <div className="max-w-3xl">
-      <DefaultActionsRow {...args} />
+      <AccessDefaults {...args} />
     </div>
   ),
-} satisfies Meta<typeof DefaultActionsRow>
+} satisfies Meta<typeof AccessDefaults>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Row: Story = {}
+export const Default: Story = {}
 
-export const RowExpanded: Story = { args: { expanded: true } }
+export const ReadOnly: Story = { args: { disabled: true } }
 
-export const RowWithAdvanced: Story = {
-  args: { advancedExpanded: true, expanded: true },
+export const ForwardAllowed: Story = {
+  args: {
+    chains: {
+      ...accessChains,
+      forward: { default: "allow", enabled: true },
+    },
+  },
 }
-
-export const RowReadOnly: Story = { args: { disabled: true } }
 
 export const ChainForm: Story = {
   render: (args) => (
@@ -46,10 +46,10 @@ export const ChainForm: Story = {
   ),
 }
 
-export const Panel: Story = {
+export const SingleChainForm: Story = {
   render: (args) => (
-    <div className="max-w-4xl">
-      <DefaultActionsPanel chains={args.chains} onChange={noop} />
+    <div className="max-w-md">
+      <ChainDefaultsForm {...args} only="inbound" />
     </div>
   ),
 }
