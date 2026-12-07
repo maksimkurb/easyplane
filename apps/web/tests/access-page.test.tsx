@@ -98,16 +98,16 @@ describe("NetworkAccessPage", () => {
     renderWithProviders(<NetworkAccessPage networkId={NETWORK_ID} />)
 
     expect(await screen.findByText("Block SSH to NAS")).toBeInTheDocument()
-    expect(screen.getByRole("radio", { name: "Rules" })).toHaveAttribute(
+    expect(screen.getByRole("radio", { name: "By rules" })).toHaveAttribute(
       "aria-checked",
       "true"
     )
-    expect(screen.getByRole("radio", { name: "Open" })).toHaveAttribute(
+    expect(screen.getByRole("radio", { name: "Everyone sees everyone" })).toHaveAttribute(
       "aria-checked",
       "false"
     )
 
-    await user.click(screen.getByRole("button", { name: "Tools" }))
+    await user.click(screen.getByRole("button", { name: "More" }))
     await user.click(
       await screen.findByRole("menuitem", { name: "Edit as JSON" })
     )
@@ -116,7 +116,10 @@ describe("NetworkAccessPage", () => {
     expect((editor as HTMLTextAreaElement).value).toContain(
       '"Block SSH to NAS"'
     )
-    await user.click(screen.getByRole("button", { name: "Back to rules" }))
+    await user.click(screen.getByRole("button", { name: "More" }))
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Back to rules" })
+    )
     expect(await screen.findByTestId("rules-card")).toBeInTheDocument()
   })
 
@@ -126,12 +129,12 @@ describe("NetworkAccessPage", () => {
     renderWithProviders(<NetworkAccessPage networkId={NETWORK_ID} />)
 
     expect(await screen.findByText("Block SSH to NAS")).toBeInTheDocument()
-    await user.click(screen.getByRole("radio", { name: "Open" }))
+    await user.click(screen.getByRole("radio", { name: "Everyone sees everyone" }))
     const dialog = screen.getByRole("dialog")
     expect(dialog).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus()
     await user.click(screen.getByRole("button", { name: "Cancel" }))
-    expect(screen.getByRole("radio", { name: "Rules" })).toHaveAttribute(
+    expect(screen.getByRole("radio", { name: "By rules" })).toHaveAttribute(
       "aria-checked",
       "true"
     )
@@ -145,11 +148,9 @@ describe("NetworkAccessPage", () => {
 
       expect(await screen.findByText("Block SSH to NAS")).toBeInTheDocument()
       await waitFor(() =>
-        expect(screen.getByRole("radio", { name: "Rules" })).toBeDisabled()
+        expect(screen.getByRole("radio", { name: "By rules" })).toBeDisabled()
       )
-      expect(
-        screen.queryByRole("button", { name: "Add rule" })
-      ).not.toBeInTheDocument()
+      expect(screen.queryByTestId("access-add-rule")).not.toBeInTheDocument()
       expect(
         screen.queryByRole("button", { name: "Actions for Block SSH to NAS" })
       ).not.toBeInTheDocument()

@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 
 import {
+  AccessMoreMenu,
   AccessSubnets,
   AccessTagsGroups,
-  AccessTools,
+  AccessTestDialog,
 } from "@/components/access/access-accordions"
 import {
   accessRules,
@@ -54,18 +55,15 @@ export const TagsAndGroupsEmpty: Story = {
   ),
 }
 
-export const Tools: Story = {
+export const MoreMenu: Story = {
   render: () => (
     <div className="max-w-3xl">
-      <AccessTools
+      <AccessMoreMenu
         canAdmin
-        canTest
         jsonMode={false}
         networkId="net-home-lab"
-        onHighlightRule={() => undefined}
         onToggleJson={() => undefined}
         refresh={refresh}
-        rules={accessRules}
         subjects={accessSubjects}
         users={users}
         versions={policyVersions}
@@ -74,20 +72,31 @@ export const Tools: Story = {
   ),
 }
 
-export const ToolsNoHistory: Story = {
+export const MoreMenuNoHistory: Story = {
   render: () => (
-    <AccessTools
+    <AccessMoreMenu
       canAdmin={false}
-      canTest={false}
       jsonMode={false}
       networkId="net-home-lab"
-      onHighlightRule={() => undefined}
       onToggleJson={() => undefined}
       refresh={refresh}
-      rules={[]}
       subjects={accessSubjects}
       users={users}
       versions={[]}
+    />
+  ),
+}
+
+export const TestDialog: Story = {
+  render: () => (
+    <AccessTestDialog
+      canTest
+      networkId="net-home-lab"
+      onOpenChange={() => undefined}
+      onResult={() => undefined}
+      open
+      rules={accessRules}
+      subjects={accessSubjects}
     />
   ),
 }

@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest"
 import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
-import { AccessTools } from "@/components/access/access-accordions"
-import { DOCUMENT, NETWORK_ID, SUBJECTS, VERSIONS } from "./access-fixtures"
+import { AccessTestDialog } from "@/components/access/access-accordions"
+import { DOCUMENT, NETWORK_ID, SUBJECTS } from "./access-fixtures"
 import { renderWithProviders } from "./test-utils"
 
 function stubApi() {
@@ -58,26 +58,17 @@ describe("access test dialog", () => {
     stubApi()
     const onHighlightRule = vi.fn()
     renderWithProviders(
-      <AccessTools
-        canAdmin
+      <AccessTestDialog
         canTest
-        jsonMode={false}
-        mode="rules"
         networkId={NETWORK_ID}
-        onHighlightRule={onHighlightRule}
-        onToggleJson={vi.fn()}
-        refresh={async () => undefined}
+        onOpenChange={vi.fn()}
+        onResult={onHighlightRule}
+        open
         rules={DOCUMENT.rules}
         subjects={SUBJECTS}
-        users={[]}
-        versions={VERSIONS}
       />
     )
 
-    await userEvent.click(screen.getByRole("button", { name: "Tools" }))
-    await userEvent.click(
-      await screen.findByRole("menuitem", { name: /Test access/i })
-    )
     const dialog = await screen.findByRole("dialog")
 
     await pick("From", "nas-01")

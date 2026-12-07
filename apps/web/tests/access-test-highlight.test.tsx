@@ -15,11 +15,9 @@ function renderRules(highlightIndex: number | null) {
       <AccessRules
         busy={false}
         canEdit
-        chains={DOCUMENT.chains}
         errors={{}}
         highlightIndex={highlightIndex}
         networkId={NETWORK_ID}
-        onChangeChain={vi.fn()}
         onChangeRule={vi.fn()}
         onCreateRule={vi.fn()}
         onDeleteRule={vi.fn()}
@@ -54,9 +52,8 @@ describe("test-access highlighting", () => {
     )
   })
 
-  it("orders the list and shows the default-action row at the end", () => {
+  it("keeps the list in policy order", () => {
     renderRules(null)
-    expect(screen.getByText(/^Everything else:/)).toBeInTheDocument()
     const rows = screen.getAllByTestId(/^rule-row-/)
     expect(rows[0]).toHaveTextContent("Block SSH to NAS")
     expect(rows[1]).toHaveTextContent("LAN to VPS")

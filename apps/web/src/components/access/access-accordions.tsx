@@ -6,6 +6,7 @@ import {
   CheckCircle2Icon,
   HistoryIcon,
   LockIcon,
+  MoreHorizontalIcon,
   NetworkIcon,
   PlusIcon,
   RotateCcwIcon,
@@ -13,7 +14,6 @@ import {
   TagIcon,
   Trash2Icon,
   UsersIcon,
-  WrenchIcon,
   XCircleIcon,
   XIcon,
 } from "lucide-react"
@@ -1354,128 +1354,151 @@ function HistoryDialog({
   )
 }
 
-/* ------------------------------------------------------------------- toolbar */
+/* ------------------------------------------------------------------- dialogs */
 
-export function AccessTools({
+/**
+ * The access test dialog. It stays open after a run: the verdict is shown here
+ * and the deciding rule is highlighted in the list behind it.
+ */
+export function AccessTestDialog({
+  open,
+  onOpenChange,
   subjects,
+  networkId,
   rules,
+  canTest,
+  onResult,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  subjects: AccessSubjects
+  networkId: string
+  rules: AccessRule[]
+  canTest: boolean
+  onResult: (index: number | null) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <Dialog onOpenChange={onOpenChange} open={open}>
+      <DialogContent size="md">
+        <DialogHeader>
+          <DialogTitle>{t("accessA.accordion.test")}</DialogTitle>
+        </DialogHeader>
+        <TestAccessForm
+          canTest={canTest}
+          networkId={networkId}
+          onResult={onResult}
+          rules={rules}
+          subjects={subjects}
+        />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/**
+ * The "•••" menu next to "Add rule": history, the compiled ACL, subnets and the
+ * JSON editing view. Everything here is secondary; the page itself stays one
+ * level deep.
+ */
+export function AccessMoreMenu({
+  subjects,
   versions,
   users,
   networkId,
   canAdmin,
-  canTest,
   jsonMode,
-  onHighlightRule,
   onToggleJson,
   refresh,
 }: {
   subjects: AccessSubjects
-  rules: AccessRule[]
   versions: ListNetworkPolicyVersions200Item[]
   users: ListUsers200Item[]
   networkId: string
   canAdmin: boolean
-  canTest: boolean
   jsonMode: boolean
-  onHighlightRule: (index: number | null) => void
   onToggleJson: () => void
   refresh: () => Promise<void>
 }) {
   const { t } = useTranslation()
-  const [testOpen, setTestOpen] = useState(false)
   const [compiledOpen, setCompiledOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [subnetsOpen, setSubnetsOpen] = useState(false)
 
   return (
     <>
-      <div
-        className="flex min-w-0 flex-wrap items-center gap-1.5"
-        data-testid="access-tools"
-      >
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                aria-label={t("accessA.tools.label")}
-                size="sm"
-                type="button"
-                variant="outline"
-              />
-            }
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              aria-label={t("accessRedesign.toolbar.more")}
+              className="px-2"
+              size="sm"
+              type="button"
+              variant="outline"
+            />
+          }
+        >
+          <MoreHorizontalIcon aria-hidden="true" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem
+            className="max-sm:min-h-11"
+            onClick={() => setHistoryOpen(true)}
           >
-            <WrenchIcon aria-hidden="true" />
-            <span className="max-sm:sr-only">{t("accessA.tools.label")}</span>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            <DropdownMenuItem
-              className="max-sm:min-h-11"
-              onClick={() => setTestOpen(true)}
-            >
-              <CheckCircle2Icon aria-hidden="true" />
-              {t("accessA.accordion.test")}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              className="max-sm:min-h-11"
-              onClick={() => setHistoryOpen(true)}
-            >
-              <HistoryIcon aria-hidden="true" />
-              {t("accessA.accordion.history")}
-              {versions.length > 0 ? (
-                <span
-                  aria-hidden="true"
-                  className="ml-auto font-mono text-[12px] text-fg-2"
-                >
-                  #{versions[0]!.version}
-                </span>
-              ) : null}
-            </DropdownMenuItem>
-            <div className="mt-1 border-t border-line px-3 pt-2 pb-1 text-[11px] font-semibold tracking-[0.05em] text-fg-2 uppercase">
-              {t("accessA.tools.advanced")}
-            </div>
-            <DropdownMenuItem
-              className="max-sm:min-h-11"
-              onClick={() => setCompiledOpen(true)}
-            >
-              <SquareTerminalIcon aria-hidden="true" />
-              {t("accessA.tools.technical")}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              className="max-sm:min-h-11"
-              disabled={!jsonMode && !canAdmin}
-              onClick={onToggleJson}
-            >
-              <BracesIcon aria-hidden="true" />
-              {jsonMode
-                ? t("accessA.json.backToRules")
-                : t("accessA.tools.json")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-
-      <Dialog onOpenChange={setTestOpen} open={testOpen}>
-        <DialogContent size="md">
-          <DialogHeader>
-            <DialogTitle>{t("accessA.accordion.test")}</DialogTitle>
-          </DialogHeader>
-          {/* The dialog stays open: the verdict is shown here, and the
-              deciding rule is highlighted in the list behind it. */}
-          <TestAccessForm
-            canTest={canTest}
-            networkId={networkId}
-            onResult={onHighlightRule}
-            rules={rules}
-            subjects={subjects}
-          />
-        </DialogContent>
-      </Dialog>
+            <HistoryIcon aria-hidden="true" />
+            {t("accessRedesign.more.history")}
+            {versions.length > 0 ? (
+              <span
+                aria-hidden="true"
+                className="ml-auto font-mono text-[12px] text-fg-2"
+              >
+                #{versions[0]!.version}
+              </span>
+            ) : null}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className="max-sm:min-h-11"
+            onClick={() => setCompiledOpen(true)}
+          >
+            <SquareTerminalIcon aria-hidden="true" />
+            {t("accessRedesign.more.technical")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className="max-sm:min-h-11"
+            onClick={() => setSubnetsOpen(true)}
+          >
+            <NetworkIcon aria-hidden="true" />
+            {t("accessRedesign.more.subnets")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className="max-sm:min-h-11"
+            disabled={!jsonMode && !canAdmin}
+            onClick={onToggleJson}
+          >
+            <BracesIcon aria-hidden="true" />
+            {jsonMode
+              ? t("accessRedesign.more.backToRules")
+              : t("accessRedesign.more.json")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       <Dialog onOpenChange={setCompiledOpen} open={compiledOpen}>
         <DialogContent size="lg">
           <DialogHeader>
-            <DialogTitle>{t("accessA.tools.technical")}</DialogTitle>
+            <DialogTitle>{t("accessRedesign.more.technical")}</DialogTitle>
           </DialogHeader>
           <CompiledAclBody networkId={networkId} subjects={subjects} />
+        </DialogContent>
+      </Dialog>
+
+      <Dialog onOpenChange={setSubnetsOpen} open={subnetsOpen}>
+        <DialogContent size="md">
+          <DialogHeader>
+            <DialogTitle>{t("accessRedesign.subnets.title")}</DialogTitle>
+          </DialogHeader>
+          <AccessSubnets subjects={subjects} />
         </DialogContent>
       </Dialog>
 

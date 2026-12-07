@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { CheckCircle2Icon, ListChecksIcon, NetworkIcon } from "lucide-react"
+import { CheckCircle2Icon } from "lucide-react"
 
 import {
   useGetPolicySubjects,
@@ -14,20 +14,25 @@ import {
   type NetworkShellData,
 } from "@/components/network/network-shell"
 import {
-  AccessSubnets,
+  AccessMoreMenu,
+  AccessTestDialog,
   AccessTagsGroups,
-  AccessTools,
 } from "@/components/access/access-accordions"
 import { AccessJsonEditor } from "@/components/access/access-json-editor"
 import {
   AccessModeSwitch,
   ModeChangeDialog,
 } from "@/components/access/access-mode-switch"
-import { AccessRules } from "@/components/access/access-rules"
+import {
+  AccessRules,
+  type RuleEditing,
+} from "@/components/access/access-rules"
+import { AccessMatrix } from "@/components/access/access-matrix"
+import { DefaultActionsRow } from "@/components/access/default-actions"
 import { Button } from "@/components/ui/button"
-import { Segmented } from "@/components/ui/segmented"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAccessPolicy } from "@/hooks/use-access-policy"
+import { defaultAccessRule } from "@/lib/access-policy"
 
 const EMPTY_SUBJECTS: GetPolicySubjects200 = {
   devices: [],
@@ -36,8 +41,6 @@ const EMPTY_SUBJECTS: GetPolicySubjects200 = {
   subnets: [],
   hosts: [],
 }
-
-type DataTab = "rules" | "data" | "subnets"
 
 export function NetworkAccessPage({ networkId }: { networkId: string }) {
   return (
@@ -61,9 +64,12 @@ function AccessTab({ data }: { data: NetworkShellData }) {
   const users = usersQuery.data?.data ?? []
   const canEdit = isAdmin
 
-  const [tab, setTab] = useState<DataTab>("rules")
   const [highlightIndex, setHighlightIndex] = useState<number | null>(null)
   const [jsonConfirm, setJsonConfirm] = useState(false)
+  const [editing, setEditing] = useState<RuleEditing | null>(null)
+  const [testOpen, setTestOpen] = useState(false)
+  const [defaultsOpen, setDefaultsOpen] = useState(false)
+  const [defaultsAdvanced, setDefaultsAdvanced] = useState(false)
 
   if (editor.loading || (subjectsQuery.isLoading && !subjectsQuery.data)) {
     return (
@@ -103,35 +109,58 @@ function AccessTab({ data }: { data: NetworkShellData }) {
     void editor.changeMode("json")
   }
 
+  const addRule = () => {
+    setEditing({ index: null, rule: defaultAccessRule() })
+  }
+
   return (
     <div
       className="flex min-w-0 flex-col gap-3 max-sm:-mx-1"
       data-testid="access-page"
     >
-      <div className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-2">
-        <div className="min-w-0 flex-1">
-          <AccessModeSwitch
-            disabled={!canEdit || editor.saving}
-            onChange={(next) => void editor.changeMode(next)}
-            value={editor.mode}
+      <div
+        className="flex min-w-0 flex-wrap items-center gap-2"
+        data-testid="access-toolbar"
+      >
+        <AccessModeSwitch
+          disabled={!canEdit || editor.saving}
+          onChange={(next) => void editor.changeMode(next)}
+          value={editor.mode}
+        />
+        <span className="hidden flex-1 sm:block" />
+        <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full">
+          <Button
+            className="max-sm:h-11 max-sm:flex-1"
+            onClick={() => setTestOpen(true)}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            {t("accessRedesign.toolbar.check")}
+          </Button>
+          {!jsonMode && canEdit ? (
+            <Button
+              className="max-sm:h-11 max-sm:flex-1"
+              data-testid="access-add-rule"
+              disabled={editor.saving}
+              onClick={addRule}
+              size="sm"
+              type="button"
+            >
+              {t("accessRedesign.toolbar.addRule")}
+            </Button>
+          ) : null}
+          <AccessMoreMenu
+            canAdmin={canEdit}
+            jsonMode={jsonMode}
+            networkId={networkId}
+            onToggleJson={toggleJson}
+            refresh={editor.refresh}
+            subjects={subjects}
+            users={users}
+            versions={versions}
           />
         </div>
-        <AccessTools
-          canAdmin={canEdit}
-          canTest={canManage}
-          jsonMode={jsonMode}
-          networkId={networkId}
-          onHighlightRule={(index) => {
-            setHighlightIndex(index)
-            if (index !== null) setTab("rules")
-          }}
-          onToggleJson={toggleJson}
-          refresh={editor.refresh}
-          rules={editor.document.rules}
-          subjects={subjects}
-          users={users}
-          versions={versions}
-        />
       </div>
 
       {editor.generalError ? (
@@ -163,68 +192,6 @@ function AccessTab({ data }: { data: NetworkShellData }) {
         </section>
       ) : null}
 
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        {jsonMode ? (
-          <>
-            <Button
-              disabled={editor.saving}
-              onClick={toggleJson}
-              size="sm"
-              type="button"
-              variant="outline"
-            >
-              {t("accessA.json.backToRules")}
-            </Button>
-          </>
-        ) : (
-          <Segmented
-            className="min-w-0 max-sm:w-full max-sm:[&>button]:h-11 max-sm:[&>button]:flex-1"
-            label={t("accessA.tabs.label")}
-            onValueChange={setTab}
-            options={[
-              {
-                value: "rules" as const,
-                label: (
-                  <span className="inline-flex items-center gap-1.5">
-                    <ListChecksIcon aria-hidden="true" className="size-4" />
-                    {t("accessA.tabs.rules")}
-                    <span className="text-[12px] font-normal text-fg-2">
-                      {editor.document.rules.length}
-                    </span>
-                  </span>
-                ),
-              },
-              {
-                value: "data" as const,
-                label: (
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="sm:hidden">
-                      {t("accessA.tabs.dataShort")}
-                    </span>
-                    <span className="max-sm:hidden">
-                      {t("accessA.tabs.data")}
-                    </span>
-                    <span className="text-[12px] font-normal text-fg-2">
-                      {subjects.tags.length + subjects.userGroups.length}
-                    </span>
-                  </span>
-                ),
-              },
-              {
-                value: "subnets" as const,
-                label: (
-                  <span className="inline-flex items-center gap-1.5">
-                    <NetworkIcon aria-hidden="true" className="size-4" />
-                    {t("accessA.tabs.subnets")}
-                  </span>
-                ),
-              },
-            ]}
-            value={tab}
-          />
-        )}
-      </div>
-
       {jsonMode ? (
         <AccessJsonEditor
           canEdit={canEdit}
@@ -233,43 +200,71 @@ function AccessTab({ data }: { data: NetworkShellData }) {
           networkId={networkId}
           onSaved={() => editor.refresh()}
         />
-      ) : null}
+      ) : (
+        <>
+          <AccessRules
+            busy={editor.saving}
+            canEdit={canEdit}
+            editing={editing}
+            errors={editor.ruleErrors}
+            generalError={editor.generalError}
+            highlightIndex={highlightIndex}
+            networkId={networkId}
+            onChangeRule={editor.updateRule}
+            onCreateRule={editor.addRule}
+            onDeleteRule={editor.deleteRule}
+            onDuplicateRule={editor.duplicateRule}
+            onEditingChange={setEditing}
+            onMoveRule={editor.moveRule}
+            onReorderRule={editor.reorderRule}
+            onSaveRule={editor.saveWholeRule}
+            onUndoDelete={editor.insertRule}
+            rules={editor.document.rules}
+            subjects={subjects}
+          />
 
-      {!jsonMode && tab === "rules" ? (
-        <AccessRules
-          busy={editor.saving}
-          canEdit={canEdit}
-          chains={editor.document.chains}
-          enforced={editor.mode !== "open"}
-          errors={editor.ruleErrors}
-          generalError={editor.generalError}
-          highlightIndex={highlightIndex}
-          networkId={networkId}
-          onChangeChain={editor.changeChain}
-          onChangeRule={editor.updateRule}
-          onCreateRule={editor.addRule}
-          onDeleteRule={editor.deleteRule}
-          onDuplicateRule={editor.duplicateRule}
-          onMoveRule={editor.moveRule}
-          onReorderRule={editor.reorderRule}
-          onSaveRule={editor.saveWholeRule}
-          onUndoDelete={editor.insertRule}
-          rules={editor.document.rules}
-          subjects={subjects}
-        />
-      ) : null}
+          <section className="min-w-0 rounded-xl bg-card px-3 pt-2 pb-1 shadow-sm ring-1 ring-line">
+            <DefaultActionsRow
+              advancedExpanded={defaultsAdvanced}
+              chains={editor.document.chains}
+              disabled={!canEdit || editor.saving}
+              expanded={defaultsOpen}
+              onChange={editor.changeChain}
+              onToggleAdvanced={() =>
+                setDefaultsAdvanced((current) => !current)
+              }
+              onToggleExpanded={() => {
+                const next = !defaultsOpen
+                setDefaultsOpen(next)
+                if (!next) setDefaultsAdvanced(false)
+              }}
+            />
+          </section>
 
-      {!jsonMode && tab === "data" ? (
-        <AccessTagsGroups
-          canEdit={canEdit}
-          refresh={editor.refresh}
-          subjects={subjects}
-        />
-      ) : null}
+          <AccessMatrix
+            chains={editor.document.chains}
+            enforced={editor.mode !== "open"}
+            rules={editor.document.rules}
+            subjects={subjects}
+          />
 
-      {!jsonMode && tab === "subnets" ? (
-        <AccessSubnets subjects={subjects} />
-      ) : null}
+          <AccessTagsGroups
+            canEdit={canEdit}
+            refresh={editor.refresh}
+            subjects={subjects}
+          />
+        </>
+      )}
+
+      <AccessTestDialog
+        canTest={canManage}
+        networkId={networkId}
+        onOpenChange={setTestOpen}
+        onResult={setHighlightIndex}
+        open={testOpen}
+        rules={editor.document.rules}
+        subjects={subjects}
+      />
 
       <ModeChangeDialog
         onConfirm={() => {

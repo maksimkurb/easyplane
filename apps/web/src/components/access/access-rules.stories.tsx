@@ -2,11 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 
 import { AccessRules } from "@/components/access/access-rules"
 import type { AccessRule } from "@/lib/access-policy"
-import {
-  accessChains,
-  accessRules,
-  accessSubjects,
-} from "../../../.storybook/fixtures/access"
+import { accessRules, accessSubjects } from "../../../.storybook/fixtures/access"
 
 const noop = () => undefined
 
@@ -17,12 +13,10 @@ const meta = {
     rules: accessRules,
     subjects: accessSubjects,
     networkId: "net-home-lab",
-    chains: accessChains,
     canEdit: true,
     busy: false,
     errors: {},
     highlightIndex: null,
-    enforced: true,
     onChangeRule: noop,
     onSaveRule: noop,
     onDeleteRule: noop,
@@ -31,7 +25,6 @@ const meta = {
     onReorderRule: noop,
     onDuplicateRule: noop,
     onCreateRule: noop,
-    onChangeChain: noop,
   },
   render: (args) => (
     <div className="max-w-4xl">
@@ -58,7 +51,9 @@ export const ReadOnly: Story = { args: { canEdit: false } }
 
 export const Busy: Story = { args: { busy: true } }
 
-export const NotEnforced: Story = { args: { enforced: false } }
+export const Editing: Story = {
+  args: { editing: { index: 1, rule: accessRules[1]! } },
+}
 
 export const LongCidrs: Story = {
   args: {
