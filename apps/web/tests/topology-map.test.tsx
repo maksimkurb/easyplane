@@ -284,7 +284,7 @@ describe("topology map", () => {
     expect(screen.getByLabelText("Relay-capable")).toBeInTheDocument()
     expect(screen.getByText("relays 2")).toBeInTheDocument()
     const card = container.firstElementChild as HTMLElement
-    expect(card.getAttribute("title")).toContain("NAT PortRestricted")
+    expect(card.getAttribute("title")).toContain("NAT Port restricted")
     expect(card.getAttribute("title")).toContain("203.0.113.10")
   })
 

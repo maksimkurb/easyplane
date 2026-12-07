@@ -8,6 +8,7 @@ import type {
 } from "@/api/generated/model"
 import { DeviceStatusBadges } from "@/components/device-status"
 import { Badge } from "@/components/ui/badge"
+import { natTypeLabel } from "@/lib/nat-type"
 import {
   Sheet,
   SheetContent,
@@ -137,8 +138,14 @@ export function DeviceDrawer({
                 mono
                 value={node.virtualIpv4}
               />
-              <Info label={t("topology.natType")} value={node.natType} />
-              <Info label={t("topology.tcpNatType")} value={node.tcpNatType} />
+              <Info
+                label={t("topology.natType")}
+                value={natTypeLabel(t, node.natType)}
+              />
+              <Info
+                label={t("topology.tcpNatType")}
+                value={natTypeLabel(t, node.tcpNatType)}
+              />
               <Info label={t("devices.version")} mono value={node.version} />
               <Info
                 label={t("topology.publicIps")}
@@ -368,7 +375,7 @@ export function DeviceDrawer({
                             {route.nextHopPeerId}
                           </TableCell>
                           <TableCell className="text-[10px]">
-                            {route.natType}
+                            {natTypeLabel(t, route.natType)}
                           </TableCell>
                         </TableRow>
                       ))}

@@ -31,6 +31,7 @@ import { DeviceIcon } from "@/components/device/device-icon"
 import { ExitNodeBadge, type ExitNodeState } from "@/components/exit-node-badge"
 import { WireguardIcon } from "@/components/device/wireguard-badge"
 import { Badge } from "@/components/ui/badge"
+import { natTypeLabel } from "@/lib/nat-type"
 import { layoutTopology } from "@/lib/topology-layout"
 import { cn } from "@/lib/utils"
 
@@ -240,12 +241,12 @@ export function TopologyNodeCard({
           ) : null}
         </div>
         {exitNode !== "none" ? (
-          <span className="absolute -bottom-2 left-2 bg-card">
+          <div className="mt-1 flex min-w-0">
             <ExitNodeBadge
               className="px-1.5 py-0 text-[11px]"
               state={exitNode}
             />
-          </span>
+          </div>
         ) : null}
       </div>
     )
@@ -256,7 +257,7 @@ export function TopologyNodeCard({
     node.virtualIpv4 ? `IP ${node.virtualIpv4}` : null,
     wireguard
       ? "WireGuard"
-      : `NAT ${node.natType}${node.tcpNatType !== "Unknown" ? ` (tcp ${node.tcpNatType})` : ""}`,
+      : `NAT ${natTypeLabel(t, node.natType)}${node.tcpNatType !== "Unknown" ? ` (tcp ${natTypeLabel(t, node.tcpNatType)})` : ""}`,
     node.publicIps.length > 0 ? `Public ${node.publicIps.join(", ")}` : null,
     node.version ? `EasyTier ${node.version}` : null,
     node.relaysFor.length > 0
@@ -309,7 +310,7 @@ export function TopologyNodeCard({
       {!compact ? (
         <div className="mt-1.5 flex flex-wrap items-center gap-1">
           <Badge className="text-fg px-1.5 py-0 text-[11px]" variant="outline">
-            {node.natType}
+            {natTypeLabel(t, node.natType)}
           </Badge>
           {wireguard ? (
             <Badge
