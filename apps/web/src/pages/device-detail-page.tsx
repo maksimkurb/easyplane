@@ -1,20 +1,15 @@
-import { useState, type ReactNode } from "react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useLocation, useParams } from "wouter"
 import {
-  AlertTriangleIcon,
   BanIcon,
   ChevronRightIcon,
-  ClockIcon,
-  LockIcon,
   MoreHorizontalIcon,
   PencilIcon,
-  RadioTowerIcon,
   RefreshCwIcon,
   ShieldCheckIcon,
   TagIcon,
   TrashIcon,
-  WifiOffIcon,
 } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
@@ -38,27 +33,25 @@ import {
 } from "@/api/generated/easyplane"
 import { AnchorRemovalDialog } from "@/components/anchor-removal-dialog"
 import { useAuth } from "@/auth/auth-context"
-import { ExitNodeBadge } from "@/components/exit-node-badge"
 import { PageContainer } from "@/components/layout/page-container"
 import { LoadError } from "@/components/shared/load-error"
 import { NotFound } from "@/components/shared/not-found"
 import { ConfirmDialog } from "@/components/device/confirm-dialog"
-import { DeviceAccessCard } from "@/components/device-access-card"
 import { DeviceConnectionsCard } from "@/components/device/device-connections-card"
-import { DeviceDescriptionLine } from "@/components/device/device-description"
-import { DeviceExitCard } from "@/components/device/device-exit-card"
-import { DeviceDetailsCard } from "@/components/device/device-details-card"
+import { DeviceDeviationBanner } from "@/components/device/device-deviation-banner"
 import { DeviceHistoryCard } from "@/components/device/device-history-card"
 import { DeviceIcon } from "@/components/device/device-icon"
-import { DeviceHubCard } from "@/components/device/device-hub-card"
-import { WireguardPortalCard } from "@/components/device/wireguard-portal-card"
+import { DeviceMoreCard } from "@/components/device/device-more-card"
+import { DeviceNetworkFacts } from "@/components/device/device-network-facts"
+import { DeviceOwnerCard } from "@/components/device/device-owner-card"
 import { DeviceRenameDialog } from "@/components/device/device-rename-dialog"
-import { DeviceStatusCell } from "@/components/device/device-status-cell"
+import { DeviceRoleCard } from "@/components/device/device-role-card"
+import { DeviceSharesCard } from "@/components/device/device-shares-card"
 import { DeviceTagsDialog } from "@/components/device/device-tags-dialog"
+import { DeviceStatusDot } from "@/components/device-status"
+import { DeviceUsesCard } from "@/components/device/device-uses-card"
 import { RouteLoadError } from "@/components/routes/route-load-error"
-import { DeviceRoutesCard } from "@/components/routes/device-routes-card"
 import { Button } from "@/components/ui/button"
-import { Chip } from "@/components/ui/chip"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -66,20 +59,25 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
-import { CopyInline } from "@/components/shared/copy-inline"
 import {
-  deviceDisplayName,
-  deviceSecondaryHostname,
   deriveDeviceStatus,
-  type DeviceStatus,
+  deviceDisplayName,
+  deviceStatusLine,
 } from "@/lib/device-status"
-import { osLabel } from "@/lib/device-presentation"
-import { cn } from "@/lib/utils"
-import { formatRelativeTime } from "@/lib/format"
+import {
+  deviceRole,
+  deviceOsSummary,
+  deviceKind,
+} from "@/lib/device-presentation"
 import { retryableQuery } from "@/lib/query-retry"
 
+/**
+ * One device. The header answers "is it working"; the grouped rows answer what
+ * it shares, what it uses and what role it plays. Everything that is an action
+ * lives in the menu or the two links at the end, never in a card of its own.
+ */
 export function DeviceDetailPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { id = "" } = useParams<{ id: string }>()
   const queryClient = useQueryClient()
   const [, navigate] = useLocation()
@@ -202,10 +200,16 @@ export function DeviceDetailPage() {
   }
 
   const name = deviceDisplayName(device)
-  const secondaryHostname = deviceSecondaryHostname(device)
   const status = deriveDeviceStatus(device)
   const blocked = status.kind === "blocked"
   const credentialsMode = device.accessMode === "credentials"
+  const role = t(`redesign.roles.${deviceRole(device.os)}`)
+  const os = deviceOsSummary(device.os)
+  const secondary = [device.description?.trim() || role, os]
+    .filter(Boolean)
+    .join(" · ")
+  const isPhone = deviceKind(device.os) === "phone"
+  const showRole = device.isHub || !isPhone
 
   const askRemoval = (operation: "block" | "delete") => {
     if (credentialsMode && device.effectiveRole === "anchor") {
@@ -260,106 +264,71 @@ export function DeviceDetailPage() {
               {name}
             </span>
           </nav>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-3 sm:flex-nowrap">
-            <span className="grid size-12 flex-none place-items-center rounded-xl bg-surface-2 text-fg-2 ring-1 ring-line">
+
+          <div className="flex items-start gap-3 sm:gap-4">
+            <span className="grid size-12 flex-none place-items-center rounded-xl bg-surface-2 text-fg-2 ring-1 ring-line sm:size-14">
               <DeviceIcon
-                className="size-6"
+                className="size-6 sm:size-7"
                 hostname={device.hostname}
                 os={device.os}
               />
             </span>
+
             <div className="min-w-0 flex-1">
-              <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:[&>*:nth-child(n+2)]:hidden">
-                <h1
-                  className="min-w-0 truncate text-[22px] leading-7 font-semibold tracking-[-0.018em] sm:text-2xl sm:leading-8"
-                  id="page-title"
-                >
-                  {name}
-                </h1>
-                {device.isHub ? (
-                  <Chip>
-                    <RadioTowerIcon aria-hidden="true" className="size-3" />
-                    {t("devices.detail.hub.badge")}
-                  </Chip>
-                ) : null}
-                <ExitNodeBadge state={device.exitNode} />
-                {device.configManagedLocally ? (
-                  <Chip variant="warn">{t("devices.localConfig")}</Chip>
-                ) : null}
-              </div>
-              <DeviceDescriptionLine
-                canManage={canManage}
-                className="mt-0.5"
-                description={device.description}
-                deviceId={device.id}
-              />
-              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-fg-3">
-                <DeviceStatusCell device={device} />
-                {device.virtualIpv4 ? (
-                  <CopyInline
-                    className="-ml-1.5"
-                    label={t("devices.copyVirtualIp")}
-                    value={device.virtualIpv4}
-                  />
-                ) : null}
-                <span className="max-sm:hidden" title={osLabel(device.os)}>
-                  {osLabel(device.os)}
+              <h1
+                className="min-w-0 truncate text-[22px] leading-7 font-semibold tracking-[-0.018em] sm:text-2xl sm:leading-8"
+                id="page-title"
+              >
+                {name}
+              </h1>
+              <div className="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 text-[15px]">
+                <span className="inline-flex items-center gap-2">
+                  <DeviceStatusDot status={status} />
+                  <span className="font-medium">
+                    {deviceStatusLine(
+                      t,
+                      status,
+                      device.lastSeenAt,
+                      i18n.language
+                    )}
+                  </span>
                 </span>
-                {device.easytierVersion ? (
-                  <span className="max-sm:hidden">
-                    EasyTier {device.easytierVersion}
-                  </span>
-                ) : null}
-                {secondaryHostname ? (
-                  <span className="max-sm:hidden">
-                    {t("deviceStatus.hostname", {
-                      hostname: secondaryHostname,
-                    })}
-                  </span>
+                {secondary ? (
+                  <span className="min-w-0 text-fg-3">{secondary}</span>
                 ) : null}
               </div>
             </div>
 
-            {canManage ? (
-              <div className="flex w-full gap-2 sm:w-auto sm:flex-none">
-                {status.kind === "pending" ? (
-                  <Button
-                    className="flex-1 justify-center sm:flex-none"
-                    disabled={approve.isPending}
-                    onClick={() =>
-                      approve.mutate({ deviceId: device.id, data: {} })
-                    }
-                  >
-                    <ShieldCheckIcon className="size-4" />
-                    {t("common.approve")}
-                  </Button>
-                ) : null}
-                {status.kind === "updating" || status.kind === "push-failed" ? (
-                  <Button
-                    className="flex-1 justify-center sm:flex-none"
-                    disabled={push.isPending}
-                    onClick={() => push.mutate({ deviceId: device.id })}
-                  >
-                    <RefreshCwIcon className="size-4" />
-                    {t("common.retry")}
-                  </Button>
-                ) : null}
-                {status.kind === "online" ? (
-                  <Button
-                    className="flex-1 justify-center sm:flex-none"
-                    disabled={push.isPending}
-                    onClick={() => push.mutate({ deviceId: device.id })}
-                    variant="outline"
-                  >
-                    <RefreshCwIcon className="size-4" />
-                    {t("devices.push")}
-                  </Button>
-                ) : null}
+            <div className="flex flex-none items-center gap-2">
+              {status.kind === "pending" && canManage ? (
+                <Button
+                  disabled={approve.isPending}
+                  onClick={() =>
+                    approve.mutate({ deviceId: device.id, data: {} })
+                  }
+                  size="sm"
+                >
+                  <ShieldCheckIcon className="size-4" />
+                  {t("common.approve")}
+                </Button>
+              ) : null}
+              {status.kind === "push-failed" && canManage ? (
+                <Button
+                  disabled={push.isPending}
+                  onClick={() => push.mutate({ deviceId: device.id })}
+                  size="sm"
+                  variant="outline"
+                >
+                  <RefreshCwIcon className="size-4" />
+                  {t("common.retry")}
+                </Button>
+              ) : null}
+              {canManage ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger
                     render={
                       <Button
-                        aria-label={t("devices.detail.actions")}
+                        aria-label={t("redesign.device.actions")}
                         className="flex-none"
                         size="icon"
                         variant="outline"
@@ -380,7 +349,7 @@ export function DeviceDetailPage() {
                         }
                       >
                         <RefreshCwIcon />
-                        {t("devices.menu.push")}
+                        {t("redesign.device.resend")}
                       </DropdownMenuItem>
                     ) : null}
                     <DropdownMenuItem onClick={() => setRenameOpen(true)}>
@@ -396,7 +365,7 @@ export function DeviceDetailPage() {
                         navigate(`/networks/${device.networkId}/map`)
                       }
                     >
-                      {t("network.tabs.map")}
+                      {t("redesign.device.showOnMap")}
                     </DropdownMenuItem>
                     <div
                       aria-hidden="true"
@@ -410,7 +379,7 @@ export function DeviceDetailPage() {
                         }
                       >
                         <ShieldCheckIcon />
-                        {t("common.unblock")}
+                        {t("redesign.device.unblock")}
                       </DropdownMenuItem>
                     ) : (
                       <DropdownMenuItem
@@ -418,7 +387,7 @@ export function DeviceDetailPage() {
                         onClick={() => askRemoval("block")}
                       >
                         <BanIcon />
-                        {t("common.block")}
+                        {t("redesign.device.block")}
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuItem
@@ -427,121 +396,116 @@ export function DeviceDetailPage() {
                       onClick={() => askRemoval("delete")}
                     >
                       <TrashIcon />
-                      {t("common.remove")}
+                      {t("redesign.device.delete")}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-              </div>
-            ) : null}
+              ) : null}
+            </div>
           </div>
         </PageContainer>
       </section>
 
       <PageContainer className="py-5">
         <div className="flex flex-col gap-5">
-          <DeviceStatusBlock
-            applying={push.isPending}
-            approving={approve.isPending}
-            canManage={canManage}
-            device={device}
-            onApprove={() => approve.mutate({ deviceId: device.id, data: {} })}
-            onRetry={() => push.mutate({ deviceId: device.id })}
-            status={status}
-          />
+          <DeviceDeviationBanner device={device} />
 
-          {/*
-            Two columns from xl. Below it both column wrappers dissolve and the
-            cards share one list ordered by what people act on, so routes and
-            history are not buried under the reference cards.
-          */}
-          <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
-            <div className="contents xl:flex xl:min-w-0 xl:flex-1 xl:flex-col xl:gap-5">
-              <DeviceSlot className="order-1">
-                {routesQuery.isError ? (
-                  <RouteLoadError
-                    onRetry={() => void routesQuery.refetch()}
-                    pending={routesQuery.isFetching}
-                  />
-                ) : null}
-              </DeviceSlot>
-              <DeviceSlot className="order-2">
-                <DeviceRoutesCard device={device} routes={routes} />
-              </DeviceSlot>
-              <DeviceSlot className="order-3">
-                {device.state === "approved" ? (
-                  <DeviceExitCard device={device} />
-                ) : null}
-              </DeviceSlot>
-              <DeviceSlot className="order-5">
-                <DeviceHubCard device={device} />
-              </DeviceSlot>
-              <DeviceSlot className="order-6">
-                {device.isHub ? <WireguardPortalCard device={device} /> : null}
-              </DeviceSlot>
-              <DeviceSlot className="order-4">
-                <DeviceHistoryCard device={device} revisions={revisions} />
-              </DeviceSlot>
+          <div className="flex flex-col gap-6 xl:flex-row xl:items-start xl:gap-7">
+            <div className="contents xl:flex xl:min-w-0 xl:flex-1 xl:flex-col xl:gap-6">
+              <DeviceSharesCard
+                className="order-2 xl:order-none"
+                device={device}
+                routes={routes}
+              />
+              <DeviceUsesCard
+                className="order-1 xl:order-none"
+                device={device}
+                revisions={revisions}
+              />
+
+              <DeviceNetworkFacts
+                className="order-3 xl:hidden"
+                device={device}
+              />
+
+              {showRole ? (
+                <DeviceRoleCard
+                  className="order-5 xl:order-none"
+                  device={device}
+                />
+              ) : null}
+
+              <DeviceMoreCard
+                className="order-6 xl:order-none"
+                device={device}
+                publicIp={publicIp}
+                revisions={revisions}
+              />
+
+              {routesQuery.isError ? (
+                <RouteLoadError
+                  className="order-0 xl:order-none"
+                  onRetry={() => void routesQuery.refetch()}
+                  pending={routesQuery.isFetching}
+                />
+              ) : null}
+
+              <DeviceHistoryCard
+                className="order-7 xl:order-none"
+                device={device}
+                revisions={revisions}
+              />
+
+              {canManage ? (
+                <div className="order-9 flex flex-wrap gap-x-5 gap-y-2 px-1 xl:order-none">
+                  {blocked ? (
+                    <button
+                      className="inline-flex min-h-11 cursor-pointer items-center text-[13.5px] text-fg-2 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                      disabled={approve.isPending}
+                      onClick={() =>
+                        approve.mutate({ deviceId: device.id, data: {} })
+                      }
+                      type="button"
+                    >
+                      {t("redesign.device.unblock")}
+                    </button>
+                  ) : (
+                    <button
+                      className="inline-flex min-h-11 cursor-pointer items-center text-[13.5px] text-fg-2 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                      disabled={block.isPending}
+                      onClick={() => askRemoval("block")}
+                      type="button"
+                    >
+                      {t("redesign.device.block")}
+                    </button>
+                  )}
+                  <button
+                    className="inline-flex min-h-11 cursor-pointer items-center text-[13.5px] text-err hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                    disabled={remove.isPending}
+                    onClick={() => askRemoval("delete")}
+                    type="button"
+                  >
+                    {t("redesign.device.delete")}
+                  </button>
+                </div>
+              ) : null}
             </div>
 
-            <aside className="contents xl:flex xl:w-[340px] xl:min-w-0 xl:flex-none xl:flex-col xl:gap-5">
-              <DeviceSlot className="order-8">
-                <DeviceDetailsCard device={device} publicIp={publicIp} />
-              </DeviceSlot>
-              <DeviceSlot className="order-9">
-                <DeviceAccessCard device={device} />
-              </DeviceSlot>
-              <DeviceSlot className="order-7">
-                <DeviceConnectionsCard
-                  deviceId={device.id}
-                  links={topology?.links ?? []}
-                  loading={topologyQuery.isLoading}
-                  networkId={device.networkId}
-                  nodes={topology?.nodes ?? []}
-                />
-              </DeviceSlot>
+            <aside className="contents xl:flex xl:w-[300px] xl:min-w-0 xl:flex-none xl:flex-col xl:gap-6">
+              <DeviceOwnerCard
+                className="order-4 xl:order-none"
+                device={device}
+              />
+              <DeviceConnectionsCard
+                className="order-8 xl:order-none"
+                deviceId={device.id}
+                links={topology?.links ?? []}
+                loading={topologyQuery.isLoading}
+                networkId={device.networkId}
+                nodes={topology?.nodes ?? []}
+              />
             </aside>
           </div>
-
-          {canManage ? (
-            <section className="rounded-xl bg-card shadow-sm ring-1 ring-line">
-              <div className="px-4 py-4 sm:px-5">
-                <h2 className="text-base leading-6 font-semibold tracking-[-0.006em]">
-                  {t("deviceStatus.danger.title")}
-                </h2>
-              </div>
-              <div className="flex flex-col gap-2 border-t border-line px-4 py-4 sm:flex-row sm:px-5">
-                {blocked ? (
-                  <Button
-                    disabled={approve.isPending}
-                    onClick={() =>
-                      approve.mutate({ deviceId: device.id, data: {} })
-                    }
-                    variant="outline"
-                  >
-                    <ShieldCheckIcon className="size-4" />
-                    {t("common.unblock")}
-                  </Button>
-                ) : (
-                  <Button
-                    disabled={block.isPending}
-                    onClick={() => askRemoval("block")}
-                    variant="outline"
-                  >
-                    <BanIcon className="size-4" />
-                    {t("common.block")}
-                  </Button>
-                )}
-                <Button
-                  disabled={remove.isPending}
-                  onClick={() => askRemoval("delete")}
-                  variant="destructive"
-                >
-                  <TrashIcon className="size-4" />
-                  {t("common.remove")}
-                </Button>
-              </div>
-            </section>
-          ) : null}
         </div>
       </PageContainer>
 
@@ -562,7 +526,9 @@ export function DeviceDetailPage() {
       />
       <ConfirmDialog
         confirmLabel={
-          confirmOperation === "block" ? t("common.block") : t("common.remove")
+          confirmOperation === "block"
+            ? t("redesign.device.block")
+            : t("redesign.device.delete")
         }
         description={
           confirmOperation === "block"
@@ -607,169 +573,5 @@ export function DeviceDetailPage() {
         useRendezvous={network?.useRendezvous ?? false}
       />
     </>
-  )
-}
-
-/**
- * A card's place on the device page. `order-*` sets the position in the single
- * list below xl; the two desktop columns keep their source order. A card that
- * renders nothing leaves no gap.
- */
-function DeviceSlot({
-  className,
-  children,
-}: {
-  className: string
-  children: ReactNode
-}) {
-  return (
-    <div className={cn("min-w-0 empty:hidden xl:order-none", className)}>
-      {children}
-    </div>
-  )
-}
-
-/**
- * Calm explanation of the current state. It replaces the old red "config N
- * isn't applied" alert: offline devices get an explanation, not a scolding and
- * a Retry button that cannot work.
- */
-function DeviceStatusBlock({
-  device,
-  status,
-  canManage,
-  applying,
-  approving,
-  onRetry,
-  onApprove,
-}: {
-  device: {
-    lastPushError: string | null
-    lastSeenAt: string | null
-    appliedRevision: number | null
-  }
-  status: DeviceStatus
-  canManage: boolean
-  applying: boolean
-  approving: boolean
-  onRetry: () => void
-  onApprove: () => void
-}) {
-  const { t, i18n } = useTranslation()
-  if (status.kind === "online") return null
-
-  const relative = formatRelativeTime(device.lastSeenAt, i18n.language)
-  const tone =
-    status.kind === "pending"
-      ? "bg-brand-soft ring-line"
-      : status.kind === "updating"
-        ? "bg-warn-soft ring-warn-line"
-        : status.kind === "push-failed"
-          ? "bg-err-soft ring-err-line"
-          : "bg-surface-2 ring-line"
-  const iconTone =
-    status.kind === "pending"
-      ? "text-brand-text"
-      : status.kind === "updating"
-        ? "text-warn"
-        : status.kind === "push-failed"
-          ? "text-err"
-          : "text-fg-3"
-
-  // A title, plus a fact worth reading (last seen, revision, device error).
-  const content = ((): { title: string; body?: string } => {
-    switch (status.kind) {
-      case "blocked":
-        return { title: t("deviceStatus.block.blockedTitle") }
-      case "pending":
-        return { title: t("deviceStatus.block.pendingTitle") }
-      case "offline":
-        return {
-          title: t("deviceStatus.block.offlineTitle"),
-          body:
-            status.pendingRevision !== null
-              ? t("deviceStatus.block.offlinePending", {
-                  revision: status.pendingRevision,
-                  when: relative ?? t("common.none"),
-                })
-              : t("deviceStatus.block.offlineBody", {
-                  when: relative ?? t("common.none"),
-                }),
-        }
-      case "updating":
-        return {
-          title: t("deviceStatus.block.updatingTitle", {
-            revision: status.pendingRevision ?? device.appliedRevision ?? "—",
-          }),
-          body: t("deviceStatus.block.updatingBody", {
-            applied: device.appliedRevision ?? "—",
-          }),
-        }
-      case "push-failed":
-        return {
-          title: t("deviceStatus.block.pushFailedTitle"),
-          body: status.reason
-            ? t("deviceStatus.block.pushFailedReason", {
-                reason: status.reason,
-              })
-            : undefined,
-        }
-      default:
-        return { title: "" }
-    }
-  })()
-
-  const icon =
-    status.kind === "blocked" ? (
-      <LockIcon aria-hidden="true" className="size-4" />
-    ) : status.kind === "pending" ? (
-      <ClockIcon aria-hidden="true" className="size-4" />
-    ) : status.kind === "offline" ? (
-      <WifiOffIcon aria-hidden="true" className="size-4" />
-    ) : status.kind === "updating" ? (
-      <RefreshCwIcon aria-hidden="true" className="size-4" />
-    ) : (
-      <AlertTriangleIcon aria-hidden="true" className="size-4" />
-    )
-
-  return (
-    <section
-      className={`flex flex-wrap items-start gap-3 rounded-xl px-4 py-3.5 ring-1 ${tone}`}
-      role="status"
-    >
-      <span aria-hidden="true" className={`mt-0.5 ${iconTone}`}>
-        {icon}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-semibold">{content.title}</p>
-        {content.body ? (
-          <p className="mt-0.5 text-[13px] break-words text-fg-2">
-            {content.body}
-          </p>
-        ) : null}
-      </div>
-      {canManage && status.kind === "pending" ? (
-        <Button
-          className="flex-none max-sm:w-full"
-          disabled={approving}
-          onClick={onApprove}
-        >
-          <ShieldCheckIcon className="size-4" />
-          {t("common.approve")}
-        </Button>
-      ) : null}
-      {canManage &&
-      (status.kind === "updating" || status.kind === "push-failed") ? (
-        <Button
-          className="flex-none max-sm:w-full"
-          disabled={applying}
-          onClick={onRetry}
-          variant="outline"
-        >
-          <RefreshCwIcon className="size-4" />
-          {t("common.retry")}
-        </Button>
-      ) : null}
-    </section>
   )
 }

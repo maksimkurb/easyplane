@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { useQueryClient } from "@tanstack/react-query"
 import {
   ChevronDownIcon,
+  ChevronRightIcon,
   ChevronUpIcon,
   Columns2Icon,
   HistoryIcon,
@@ -44,7 +45,7 @@ import {
 } from "@/components/ui/select"
 import { formatDateTime, formatRelativeTime } from "@/lib/format"
 import { diffRevisions, formatDiffValue } from "@/lib/revision-diff"
-import { groupConsecutive } from "@/lib/sequence"
+import { groupRevisions } from "@/lib/revision-history"
 
 const INITIAL_REVISIONS = 5
 
@@ -56,9 +57,11 @@ const INITIAL_REVISIONS = 5
 export function DeviceHistoryCard({
   device,
   revisions,
+  className,
 }: {
   device: GetDevice200
   revisions: ListDeviceRevisions200Item[]
+  className?: string
 }) {
   const { t, i18n } = useTranslation()
   const { canManage } = useAuth()
@@ -66,6 +69,7 @@ export function DeviceHistoryCard({
   const [newOpen, setNewOpen] = useState(false)
   const [diffOpen, setDiffOpen] = useState(false)
   const [expanded, setExpanded] = useState(false)
+  const [policyOpen, setPolicyOpen] = useState<Record<string, boolean>>({})
   const [rollbackTarget, setRollbackTarget] = useState<number | null>(null)
   const latest = revisions[0]
   const shown = expanded ? revisions : revisions.slice(0, INITIAL_REVISIONS)
@@ -135,7 +139,9 @@ export function DeviceHistoryCard({
   }
 
   return (
-    <section className="rounded-xl bg-card shadow-sm ring-1 ring-line">
+    <section
+      className={`min-w-0 rounded-xl bg-card shadow-sm ring-1 ring-line ${className ?? ""}`}
+    >
       <div className="flex flex-col gap-2 px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 sm:px-5">
         <div className="min-w-0 flex-1">
           <h2 className="text-base leading-6 font-semibold tracking-[-0.006em]">
@@ -182,46 +188,93 @@ export function DeviceHistoryCard({
             <span>{t("audit.when")}</span>
             <span />
           </div>
-          {groupConsecutive(shown, (revision) =>
-            `${changeLabel(revision)}·${revision.createdByEmail ?? ""}`
-          ).map((group) => {
-            const revision = group.items[0]
+          {groupRevisions(shown).map((group) => {
+            if (group.kind === "policy") {
+              const revision = group.revisions[0]
+              const open = policyOpen[revision.id] === true
+              return (
+                <div className="border-t border-line" key={`policy-${revision.id}`}>
+                  <button
+                    aria-expanded={open}
+                    className="flex min-h-14 w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-2/60 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none md:px-5"
+                    onClick={() =>
+                      setPolicyOpen((state) => ({
+                        ...state,
+                        [revision.id]: !open,
+                      }))
+                    }
+                    type="button"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13px] font-medium">
+                        {t("redesign.history.policy", {
+                          count: group.count,
+                        })}
+                      </p>
+                      <p className="text-xs break-words text-fg-3">
+                        {revision.createdByEmail ?? t("devices.detail.system")}
+                        {" · "}
+                        {formatRelativeTime(revision.createdAt, i18n.language)}
+                      </p>
+                    </div>
+                    {open ? (
+                      <ChevronDownIcon
+                        aria-hidden="true"
+                        className="size-4 flex-none text-fg-3"
+                      />
+                    ) : (
+                      <ChevronRightIcon
+                        aria-hidden="true"
+                        className="size-4 flex-none text-fg-3"
+                      />
+                    )}
+                  </button>
+                  {open ? (
+                    <div className="bg-surface-2/40">
+                      {group.revisions.map((entry) => (
+                        <div
+                          className="flex min-h-10 items-center gap-3 border-t border-line px-4 py-1.5 text-xs md:px-5"
+                          key={entry.id}
+                        >
+                          <span className="font-medium">{entry.revision}</span>
+                          <span className="min-w-0 flex-1 truncate text-fg-3">
+                            {entry.createdByEmail ?? t("devices.detail.system")}
+                          </span>
+                          <span
+                            className="whitespace-nowrap text-fg-3"
+                            title={formatDateTime(
+                              entry.createdAt,
+                              i18n.language
+                            )}
+                          >
+                            {formatRelativeTime(
+                              entry.createdAt,
+                              i18n.language
+                            )}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              )
+            }
+
+            const revision = group.revision
             const running = device.appliedRevision === revision.revision
             const notApplied =
               !running &&
               device.desiredRevision === revision.revision &&
               device.desiredRevision !== device.appliedRevision
-            const repeated = group.count > 1
             return (
               <div
                 className="grid min-h-14 grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-t border-line px-4 py-2.5 md:grid-cols-[56px_minmax(0,1fr)_minmax(120px,160px)_110px_120px] md:gap-4 md:px-5"
-                key={group.id}
+                key={revision.id}
               >
-                <span className="font-medium">
-                  {revision.revision}
-                  {repeated ? (
-                    <span className="ml-1 text-xs text-fg-3">
-                      –{group.items[group.items.length - 1].revision}
-                    </span>
-                  ) : null}
-                </span>
+                <span className="font-medium">{revision.revision}</span>
                 <div className="min-w-0">
                   <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] break-words">
                     <span>{changeLabel(revision)}</span>
-                    {repeated ? (
-                      <Chip
-                        aria-label={t("device.history.repeated", {
-                          count: group.count,
-                        })}
-                        title={group.items
-                          .map((item) => formatRelativeTime(item.createdAt, i18n.language))
-                          .filter(Boolean)
-                          .join(" · ")}
-                        variant="outline"
-                      >
-                        ×{group.count}
-                      </Chip>
-                    ) : null}
                   </p>
                   <p
                     className="text-xs break-words text-fg-3 md:hidden"

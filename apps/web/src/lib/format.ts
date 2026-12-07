@@ -22,6 +22,36 @@ export function formatRelativeTime(
   return new Date(time).toLocaleDateString(locale)
 }
 
+/**
+ * A duration as a plain amount ("6 days", "2 hours"), for sentences such as
+ * "Offline 6 days". Intl.RelativeTimeFormat would add "ago", which reads wrong
+ * after "Offline".
+ */
+export function formatDurationAmount(
+  value: string | null | undefined,
+  locale: string,
+  now = Date.now()
+): string | null {
+  if (!value) return null
+  const time = Date.parse(value)
+  if (Number.isNaN(time)) return null
+  const minutes = Math.max(1, Math.round(Math.abs(now - time) / 60_000))
+  let amount = minutes
+  let unit: "minute" | "hour" | "day" = "minute"
+  if (minutes >= 60 * 24) {
+    amount = Math.round(minutes / (60 * 24))
+    unit = "day"
+  } else if (minutes >= 60) {
+    amount = Math.round(minutes / 60)
+    unit = "hour"
+  }
+  return new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit,
+    unitDisplay: "long",
+  }).format(amount)
+}
+
 export function formatDateTime(value: string | null | undefined, locale: string): string {
   if (!value) return "—"
   const time = Date.parse(value)

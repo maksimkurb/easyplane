@@ -53,6 +53,75 @@ interface Draft {
  */
 export function DeviceHubCard({ device }: { device: GetDevice200 }) {
   const { t } = useTranslation()
+  const { isAdmin } = useAuth()
+  const queryClient = useQueryClient()
+
+  const updateHub = useUpdateDeviceHub({
+    mutation: {
+      onSuccess: async (_response, variables) => {
+        if (device.isHub === variables.data.isHub) {
+          toast.success(t("devices.detail.hub.saved"))
+        } else {
+          toast.success(
+            variables.data.isHub
+              ? t("devices.detail.hub.enabled")
+              : t("devices.detail.hub.disabled")
+          )
+        }
+        await queryClient.invalidateQueries({
+          queryKey: getGetDeviceQueryKey(device.id),
+        })
+        await queryClient.invalidateQueries({
+          queryKey: getListNetworkPeersQueryKey(device.networkId),
+        })
+        await queryClient.invalidateQueries({
+          queryKey: getGetNetworkQueryKey(device.networkId),
+        })
+      },
+      onError: (error) =>
+        toast.error(error instanceof Error ? error.message : t("common.error")),
+    },
+  })
+
+  return (
+    <section className="rounded-xl bg-card shadow-sm ring-1 ring-line">
+      <div className="flex items-center gap-3 px-4 py-4 sm:px-5">
+        <div className="min-w-0 flex-1">
+          <h2 className="flex items-center gap-2 text-base leading-6 font-semibold tracking-[-0.006em]">
+            <RadioTowerIcon aria-hidden="true" className="size-4 text-fg-2" />
+            {t("devices.detail.hub.title")}
+          </h2>
+        </div>
+        <Switch
+          aria-label={t("devices.detail.hub.title")}
+          checked={device.isHub}
+          disabled={!isAdmin || updateHub.isPending}
+          onCheckedChange={(checked) =>
+            updateHub.mutate({ deviceId: device.id, data: { isHub: checked } })
+          }
+        />
+      </div>
+
+      {device.isHub ? (
+        <DeviceHubSettings className="px-4 pb-4 sm:px-5" device={device} />
+      ) : null}
+    </section>
+  )
+}
+
+/**
+ * Ports and advertised addresses. Shared by the hub card and the device page's
+ * "Role in the network" row, which keeps the form behind an expandable row.
+ * Saving is a no-op draft when nothing changed.
+ */
+export function DeviceHubSettings({
+  device,
+  className,
+}: {
+  device: GetDevice200
+  className?: string
+}) {
+  const { t } = useTranslation()
   const { canManage, isAdmin } = useAuth()
   const queryClient = useQueryClient()
   const saved: Draft = {
@@ -94,16 +163,8 @@ export function DeviceHubCard({ device }: { device: GetDevice200 }) {
   })
   const updateHub = useUpdateDeviceHub({
     mutation: {
-      onSuccess: async (_response, variables) => {
-        if (device.isHub === variables.data.isHub) {
-          toast.success(t("devices.detail.hub.saved"))
-        } else {
-          toast.success(
-            variables.data.isHub
-              ? t("devices.detail.hub.enabled")
-              : t("devices.detail.hub.disabled")
-          )
-        }
+      onSuccess: async () => {
+        toast.success(t("devices.detail.hub.saved"))
         await refresh()
       },
       onError: (error) =>
@@ -133,184 +194,154 @@ export function DeviceHubCard({ device }: { device: GetDevice200 }) {
   const saving = isAdmin ? updateHub.isPending : updateEndpoints.isPending
 
   return (
-    <section className="rounded-xl bg-card shadow-sm ring-1 ring-line">
-      <div className="flex items-center gap-3 px-4 py-4 sm:px-5">
-        <div className="min-w-0 flex-1">
-          <h2 className="flex items-center gap-2 text-base leading-6 font-semibold tracking-[-0.006em]">
-            <RadioTowerIcon aria-hidden="true" className="size-4 text-fg-2" />
-            {t("devices.detail.hub.title")}
-          </h2>
+    <form
+      className={`flex flex-col gap-4 ${className ?? ""}`}
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (portsInvalid) return
+        if (isAdmin) {
+          updateHub.mutate({
+            deviceId: device.id,
+            data: {
+              isHub: true,
+              listenPort,
+              externalPort,
+              endpoints,
+            },
+          })
+        } else {
+          updateEndpoints.mutate({
+            deviceId: device.id,
+            data: { endpoints },
+          })
+        }
+      }}
+    >
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <Label className="text-[13px]" htmlFor={`listen-port-${device.id}`}>
+            {t("devices.detail.hub.listenPort.label")}
+          </Label>
+          <Input
+            aria-describedby={
+              listenPort === "invalid"
+                ? `listen-port-hint-${device.id}`
+                : undefined
+            }
+            aria-invalid={listenPort === "invalid"}
+            className="h-11 sm:h-10"
+            disabled={!isAdmin || saving}
+            id={`listen-port-${device.id}`}
+            inputMode="numeric"
+            min={1}
+            max={65535}
+            onChange={(event) =>
+              updateDraft({ listenPort: event.target.value })
+            }
+            placeholder={String(DEFAULT_LISTEN_PORT)}
+            type="number"
+            value={draft.listenPort}
+          />
+          {listenPort === "invalid" ? (
+            <p
+              className="text-xs text-warn"
+              id={`listen-port-hint-${device.id}`}
+            >
+              {t("devices.detail.hub.listenPort.invalid")}
+            </p>
+          ) : null}
         </div>
-        <Switch
-          aria-label={t("devices.detail.hub.title")}
-          checked={device.isHub}
-          disabled={!isAdmin || updateHub.isPending}
-          onCheckedChange={(checked) =>
-            updateHub.mutate({ deviceId: device.id, data: { isHub: checked } })
+
+        <div className="flex flex-col gap-1.5">
+          <Label className="text-[13px]" htmlFor={`external-port-${device.id}`}>
+            {t("devices.detail.hub.externalPort.label")}
+          </Label>
+          <Input
+            aria-describedby={
+              externalPort === "invalid"
+                ? `external-port-hint-${device.id}`
+                : undefined
+            }
+            aria-invalid={externalPort === "invalid"}
+            className="h-11 sm:h-10"
+            disabled={!isAdmin || saving}
+            id={`external-port-${device.id}`}
+            inputMode="numeric"
+            min={1}
+            max={65535}
+            onChange={(event) =>
+              updateDraft({ externalPort: event.target.value })
+            }
+            placeholder={externalPlaceholder}
+            type="number"
+            value={draft.externalPort}
+          />
+          {externalPort === "invalid" ? (
+            <p
+              className="text-xs text-warn"
+              id={`external-port-hint-${device.id}`}
+            >
+              {t("devices.detail.hub.externalPort.invalid")}
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-1 rounded-lg bg-surface-2 px-3 py-2.5">
+        <span className="text-[13px] font-medium">
+          {t("devices.detail.hub.auto.label")}
+        </span>
+        {autoEndpoints.length > 0 ? (
+          <span className="font-mono text-xs break-all text-fg-2">
+            {autoEndpoints.join(", ")}
+          </span>
+        ) : (
+          <span className="text-xs text-fg-3">
+            {t("devices.detail.hub.auto.unknown")}
+          </span>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center gap-1">
+          <Label className="text-[13px]" htmlFor={`endpoints-${device.id}`}>
+            {t("devices.detail.hub.extra.label")}
+          </Label>
+        </div>
+        <Textarea
+          className="min-h-[88px] font-mono text-xs break-all"
+          disabled={!canManage || saving}
+          id={`endpoints-${device.id}`}
+          onChange={(event) =>
+            updateDraft({ endpoints: event.target.value })
           }
+          placeholder={t("devices.detail.hub.extra.placeholder")}
+          rows={6}
+          value={draft.endpoints}
         />
       </div>
 
-      {device.isHub ? (
-        <form
-          className="flex flex-col gap-4 px-4 pb-4 sm:px-5"
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (portsInvalid) return
-            if (isAdmin) {
-              updateHub.mutate({
-                deviceId: device.id,
-                data: {
-                  isHub: true,
-                  listenPort,
-                  externalPort,
-                  endpoints,
-                },
-              })
-            } else {
-              updateEndpoints.mutate({
-                deviceId: device.id,
-                data: { endpoints },
-              })
-            }
-          }}
-        >
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <Label
-                className="text-[13px]"
-                htmlFor={`listen-port-${device.id}`}
-              >
-                {t("devices.detail.hub.listenPort.label")}
-              </Label>
-              <Input
-                aria-describedby={
-                  listenPort === "invalid" ? `listen-port-hint-${device.id}` : undefined
-                }
-                aria-invalid={listenPort === "invalid"}
-                className="h-11 sm:h-10"
-                disabled={!isAdmin || saving}
-                id={`listen-port-${device.id}`}
-                inputMode="numeric"
-                min={1}
-                max={65535}
-                onChange={(event) =>
-                  updateDraft({ listenPort: event.target.value })
-                }
-                placeholder={String(DEFAULT_LISTEN_PORT)}
-                type="number"
-                value={draft.listenPort}
-              />
-              {listenPort === "invalid" ? (
-                <p
-                  className="text-xs text-warn"
-                  id={`listen-port-hint-${device.id}`}
-                >
-                  {t("devices.detail.hub.listenPort.invalid")}
-                </p>
-              ) : null}
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <Label
-                className="text-[13px]"
-                htmlFor={`external-port-${device.id}`}
-              >
-                {t("devices.detail.hub.externalPort.label")}
-              </Label>
-              <Input
-                aria-describedby={
-                  externalPort === "invalid" ? `external-port-hint-${device.id}` : undefined
-                }
-                aria-invalid={externalPort === "invalid"}
-                className="h-11 sm:h-10"
-                disabled={!isAdmin || saving}
-                id={`external-port-${device.id}`}
-                inputMode="numeric"
-                min={1}
-                max={65535}
-                onChange={(event) =>
-                  updateDraft({ externalPort: event.target.value })
-                }
-                placeholder={externalPlaceholder}
-                type="number"
-                value={draft.externalPort}
-              />
-              {externalPort === "invalid" ? (
-                <p
-                  className="text-xs text-warn"
-                  id={`external-port-hint-${device.id}`}
-                >
-                  {t("devices.detail.hub.externalPort.invalid")}
-                </p>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-1 rounded-lg bg-surface-2 px-3 py-2.5">
-            <span className="text-[13px] font-medium">
-              {t("devices.detail.hub.auto.label")}
-            </span>
-            {autoEndpoints.length > 0 ? (
-              <span className="font-mono text-xs break-all text-fg-2">
-                {autoEndpoints.join(", ")}
-              </span>
-            ) : (
-              <span className="text-xs text-fg-3">
-                {t("devices.detail.hub.auto.unknown")}
-              </span>
-            )}
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-1">
-              <Label
-                className="text-[13px]"
-                htmlFor={`endpoints-${device.id}`}
-              >
-                {t("devices.detail.hub.extra.label")}
-              </Label>
-            </div>
-            <Textarea
-              className="min-h-[88px] font-mono text-xs break-all"
-              disabled={!canManage || saving}
-              id={`endpoints-${device.id}`}
-              onChange={(event) =>
-                updateDraft({ endpoints: event.target.value })
-              }
-              placeholder={t("devices.detail.hub.extra.placeholder")}
-              rows={6}
-              value={draft.endpoints}
-            />
-          </div>
-
-          {canManage && dirty ? (
-            <div className="flex flex-wrap gap-2">
-              <Button
-                disabled={saving || portsInvalid}
-                size="sm"
-                type="submit"
-                variant="outline"
-              >
-                {saving
-                  ? t("common.loading")
-                  : t("devices.detail.hub.save")}
-              </Button>
-              <Button
-                disabled={saving}
-                onClick={() =>
-                  setDraftState({ base: savedKey, value: saved })
-                }
-                size="sm"
-                type="button"
-                variant="ghost"
-              >
-                {t("common.cancel")}
-              </Button>
-            </div>
-          ) : null}
-        </form>
+      {canManage && dirty ? (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            disabled={saving || portsInvalid}
+            size="sm"
+            type="submit"
+            variant="outline"
+          >
+            {saving ? t("common.loading") : t("devices.detail.hub.save")}
+          </Button>
+          <Button
+            disabled={saving}
+            onClick={() => setDraftState({ base: savedKey, value: saved })}
+            size="sm"
+            type="button"
+            variant="ghost"
+          >
+            {t("common.cancel")}
+          </Button>
+        </div>
       ) : null}
-    </section>
+    </form>
   )
 }

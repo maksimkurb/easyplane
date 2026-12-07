@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next"
 
 import type { ListDevices200Item } from "@/api/generated/model"
+import { formatDurationAmount } from "@/lib/format"
 
 /**
  * The one status model for a device.
@@ -147,6 +148,39 @@ const LABEL_KEY: Record<DeviceStatusKind, string> = {
 /** Short, consistent label for a derived status. */
 export function deviceStatusText(t: TFunction, status: DeviceStatus): string {
   return t(LABEL_KEY[status.kind])
+}
+
+/**
+ * The one status sentence in words for a header or a list row. An offline
+ * device says how long it has been away, which is the only useful fact.
+ */
+export function deviceStatusLine(
+  t: TFunction,
+  status: DeviceStatus,
+  lastSeenAt: string | null | undefined,
+  locale: string
+): string {
+  switch (status.kind) {
+    case "online":
+      return t("redesign.status.online")
+    case "offline": {
+      const amount = formatDurationAmount(lastSeenAt, locale)
+      const offline = amount
+        ? t("redesign.status.offlineFor", { when: amount })
+        : t("redesign.status.offline")
+      return status.pendingRevision !== null
+        ? `${offline} · ${t("redesign.status.updating")}`
+        : offline
+    }
+    case "push-failed":
+      return t("redesign.status.pushFailed")
+    case "updating":
+      return t("redesign.status.updating")
+    case "pending":
+      return t("redesign.status.pending")
+    case "blocked":
+      return t("redesign.status.blocked")
+  }
 }
 
 /**

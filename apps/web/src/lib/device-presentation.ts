@@ -7,7 +7,6 @@ export type DeviceKind =
   | "windows"
   | "laptop"
   | "terminal"
-
 /**
  * EasyTier reports the OS, not a device class, so the icon is a best-effort
  * hint (a Debian box is drawn as a server). The hostname is always next to it.
@@ -67,4 +66,73 @@ export function dnsFqdn(
   if (!host) return suffix
   if (!suffix) return host
   return normalizeDnsName(`${host}.${suffix}`)
+}
+
+/**
+ * A system label people recognise. Android clients report a kernel build as
+ * the version, so "6.1.75-android14-11" must read "Android 14"; the raw string
+ * stays available under Details.
+ */
+export function deviceOsSummary(os: {
+  type?: string | null
+  distribution?: string | null
+  version?: string | null
+}): string {
+  const haystack = `${os.distribution ?? ""} ${os.type ?? ""} ${os.version ?? ""}`
+  if (/android/i.test(haystack)) {
+    const token = /android[-_]?(\d{1,2}(?:\.\d+)?)/i.exec(haystack)?.[1]
+    const spaced = /android\s+(\d{1,2}(?:\.\d+)?)/i.exec(haystack)?.[1]
+    const bare = /^\s*(\d{1,2})(?:$|\.\d+\s*$)/.exec((os.version ?? "").trim())?.[1]
+    const release = token ?? spaced ?? bare
+    return release ? `Android ${release}` : "Android"
+  }
+  if (/(ios|iphone|ipad)/i.test(haystack)) {
+    const release = /(\d+(?:\.\d+)?)/.exec(os.version ?? "")?.[1]
+    return release ? `iOS ${release}` : "iOS"
+  }
+  return osLabel(os)
+}
+
+/** Every reported OS field, for the Details block. */
+export function deviceRawOs(os: {
+  type?: string | null
+  distribution?: string | null
+  version?: string | null
+}): string {
+  return [os.distribution, os.version, os.type]
+    .map((entry) => entry?.trim() ?? "")
+    .filter(Boolean)
+    .join(" · ")
+}
+
+export type PresentationRole = "router" | "server" | "phone" | "computer" | "device"
+
+/** The role word a person uses, from the same OS hint as the icon. */
+export function deviceRole(os: {
+  type?: string | null
+  distribution?: string | null
+}): PresentationRole {
+  const kind = deviceKind(os)
+  if (kind === "router") return "router"
+  if (kind === "server" || kind === "terminal") return "server"
+  if (kind === "phone") return "phone"
+  return "computer"
+}
+
+/**
+ * Grouping for a network's device list: infrastructure (routers, servers and
+ * anything that reports Linux) versus personal machines. Phones and desktops
+ * share one group because they are managed the same way.
+ */
+export type DeviceGroup = "infrastructure" | "personal"
+
+export function deviceGroup(os: {
+  type?: string | null
+  distribution?: string | null
+}): DeviceGroup {
+  const kind = deviceKind(os)
+  if (kind === "phone" || kind === "windows" || kind === "laptop") {
+    return "personal"
+  }
+  return "infrastructure"
 }
