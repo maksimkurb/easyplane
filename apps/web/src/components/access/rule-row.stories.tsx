@@ -52,3 +52,20 @@ export const LongSubjects: Story = {
 }
 
 export const FirstRow: Story = { args: { canMoveUp: false } }
+
+export const SubnetSentence: Story = {
+  args: {
+    index: 0,
+    rule: {
+      name: undefined,
+      enabled: true,
+      action: "allow",
+      from: ["tag:work"],
+      to: ["subnet:office", "subnet:iot"],
+      protocol: "icmp",
+      ports: [],
+      sourcePorts: [],
+      stateful: true,
+    },
+  },
+}

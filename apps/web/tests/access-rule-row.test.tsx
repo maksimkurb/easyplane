@@ -48,7 +48,7 @@ describe("RuleRow", () => {
     render(row())
     expect(screen.getByText("Block SSH to NAS")).toBeInTheDocument()
     expect(screen.getByTestId("rule-open-0")).toHaveTextContent(
-      /Everyone cannot connect to nas-01 on port 22/
+      /No one can connect to nas-01 on port 22/
     )
     expect(screen.getByRole("switch")).not.toBeChecked()
     // The action is in the sentence; no second "Allow/Deny" label.
@@ -60,7 +60,7 @@ describe("RuleRow", () => {
     )
     expect(
       screen.getByRole("button", {
-        name: /^Block SSH to NAS Everyone cannot connect to nas-01 on port 22 .*Edit rule 1/,
+        name: /^Block SSH to NAS No one can connect to nas-01 on port 22 .*Edit rule 1/,
       })
     ).toBeInTheDocument()
   })
@@ -90,7 +90,7 @@ describe("RuleRow", () => {
     render(row({ rule: { ...RULE, name: undefined } }))
     expect(screen.queryByText("Deny Anyone → nas-01, TCP 22")).not.toBeInTheDocument()
     expect(screen.getByTestId("rule-open-0")).toHaveTextContent(
-      /Everyone cannot connect to nas-01 on port 22/
+      /No one can connect to nas-01 on port 22/
     )
   })
 
@@ -98,7 +98,7 @@ describe("RuleRow", () => {
     render(row({ rule: { ...RULE, name: "Allow KZ -> router-max" } }))
     expect(screen.queryByText("Allow KZ -> router-max")).not.toBeInTheDocument()
     expect(screen.getByTestId("rule-open-0")).toHaveTextContent(
-      /Everyone cannot connect to nas-01 on port 22/
+      /No one can connect to nas-01 on port 22/
     )
   })
 

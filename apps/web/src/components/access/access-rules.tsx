@@ -23,7 +23,6 @@ export function AccessRules({
   canEdit,
   busy,
   errors,
-  generalError,
   highlightIndex,
   editing,
   onEditingChange,
@@ -42,7 +41,6 @@ export function AccessRules({
   canEdit: boolean
   busy: boolean
   errors: RuleErrors
-  generalError?: string
   highlightIndex?: number | null
   editing?: RuleEditing | null
   onEditingChange?: (editing: RuleEditing | null) => void
@@ -88,17 +86,7 @@ export function AccessRules({
       <h2 className="px-1 text-[13px] leading-[18px] font-semibold text-fg-2">
         {t("accessRedesign.rules.title")}
       </h2>
-      <div className="min-w-0 rounded-xl bg-card shadow-sm ring-1 ring-line">
-        {generalError ? (
-          <p
-            aria-live="assertive"
-            className="border-b border-err-line bg-err-soft px-3 py-2 text-[12.5px] leading-[18px] text-err"
-            role="alert"
-          >
-            {generalError}
-          </p>
-        ) : null}
-
+      <div className="min-w-0 overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-line">
         <div
           className="min-w-0 divide-y divide-line"
           ref={listRef}

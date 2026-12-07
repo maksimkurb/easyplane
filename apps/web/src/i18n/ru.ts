@@ -1863,6 +1863,8 @@ export const ruTranslation: Translation = {
     },
     sentence: {
       everyone: "Все",
+      noOne: "Никто",
+      noOneVerb: "не может",
       anywhere: "куда угодно",
       and: "и",
       allowOne: "может",
@@ -1918,6 +1920,7 @@ export const ruTranslation: Translation = {
       ruleBlocks: "{{rule}} запрещает {{service}}",
       byDefaultAllow: "Остальное разрешено по умолчанию",
       byDefaultBlock: "Остальное запрещено по умолчанию",
+      open: "Весь трафик разрешён",
       show: "Показать таблицу",
       hide: "Скрыть таблицу",
       partialPairs: "{{allowed}} из {{total}} пар разрешены",

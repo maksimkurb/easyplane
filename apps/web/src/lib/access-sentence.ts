@@ -144,9 +144,12 @@ export function buildRuleSentence(
   t: TFunction
 ): RuleSentence {
   const fromCount = rule.from.length
+  const noOne =
+    rule.action === "deny" && fromCount === 1 && isAny(rule.from[0]!)
   const fromPlural = fromCount > 1 || rule.from.some(isAny)
-  const verb =
-    rule.action === "allow"
+  const verb = noOne
+    ? t("accessRedesign.sentence.noOneVerb")
+    : rule.action === "allow"
       ? t(
           fromPlural
             ? "accessRedesign.sentence.allowMany"
@@ -165,8 +168,12 @@ export function buildRuleSentence(
     rule.to.length === 1 ? isInternetSubject(rule.to[0]!, subjects) : null
   const ports = portPhrase(rule, t)
 
+  const fromParts: RuleSentencePart[] = noOne
+    ? [{ type: "text", text: t("accessRedesign.sentence.noOne") }]
+    : subjectParts(rule.from, subjects, "from", t)
+
   const parts: RuleSentencePart[] = [
-    ...subjectParts(rule.from, subjects, "from", t),
+    ...fromParts,
     { type: "text", text: ` ${verb}` },
     { type: "text", text: " " },
   ]

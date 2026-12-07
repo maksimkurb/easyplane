@@ -1,6 +1,5 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { CheckCircle2Icon } from "lucide-react"
 
 import {
   useGetPolicySubjects,
@@ -171,25 +170,6 @@ function AccessTab({ data }: { data: NetworkShellData }) {
         </p>
       ) : null}
 
-      {editor.mode === "open" ? (
-        <section
-          className="flex min-w-0 items-start gap-2 rounded-xl bg-ok-soft/60 px-3 py-2.5 text-[13px] leading-[18px] text-fg-2 ring-1 ring-line"
-          data-testid="access-open-note"
-        >
-          <CheckCircle2Icon
-            aria-hidden="true"
-            className="mt-0.5 size-4 flex-none text-ok"
-          />
-          <p className="min-w-0">
-            <span className="font-medium text-foreground">
-              {t("accessA.open.nothingBlocked")}
-            </span>
-            {" · "}
-            {t("accessA.open.rulesKept")}
-          </p>
-        </section>
-      ) : null}
-
       {jsonMode ? (
         <AccessJsonEditor
           canEdit={canEdit}
@@ -205,7 +185,6 @@ function AccessTab({ data }: { data: NetworkShellData }) {
             canEdit={canEdit}
             editing={editing}
             errors={editor.ruleErrors}
-            generalError={editor.generalError}
             highlightIndex={highlightIndex}
             networkId={networkId}
             onChangeRule={editor.updateRule}

@@ -1855,6 +1855,8 @@ export const enTranslation = {
     },
     sentence: {
       everyone: "Everyone",
+      noOne: "No one",
+      noOneVerb: "can",
       anywhere: "anywhere",
       and: "and",
       allowOne: "can",
@@ -1910,6 +1912,7 @@ export const enTranslation = {
       ruleBlocks: "{{rule}} blocks {{service}}",
       byDefaultAllow: "The rest is allowed by default",
       byDefaultBlock: "The rest is blocked by default",
+      open: "All traffic is allowed",
       show: "Show matrix",
       hide: "Hide matrix",
       partialPairs: "{{allowed}} of {{total}} pairs allowed",

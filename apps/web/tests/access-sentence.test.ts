@@ -136,6 +136,12 @@ describe("rule sentence builder", () => {
     expect(sentence({ from: ["*"] }).text).toBe(
       "Все могут подключаться к router-max на любой порт"
     )
+    expect(sentence({ from: ["*"], action: "deny" }).text).toBe(
+      "Никто не может подключаться к router-max на любой порт"
+    )
+    expect(
+      sentence({ from: ["*"], action: "deny" }, "en").text
+    ).toBe("No one can connect to router-max on any port")
     expect(sentence({ to: ["*"] }).text).toBe(
       "kz может подключаться к куда угодно на любой порт"
     )

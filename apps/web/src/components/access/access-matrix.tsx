@@ -185,7 +185,13 @@ export function AccessMatrix({
                 {t("accessRedesign.matrix.empty")}
               </p>
             ) : (
-              <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(240px,0.8fr)]">
+              <div
+                className={cn(
+                  "grid min-w-0 gap-4",
+                  pair &&
+                    "lg:grid-cols-[minmax(0,1fr)_minmax(240px,0.8fr)]"
+                )}
+              >
                 <div className="relative min-w-0">
                   <div
                     aria-label={t("accessRedesign.matrix.title")}
@@ -275,7 +281,10 @@ export function AccessMatrix({
                 </div>
 
                 {pair ? (
-                  <div className="min-w-0 border-t border-line pt-3 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-4">
+                  <div
+                    aria-live="polite"
+                    className="min-w-0 border-t border-line pt-3 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-4"
+                  >
                     <p className="text-[14px] leading-[19px] font-semibold">
                       {t("accessRedesign.matrix.pair", {
                         from: pair.source.label,
@@ -313,7 +322,7 @@ export function AccessMatrix({
                     ) : null}
                     {!enforced ? (
                       <p className="mt-2 text-[13px] leading-[18px] text-fg-2">
-                        {t("accessRedesign.matrix.byDefaultAllow")}
+                        {t("accessRedesign.matrix.open")}
                       </p>
                     ) : pair.cell.usesDefault ? (
                       <p className="mt-2 text-[13px] leading-[18px] text-fg-2">

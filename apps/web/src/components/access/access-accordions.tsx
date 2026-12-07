@@ -1576,7 +1576,7 @@ export function AccessMoreMenu({
           render={
             <Button
               aria-label={t("accessRedesign.toolbar.more")}
-              className="px-2"
+              className="px-2 max-sm:h-11 max-sm:w-11"
               size="sm"
               type="button"
               variant="outline"
