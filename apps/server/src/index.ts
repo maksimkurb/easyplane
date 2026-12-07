@@ -119,9 +119,28 @@ export {
 export {
   buildRevisionSnapshot,
   snapshotJson,
+  withSnapshotDefaults,
   type RevisionSnapshot,
   type RevisionSnapshotInput,
 } from "./domain/revision-snapshot.js";
+export {
+  applySettings,
+  EASYTIER_DEFAULT_SETTINGS,
+  effectiveDesiredConfig,
+  effectiveP2pOnly,
+  explicitNetworkSettings,
+  featureSupportFor,
+  networkDefaults,
+  networkOverridesSchema,
+  networkSettingsSchema,
+  overridesFor,
+  readNetworkOverrides,
+  resolveNetworkSettings,
+  settingsFromConfig,
+  versionAtLeast,
+  type NetworkOverrides,
+  type NetworkSettings,
+} from "./domain/network-settings.js";
 export {
   buildManagedCredentials,
   buildMemberSecureMode,

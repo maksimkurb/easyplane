@@ -386,6 +386,16 @@ export const devices = pgTable(
      */
     wgLegacyClientCidr: text("wg_legacy_client_cidr"),
     /**
+     * Per-device overrides of the network-level EasyTier settings (MTU,
+     * latency-first, P2P mode, relaying, compression, no-TUN). Only keys whose
+     * value differs from the network default are stored; an absent key means
+     * "same as the network" (see `domain/network-settings.ts`).
+     */
+    networkOverrides: jsonb("network_overrides")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    /**
      * Last route report collected from the client: instances it runs, proxy
      * CIDRs it advertises, and which of those were not approved here.
      */

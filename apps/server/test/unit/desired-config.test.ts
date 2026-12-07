@@ -68,6 +68,109 @@ describe("config comparison", () => {
       ),
     ).toBe(true);
   });
+
+  it("compares MTU with EasyTier's 1380 build default", () => {
+    const wanted = desired({ mtu: 1400 });
+    expect(configMatchesDesired({ ...wanted, mtu: 1380 }, wanted)).toBe(false);
+    expect(configMatchesDesired({ ...wanted, mtu: undefined }, wanted)).toBe(false);
+    expect(configMatchesDesired({ ...wanted, mtu: 1400 }, wanted)).toBe(true);
+  });
+
+  it("compares the P2P mode, relaying and compression", () => {
+    const wanted = desired({
+      disableP2p: true,
+      latencyFirst: true,
+      relayData: false,
+      dataCompressAlgo: "zstd",
+    });
+    expect(
+      configMatchesDesired(
+        { ...wanted, disableP2p: false, latencyFirst: false },
+        wanted,
+      ),
+    ).toBe(false);
+    expect(configMatchesDesired({ ...wanted, disableRelayData: false }, wanted)).toBe(
+      false,
+    );
+    expect(
+      configMatchesDesired(
+        { ...wanted, dataCompressAlgo: undefined },
+        wanted,
+      ),
+    ).toBe(false);
+  });
+
+  it("compares SOCKS5 and port forwards as behaviour, not order", () => {
+    const forward = {
+      proto: "tcp",
+      bindIp: "0.0.0.0",
+      bindPort: 8080,
+      dstIp: "192.168.1.10",
+      dstPort: 80,
+    };
+    const wanted = desired({
+      socks5Enabled: true,
+      socks5Port: 1080,
+      portForwards: [forward],
+    });
+    expect(
+      configMatchesDesired(
+        { ...wanted, enableSocks5: true, socks5Port: 1080 },
+        wanted,
+      ),
+    ).toBe(true);
+    expect(
+      configMatchesDesired({ ...wanted, enableSocks5: false }, wanted),
+    ).toBe(false);
+    expect(
+      configMatchesDesired({ ...wanted, socks5Port: 1081 }, wanted),
+    ).toBe(false);
+    expect(
+      configMatchesDesired(
+        {
+          ...wanted,
+          portForwards: [
+            { ...forward, label: "panel-only" } as unknown as typeof forward,
+          ],
+        },
+        wanted,
+      ),
+    ).toBe(true);
+    expect(configMatchesDesired({ ...wanted, portForwards: [] }, wanted)).toBe(false);
+  });
+
+  it("ignores a field the client cannot report back", () => {
+    const wanted = desired({
+      dataCompressAlgo: "zstd",
+      socks5Enabled: true,
+      socks5Port: 1080,
+      portForwards: [
+        {
+          proto: "udp",
+          bindIp: "0.0.0.0",
+          bindPort: 5353,
+          dstIp: "192.168.1.20",
+          dstPort: 53,
+        },
+      ],
+    });
+    const remote = {
+      ...wanted,
+      dataCompressAlgo: undefined,
+      enableSocks5: false,
+      socks5Port: undefined,
+      portForwards: [],
+    };
+    expect(
+      configMatchesDesired(remote, wanted, {
+        relayData: true,
+        compression: false,
+        portForwards: false,
+        socks5: false,
+      }),
+    ).toBe(true);
+    expect(configMatchesDesired(remote, wanted)).toBe(false);
+  });
 });
 
 describe("unknown token rate limiter", () => {

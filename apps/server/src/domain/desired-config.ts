@@ -1,4 +1,4 @@
-import { acl, manage } from "@easyplane/proto";
+import { acl, common, manage } from "@easyplane/proto";
 
 import { buildMinimalNetworkConfig } from "../config/network-config.js";
 import { credentialPublicKey } from "../security/credential-keys.js";
@@ -14,6 +14,32 @@ import { z } from "zod";
  * `network_secret` never enters a revision row: it is read from the network
  * row (encrypted at rest) when the config is pushed.
  */
+/** EasyTier `data_compress_algo`: off or zstd. LZO needs 2.7.0 and is not offered. */
+export const compressionAlgoSchema = z.enum(["none", "zstd"]);
+
+export type CompressionAlgo = z.infer<typeof compressionAlgoSchema>;
+
+/**
+ * One EasyTier port forward. `label` is panel-only metadata: EasyTier gets the
+ * bind/destination pair and the protocol, the label never leaves the panel.
+ */
+export const portForwardSchema = z
+  .object({
+    proto: z.enum(["tcp", "udp"]),
+    bindIp: z
+      .string()
+      .regex(/^\d{1,3}(\.\d{1,3}){3}$/, "must be an IPv4 address"),
+    bindPort: z.number().int().min(1).max(65535),
+    dstIp: z
+      .string()
+      .regex(/^\d{1,3}(\.\d{1,3}){3}$/, "must be an IPv4 address"),
+    dstPort: z.number().int().min(1).max(65535),
+    label: z.string().trim().min(1).max(80).optional(),
+  })
+  .strict();
+
+export type StoredPortForward = z.infer<typeof portForwardSchema>;
+
 export const desiredConfigSchema = z
   .object({
     /**
@@ -67,6 +93,18 @@ export const desiredConfigSchema = z
     mtu: z.number().int().min(576).max(9000).optional(),
     disableP2p: z.boolean().optional(),
     latencyFirst: z.boolean().optional(),
+    /**
+     * Forward other devices' overlay traffic (`disable_relay_data` inverted).
+     * EasyTier relays by default; turning this off makes the device a leaf.
+     */
+    relayData: z.boolean().default(true),
+    /** Compress overlay payloads with zstd (`data_compress_algo`). */
+    dataCompressAlgo: compressionAlgoSchema.default("none"),
+    /** SOCKS5 portal bound on 0.0.0.0:<port> by EasyTier. */
+    socks5Enabled: z.boolean().default(false),
+    socks5Port: z.number().int().min(1).max(65535).optional(),
+    /** LAN <-> overlay port forwards, in panel order. */
+    portForwards: z.array(portForwardSchema).max(64).default([]),
   })
   .strict();
 
@@ -111,6 +149,24 @@ export function normalizeDesiredConfig(
   return desiredConfigSchema.parse(merged);
 }
 
+export interface ConfigFeatureSupport {
+  /** `disable_relay_data` is reported and applied by the client. */
+  relayData: boolean;
+  /** `data_compress_algo` is reported back by the client (>= 2.7.0). */
+  compression: boolean;
+  /** `port_forwards` are reported back by the client. */
+  portForwards: boolean;
+  /** `enable_socks5` / `socks5_port` are reported back by the client. */
+  socks5: boolean;
+}
+
+export const ALL_FEATURES_SUPPORTED: ConfigFeatureSupport = {
+  relayData: true,
+  compression: true,
+  portForwards: true,
+  socks5: true,
+};
+
 export interface BuildNetworkConfigOptions {
   networkId: string;
   deviceId: string;
@@ -121,6 +177,11 @@ export interface BuildNetworkConfigOptions {
   /** Unique DNS name of the device; becomes the EasyTier hostname. */
   hostname: string;
   stored: DesiredConfig;
+  /**
+   * Fields this client build can both apply and report back. A field it cannot
+   * report is neither sent nor compared, otherwise drift would repush forever.
+   */
+  support?: ConfigFeatureSupport;
   /**
    * Peer URLs resolved for this device at compile time from the network's peer
    * list. When omitted, the legacy `stored.peerUrls` value is used (kept for
@@ -238,7 +299,35 @@ export function buildNetworkConfig(
     ...(options.stored.latencyFirst !== undefined
       ? { latencyFirst: options.stored.latencyFirst }
       : {}),
-    ...(options.p2pOnly ? { p2pOnly: true } : {}),
+    ...(options.p2pOnly !== undefined ? { p2pOnly: options.p2pOnly } : {}),
+    // EasyTier defaults relaying to on, so `false` is the explicit signal.
+    ...((options.support ?? ALL_FEATURES_SUPPORTED).relayData
+      ? { disableRelayData: !options.stored.relayData }
+      : {}),
+    ...((options.support ?? ALL_FEATURES_SUPPORTED).compression
+      ? {
+          dataCompressAlgo:
+            options.stored.dataCompressAlgo === "zstd"
+              ? common.CompressionAlgoPb.Zstd
+              : common.CompressionAlgoPb.None,
+        }
+      : {}),
+    ...((options.support ?? ALL_FEATURES_SUPPORTED).socks5
+      ? options.stored.socks5Enabled && options.stored.socks5Port !== undefined
+        ? { enableSocks5: true, socks5Port: options.stored.socks5Port }
+        : { enableSocks5: false }
+      : {}),
+    ...((options.support ?? ALL_FEATURES_SUPPORTED).portForwards
+      ? {
+          portForwards: options.stored.portForwards.map((forward) => ({
+            proto: forward.proto,
+            bindIp: forward.bindIp,
+            bindPort: forward.bindPort,
+            dstIp: forward.dstIp,
+            dstPort: forward.dstPort,
+          })),
+        }
+      : {}),
     ...(options.memberCredentialSecret
       ? {
           secureMode: {
@@ -253,6 +342,30 @@ export function buildNetworkConfig(
 }
 
 /**
+ * Compares port forwards as a set: the client may reorder them, and panel-only
+ * labels never reach the client.
+ */
+function portForwardKey(forward: manage.PortForwardConfig): string {
+  return [
+    forward.proto.toLowerCase(),
+    forward.bindIp,
+    forward.bindPort,
+    forward.dstIp,
+    forward.dstPort,
+  ].join("|");
+}
+
+export function samePortForwards(
+  left: readonly manage.PortForwardConfig[] | undefined,
+  right: readonly manage.PortForwardConfig[] | undefined,
+): boolean {
+  const leftKeys = (left ?? []).map(portForwardKey).sort();
+  const rightKeys = (right ?? []).map(portForwardKey).sort();
+  if (leftKeys.length !== rightKeys.length) return false;
+  return leftKeys.every((key, index) => key === rightKeys[index]);
+}
+
+/**
  * Semantic comparison of the config the client reports
  * (GetNetworkInstanceConfig) against what we pushed.
  *
@@ -264,6 +377,7 @@ export function buildNetworkConfig(
 export function configMatchesDesired(
   remote: manage.NetworkConfig | undefined,
   desired: manage.NetworkConfig,
+  support: ConfigFeatureSupport = ALL_FEATURES_SUPPORTED,
 ): boolean {
   if (!remote) return false;
   if (remote.networkName !== desired.networkName) return false;
@@ -278,6 +392,41 @@ export function configMatchesDesired(
     return false;
   }
   if (Boolean(remote.enableExitNode) !== Boolean(desired.enableExitNode)) {
+    return false;
+  }
+  // EasyTier reports its build default (1380) even when no MTU was pushed, so
+  // compare against that fallback instead of treating an absent value as drift.
+  if (desired.mtu !== undefined && (remote.mtu ?? 1380) !== desired.mtu) return false;
+  if (
+    desired.disableP2p !== undefined &&
+    Boolean(remote.disableP2p) !== Boolean(desired.disableP2p)
+  ) {
+    return false;
+  }
+  if (
+    desired.latencyFirst !== undefined &&
+    Boolean(remote.latencyFirst) !== Boolean(desired.latencyFirst)
+  ) {
+    return false;
+  }
+  if (support.relayData && Boolean(remote.disableRelayData) !== Boolean(desired.disableRelayData)) {
+    return false;
+  }
+  if (support.compression) {
+    const remoteAlgo = remote.dataCompressAlgo ?? common.CompressionAlgoPb.None;
+    const desiredAlgo = desired.dataCompressAlgo ?? common.CompressionAlgoPb.None;
+    if (remoteAlgo !== desiredAlgo) return false;
+  }
+  if (support.socks5) {
+    const desiredSocks =
+      desired.enableSocks5 === true && desired.socks5Port
+        ? desired.socks5Port
+        : null;
+    const remoteSocks =
+      remote.enableSocks5 === true && remote.socks5Port ? remote.socks5Port : null;
+    if (desiredSocks !== remoteSocks) return false;
+  }
+  if (support.portForwards && !samePortForwards(remote.portForwards, desired.portForwards)) {
     return false;
   }
   // The pinned client reports `enable_manual_routes` only when the list is
@@ -383,6 +532,7 @@ export function configMatchesDesired(
 export function describeConfigMismatch(
   remote: manage.NetworkConfig | undefined,
   desired: manage.NetworkConfig,
+  support: ConfigFeatureSupport = ALL_FEATURES_SUPPORTED,
 ): string[] {
   if (!remote) return ["client reports no config"];
   const reasons: string[] = [];
@@ -400,6 +550,43 @@ export function describeConfigMismatch(
   check("noTun", Boolean(remote.noTun), Boolean(desired.noTun));
   check("enableMagicDns", Boolean(remote.enableMagicDns), Boolean(desired.enableMagicDns));
   check("enableExitNode", Boolean(remote.enableExitNode), Boolean(desired.enableExitNode));
+  if (desired.mtu !== undefined) {
+    check("mtu", remote.mtu ?? 1380, desired.mtu);
+  }
+  if (desired.disableP2p !== undefined) {
+    check("disableP2p", Boolean(remote.disableP2p), Boolean(desired.disableP2p));
+  }
+  if (desired.latencyFirst !== undefined) {
+    check("latencyFirst", Boolean(remote.latencyFirst), Boolean(desired.latencyFirst));
+  }
+  if (support.relayData) {
+    check(
+      "disableRelayData",
+      Boolean(remote.disableRelayData),
+      Boolean(desired.disableRelayData),
+    );
+  }
+  if (support.compression) {
+    check(
+      "dataCompressAlgo",
+      remote.dataCompressAlgo ?? common.CompressionAlgoPb.None,
+      desired.dataCompressAlgo ?? common.CompressionAlgoPb.None,
+    );
+  }
+  if (support.socks5) {
+    check(
+      "socks5",
+      remote.enableSocks5 === true ? (remote.socks5Port ?? null) : null,
+      desired.enableSocks5 === true ? (desired.socks5Port ?? null) : null,
+    );
+  }
+  if (support.portForwards) {
+    check(
+      "portForwards",
+      (remote.portForwards ?? []).map(portForwardKey).sort(),
+      (desired.portForwards ?? []).map(portForwardKey).sort(),
+    );
+  }
   if ((desired.routes ?? []).length > 0) {
     check(
       "enableManualRoutes",

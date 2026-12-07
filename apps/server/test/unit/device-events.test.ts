@@ -37,6 +37,7 @@ function device(overrides: Partial<Device> = {}): Device {
     wgListenPort: null,
     wgPrivateKeyCiphertext: null,
     wgLegacyClientCidr: null,
+    networkOverrides: {},
     reportedState: {},
     reportedStateAt: null,
     desiredRevision: 1,
