@@ -22,11 +22,19 @@ import { PendingRouteApprovalRow } from "@/components/routes/pending-route-appro
 import { Button } from "@/components/ui/button"
 import { Chip } from "@/components/ui/chip"
 import { DeviceIcon } from "@/components/device/device-icon"
+import { LinkButton } from "@/components/shared/link-button"
 import { osLabel } from "@/lib/device-presentation"
 import { formatRelativeTime } from "@/lib/format"
 
+export interface NetworkDeviationSummary {
+  deviceId: string
+  deviceName: string
+  clientName: string
+  panelName: string | null
+}
+
 /**
- * The "Needs your approval" block. Pending devices and pending route requests
+ * The "Needs attention" block. Pending devices and pending route requests
  * are the only things that block the mesh, so they live above the device list
  * instead of in a separate page. Approving or rejecting is reversible from the
  * toast; the undo applies the opposite decision.
@@ -36,12 +44,15 @@ export function ApprovalsPanel({
   devices,
   routes,
   invites,
+  deviations = [],
   title,
 }: {
   networkId: string
   devices: ListDevices200Item[]
   routes: ListNetworkRoutes200RoutesItem[]
   invites: ListInvites200Item[]
+  /** Client-side changes that wait for a decision on the device page. */
+  deviations?: NetworkDeviationSummary[]
   /** Heading override (the pending page names the network instead). */
   title?: ReactNode
 }) {
@@ -51,7 +62,7 @@ export function ApprovalsPanel({
 
   const pendingDevices = devices.filter((device) => device.state === "pending")
   const pendingRoutes = routes.filter((route) => route.state === "pending")
-  const count = pendingDevices.length + pendingRoutes.length
+  const count = pendingDevices.length + pendingRoutes.length + deviations.length
 
   const invalidate = async () => {
     await queryClient.invalidateQueries({ queryKey: getListDevicesQueryKey() })
@@ -130,13 +141,13 @@ export function ApprovalsPanel({
 
   return (
     <section
-      aria-label={typeof title === "string" ? title : t("approvals.title")}
+      aria-label={typeof title === "string" ? title : t("redesign.network.waiting")}
       className="mb-5 overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-warn-line"
     >
       <div className="flex h-12 items-center gap-2.5 border-b border-warn-line bg-warn-soft px-4 font-semibold text-warn sm:px-5">
         <AlertTriangleIcon aria-hidden="true" className="size-4" />
         <span className="min-w-0 flex-1 truncate">
-          {title ?? t("approvals.title")}
+          {title ?? t("redesign.network.waiting")}
         </span>
         <Chip variant="warn">{count}</Chip>
       </div>
@@ -176,7 +187,7 @@ export function ApprovalsPanel({
                       size="sm"
                       variant="outline"
                     >
-                      {t("approvals.reject")}
+                      {t("redesign.network.reject")}
                     </Button>
                     <Button
                       className="max-sm:h-9"
@@ -185,13 +196,44 @@ export function ApprovalsPanel({
                       size="sm"
                     >
                       <CheckIcon className="size-4" />
-                      {t("common.approve")}
+                      {t("redesign.network.accept")}
                     </Button>
                   </div>
                 ) : null}
               </div>
             )
           })}
+
+      {deviations.map((deviation) => (
+        <div
+          className="flex flex-wrap items-center gap-x-3.5 gap-y-3 border-t border-line px-4 py-3 first:border-t-0 sm:flex-nowrap sm:px-5"
+          key={`deviation-${deviation.deviceId}`}
+        >
+          <div className="min-w-0 flex-1">
+            <p className="text-[13.5px] font-medium break-words">
+              {t("redesign.network.deviation", {
+                name: deviation.deviceName,
+                exit: deviation.clientName,
+              })}
+            </p>
+            <p className="mt-0.5 text-xs text-fg-3">
+              {deviation.panelName
+                ? t("redesign.network.deviationPanel", {
+                    panel: deviation.panelName,
+                  })
+                : t("redesign.network.deviationNoPanel")}
+            </p>
+          </div>
+          <LinkButton
+            className="max-sm:h-9"
+            href={`/devices/${deviation.deviceId}`}
+            size="sm"
+            variant="outline"
+          >
+            {t("redesign.network.investigate")}
+          </LinkButton>
+        </div>
+      ))}
 
       {pendingRoutes.map((route) => (
         <div className="border-t border-line first:border-t-0" key={route.id}>

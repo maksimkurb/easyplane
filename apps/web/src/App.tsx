@@ -12,7 +12,6 @@ import { LegacyTopologyRedirect } from "@/pages/legacy-topology-redirect"
 import { NetworkAccessPage } from "@/pages/network-access-page"
 import { NetworkDevicesPage } from "@/pages/network-devices-page"
 import { NetworkImportPage } from "@/pages/network-import-page"
-import { NetworkRoutesPage } from "@/pages/network-routes-page"
 import { NetworkSettingsPage } from "@/pages/network-settings-page"
 import { NetworksPage } from "@/pages/networks-page"
 import { PendingPage } from "@/pages/pending-page"
@@ -39,7 +38,9 @@ function App() {
             {(params) => <NetworkMapPage networkId={params.id ?? ""} />}
           </Route>
           <Route path="/networks/:id/routes">
-            {(params) => <NetworkRoutesPage networkId={params.id ?? ""} />}
+            {(params) => (
+              <Redirect to={`/networks/${params.id ?? ""}`} />
+            )}
           </Route>
           <Route path="/networks/:id/access">
             {(params) => <NetworkAccessPage networkId={params.id ?? ""} />}

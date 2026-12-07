@@ -139,13 +139,14 @@ describe("ApprovalsPanel", () => {
       />
     )
 
-    expect(await screen.findByText("Needs your approval")).toBeInTheDocument()
+    expect(await screen.findByText("Needs attention")).toBeInTheDocument()
     expect(await screen.findByText("pixel-8")).toBeInTheDocument()
     expect(screen.getByText("wants to join")).toBeInTheDocument()
     expect(screen.getByText(/invite “Family phones”/)).toBeInTheDocument()
     expect(screen.getByText("rpi-garage")).toBeInTheDocument()
     expect(screen.getByText("192.168.50.0/24")).toBeInTheDocument()
-    expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(2)
+    expect(screen.getByRole("button", { name: "Accept" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument()
     expect(screen.getAllByRole("button", { name: "Reject" })).toHaveLength(2)
   })
 
@@ -161,8 +162,8 @@ describe("ApprovalsPanel", () => {
       />
     )
 
-    const [deviceApprove] = await screen.findAllByRole("button", { name: "Approve" })
-    await user.click(deviceApprove!)
+    const deviceApprove = await screen.findByRole("button", { name: "Accept" })
+    await user.click(deviceApprove)
     await waitFor(() =>
       expect(calls.some((call) => call.url.endsWith("/api/devices/d-pending/approve"))).toBe(
         true

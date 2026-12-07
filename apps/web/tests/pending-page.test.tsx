@@ -102,7 +102,8 @@ describe("PendingPage", () => {
     )
     expect(await screen.findByText("pixel-8")).toBeInTheDocument()
     expect(await screen.findByText("192.168.8.0/24")).toBeInTheDocument()
-    expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(3)
+    expect(screen.getByRole("button", { name: "Accept" })).toBeInTheDocument()
+    expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(2)
   })
 
   it("shows an error with Retry instead of an empty queue when loading fails", async () => {

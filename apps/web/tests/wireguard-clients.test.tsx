@@ -117,17 +117,13 @@ describe("WireGuard clients in the panel", () => {
     stubApi({ clients: [CLIENT] })
     renderWithProviders(<NetworkDevicesPage networkId={NETWORK_ID} />)
 
-    expect(await screen.findByText("WireGuard clients")).toBeInTheDocument()
+    expect(await screen.findByText("WireGuard")).toBeInTheDocument()
     expect(await screen.findByText("phone")).toBeInTheDocument()
     // No per-row badge: the section heading already says what these are.
     expect(screen.queryAllByTitle("WireGuard")).toHaveLength(0)
     expect(screen.getByText("10.144.144.9")).toBeInTheDocument()
     expect(screen.getAllByText("Connected").length).toBeGreaterThan(0)
-    expect(screen.getByText(/198\.51\.100\.9:51820/)).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "hub-01" })).toHaveAttribute(
-      "href",
-      expect.stringMatching(/^\/devices\//)
-    )
+    expect(screen.getByText(/through hub-01/)).toBeInTheDocument()
   })
 
   it("renders the offline and unknown states without pretending they are errors", () => {

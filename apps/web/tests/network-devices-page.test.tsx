@@ -135,7 +135,7 @@ describe("NetworkDevicesPage", () => {
     expect(screen.queryByText(/No devices/)).not.toBeInTheDocument()
   })
 
-  it("searches by name and filters by online or issues", async () => {
+  it("searches by name and groups devices by kind", async () => {
     stubApi()
     const user = userEvent.setup()
     renderWithProviders(<NetworkDevicesPage networkId={NETWORK_ID} />)
@@ -149,16 +149,20 @@ describe("NetworkDevicesPage", () => {
     expect(
       screen.getByRole("link", { name: "Open laptop-maxim" })
     ).toBeInTheDocument()
+    expect(screen.getByText("Routers and servers")).toBeInTheDocument()
+    expect(
+      screen.getByText("Server · shares 1 subnet · accepts connections")
+    ).toBeInTheDocument()
 
-    // One derived status per row: the online device is connected, the failing
-    // push is the only attention item, and the offline row is not blamed.
-    expect(screen.getAllByText("Connected").length).toBeGreaterThan(0)
-    expect(screen.getAllByText("Push failed")).toHaveLength(1)
+    // One derived status per row, in words.
+    expect(screen.getAllByText("Online").length).toBeGreaterThan(0)
+    expect(screen.getAllByText("Couldn't apply the settings")).toHaveLength(1)
     expect(screen.queryByText("tag:server")).not.toBeInTheDocument()
-    expect(screen.getByText("server")).toBeInTheDocument()
+    // The OS string is not a row field any more.
+    expect(screen.queryByText("Debian 12")).not.toBeInTheDocument()
 
     // Pending devices live in the approvals block, not in the list.
-    expect(screen.getByText("Needs your approval")).toBeInTheDocument()
+    expect(screen.getByText("Needs attention")).toBeInTheDocument()
 
     const search = screen.getByRole("searchbox", { name: "Search devices" })
     await user.type(search, "relay")
@@ -169,41 +173,6 @@ describe("NetworkDevicesPage", () => {
     )
     expect(
       screen.getByRole("link", { name: "Open relay-fra" })
-    ).toBeInTheDocument()
-
-    await user.clear(search)
-    await user.click(screen.getByRole("radio", { name: /Needs attention/ }))
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("link", { name: "Open nas-01" })
-      ).not.toBeInTheDocument()
-    )
-    expect(
-      screen.getByRole("link", { name: "Open relay-fra" })
-    ).toBeInTheDocument()
-    // Offline devices are their own filter, not an "issue".
-    expect(
-      screen.queryByRole("link", { name: "Open laptop-maxim" })
-    ).not.toBeInTheDocument()
-
-    await user.click(screen.getByRole("radio", { name: /Offline/ }))
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("link", { name: "Open relay-fra" })
-      ).not.toBeInTheDocument()
-    )
-    expect(
-      screen.getByRole("link", { name: "Open laptop-maxim" })
-    ).toBeInTheDocument()
-
-    await user.click(screen.getByRole("radio", { name: /Online/ }))
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("link", { name: "Open laptop-maxim" })
-      ).not.toBeInTheDocument()
-    )
-    expect(
-      screen.getByRole("link", { name: "Open nas-01" })
     ).toBeInTheDocument()
   })
 })

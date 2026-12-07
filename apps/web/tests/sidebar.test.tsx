@@ -86,11 +86,11 @@ describe("Sidebar", () => {
       await screen.findByRole("link", { name: "Home lab" })
     ).toHaveAttribute("href", `/networks/${network.id}`)
     expect(
-      await screen.findByRole("link", { name: "Activity" })
+      await screen.findByRole("link", { name: "Log" })
     ).toHaveAttribute("href", "/audit")
 
     const approvals = screen.getByRole("link", {
-      name: "Waiting for approval, 3 waiting",
+      name: "Needs attention, 3 waiting",
     })
     expect(await within(approvals).findByText("3")).toBeInTheDocument()
 

@@ -31,12 +31,12 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { downloadTextFile } from "@/lib/download"
 
-export type NetworkTab = "devices" | "routes" | "map" | "access" | "settings"
+export type NetworkTab = "devices" | "map" | "access" | "settings"
 
 const TABS: {
   id: NetworkTab
   labelKey: string
-  /** Shown above the label on phones, where the five tabs share one row. */
+  /** Shown above the label on phones, where the tabs share one row. */
   icon: typeof RouteIcon
   path: (id: string) => string
 }[] = [
@@ -45,12 +45,6 @@ const TABS: {
     labelKey: "network.tabs.devices",
     icon: MonitorSmartphoneIcon,
     path: (id) => `/networks/${id}`,
-  },
-  {
-    id: "routes",
-    labelKey: "network.tabs.routes",
-    icon: RouteIcon,
-    path: (id) => `/networks/${id}/routes`,
   },
   {
     id: "map",
@@ -238,7 +232,7 @@ export function NetworkHero({
 
         <nav
           aria-label={t("network.tabs.label")}
-          className="-mx-2 mt-3 grid grid-cols-5 sm:mx-0 sm:mt-5 sm:flex sm:gap-1"
+          className="-mx-2 mt-3 grid grid-cols-4 sm:mx-0 sm:mt-5 sm:flex sm:gap-1"
         >
           {TABS.map((tab) => {
             const current = tab.id === active

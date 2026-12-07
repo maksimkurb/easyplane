@@ -1,16 +1,22 @@
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { Link } from "wouter"
 import { SearchIcon } from "lucide-react"
+import { useQueries } from "@tanstack/react-query"
 
-import { useListNetworkRoutes } from "@/api/generated/easyplane"
-import type { ListNetworkRoutes200RoutesItem } from "@/api/generated/model"
+import {
+  getListDeviceDeviationsQueryOptions,
+  useListNetworkRoutes,
+} from "@/api/generated/easyplane"
+import type { ListDevices200Item } from "@/api/generated/model"
 import { ApprovalsPanel } from "@/components/network/approvals-panel"
 import {
   NetworkShell,
   type NetworkShellData,
 } from "@/components/network/network-shell"
-import { DeviceRow } from "@/components/device/device-row"
-import { WireguardClientsCard } from "@/components/device/wireguard-clients-card"
+import { NetworkWireguardGroup } from "@/components/network/network-wireguard-group"
+import { DeviceStatusDot } from "@/components/device-status"
+import { InsetSection } from "@/components/device/device-inset"
 import { RouteLoadError } from "@/components/routes/route-load-error"
 import { LoadError } from "@/components/shared/load-error"
 import {
@@ -21,13 +27,11 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
-import { Segmented } from "@/components/ui/segmented"
-import { deriveDeviceStatus } from "@/lib/device-status"
-import { deviceName } from "@/lib/device-presentation"
+import { deriveDeviceStatus, deviceDisplayName, deviceStatusLine } from "@/lib/device-status"
+import { deviceGroup } from "@/lib/device-presentation"
+import { devicePurpose } from "@/lib/network-presentation"
 import { retryableQuery } from "@/lib/query-retry"
 import { MonitorSmartphoneIcon } from "lucide-react"
-
-type Filter = "all" | "online" | "offline" | "attention"
 
 export function NetworkDevicesPage({ networkId }: { networkId: string }) {
   return (
@@ -40,7 +44,6 @@ export function NetworkDevicesPage({ networkId }: { networkId: string }) {
 function DevicesTab({ data }: { data: NetworkShellData }) {
   const { t } = useTranslation()
   const [query, setQuery] = useState("")
-  const [filter, setFilter] = useState<Filter>("all")
 
   // The shell already loads the routes; this observer only adds the retry
   // policy from lib/query-retry and gives the page an error state to show.
@@ -54,39 +57,80 @@ function DevicesTab({ data }: { data: NetworkShellData }) {
     () => data.devices.filter((device) => device.state !== "pending"),
     [data.devices]
   )
-  const statuses = useMemo(
-    () =>
-      new Map(rows.map((device) => [device.id, deriveDeviceStatus(device)])),
-    [rows]
-  )
-  const onlineCount = rows.filter(
-    (device) => statuses.get(device.id)?.connected
-  ).length
-  const offlineCount = rows.length - onlineCount
-  const attentionCount = rows.filter(
-    (device) => statuses.get(device.id)?.needsAttention
-  ).length
 
   const routesByDevice = useMemo(() => {
-    const map = new Map<string, ListNetworkRoutes200RoutesItem[]>()
+    const map = new Map<string, Array<{ kind: "subnet" | "exit_node"; state: "pending" | "approved" | "rejected" }>>()
     for (const route of data.routes) {
       const list = map.get(route.deviceId) ?? []
-      list.push(route)
+      list.push({ kind: route.kind, state: route.state })
       map.set(route.deviceId, list)
     }
     return map
   }, [data.routes])
 
+  const approved = useMemo(
+    () => rows.filter((device) => device.state === "approved"),
+    [rows]
+  )
+  const deviationQueries = useQueries({
+    queries: approved.map((device) => ({
+      ...getListDeviceDeviationsQueryOptions(device.id),
+      staleTime: 30_000,
+    })),
+  })
+
+  const nameById = useMemo(
+    () => new Map(data.devices.map((device) => [device.id, deviceDisplayName(device)])),
+    [data.devices]
+  )
+  const idByIp = useMemo(
+    () =>
+      new Map(
+        data.devices
+          .filter((device) => device.virtualIpv4)
+          .map((device) => [device.virtualIpv4 as string, device.id])
+      ),
+    [data.devices]
+  )
+
+  const deviations = useMemo(
+    () =>
+      approved.flatMap((device, index) => {
+        const entries = deviationQueries[index]?.data?.data ?? []
+        const deviation = entries.find((entry) => entry.field === "exit_nodes")
+        if (!deviation) return []
+        const values = Array.isArray(deviation.clientValue)
+          ? (deviation.clientValue as unknown[]).filter(
+              (value): value is string => typeof value === "string"
+            )
+          : []
+        const clientId = values
+          .map((value) => idByIp.get(value))
+          .find((value): value is string => Boolean(value))
+        const clientName = clientId
+          ? (nameById.get(clientId) ?? values[0] ?? "")
+          : (values[0] ?? "")
+        const panelName = device.exitNodeDeviceId
+          ? (nameById.get(device.exitNodeDeviceId) ?? null)
+          : null
+        return [
+          {
+            deviceId: device.id,
+            deviceName: deviceDisplayName(device),
+            clientName,
+            panelName,
+          },
+        ]
+      }),
+    [approved, deviationQueries, idByIp, nameById]
+  )
+
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
+    if (!needle) return rows
     return rows.filter((device) => {
-      const status = statuses.get(device.id)
-      if (filter === "online" && !status?.connected) return false
-      if (filter === "offline" && status?.connected) return false
-      if (filter === "attention" && !status?.needsAttention) return false
-      if (!needle) return true
       const haystack = [
-        deviceName(device),
+        deviceDisplayName(device),
         device.hostname,
         device.label,
         device.description ?? "",
@@ -99,12 +143,33 @@ function DevicesTab({ data }: { data: NetworkShellData }) {
         .toLowerCase()
       return haystack.includes(needle)
     })
-  }, [rows, filter, query, statuses])
+  }, [rows, query])
+
+  const groups = useMemo(
+    () => [
+      {
+        key: "infrastructure",
+        title: t("redesign.network.routers"),
+        devices: filtered.filter(
+          (device) => deviceGroup(device.os) === "infrastructure"
+        ),
+      },
+      {
+        key: "personal",
+        title: t("redesign.network.personal"),
+        devices: filtered.filter(
+          (device) => deviceGroup(device.os) === "personal"
+        ),
+      },
+    ],
+    [filtered, t]
+  )
 
   return (
     <>
       <ApprovalsPanel
         devices={data.devices}
+        deviations={deviations}
         invites={data.invites}
         networkId={data.network.id}
         routes={data.routes}
@@ -137,36 +202,6 @@ function DevicesTab({ data }: { data: NetworkShellData }) {
                 value={query}
               />
             </div>
-            <div className="min-w-0 max-sm:w-full sm:flex-1">
-              <Segmented
-                label={t("devices.filterLabel")}
-                onValueChange={setFilter}
-              options={[
-                {
-                  value: "all",
-                  label: t("deviceStatus.filters.all"),
-                  count: rows.length,
-                },
-                {
-                  value: "online",
-                  label: t("deviceStatus.filters.online"),
-                  count: onlineCount,
-                },
-                {
-                  value: "offline",
-                  label: t("deviceStatus.filters.offline"),
-                  count: offlineCount,
-                },
-                {
-                  value: "attention",
-                  label: t("deviceStatus.filters.attention"),
-                  count: attentionCount,
-                },
-              ]}
-                value={filter}
-                wrap
-              />
-            </div>
           </div>
 
           {rows.length === 0 ? (
@@ -179,53 +214,72 @@ function DevicesTab({ data }: { data: NetworkShellData }) {
                 <EmptyDescription>{t("devices.empty")}</EmptyDescription>
               </EmptyHeader>
             </Empty>
+          ) : filtered.length === 0 ? (
+            <p className="flex min-h-28 items-center justify-center px-4 text-center text-sm text-fg-3">
+              {t("devices.noMatches")}
+            </p>
           ) : (
-            <div className="overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-line">
-              <div
-                aria-hidden="true"
-                className="hidden h-10 grid-cols-[minmax(0,1fr)_auto_40px] items-center gap-x-2 border-b border-line px-4 text-xs font-medium text-fg-3 md:grid md:gap-x-4 md:px-5 lg:grid-cols-[minmax(0,2.4fr)_minmax(120px,1fr)_minmax(130px,1fr)_minmax(130px,1fr)_40px]"
-              >
-                <span>{t("devices.table.device")}</span>
-                <span className="hidden lg:block">
-                  {t("devices.table.address")}
-                </span>
-                <span className="hidden lg:block">
-                  {t("devices.table.system")}
-                </span>
-                <span>{t("deviceStatus.table.status")}</span>
-                <span />
-              </div>
-              {filtered.length === 0 ? (
-                <p className="flex min-h-28 items-center justify-center px-4 text-center text-sm text-fg-3">
-                  {query.trim()
-                    ? t("devices.noMatches")
-                    : t("deviceStatus.filters.empty")}
-                </p>
-              ) : (
-                <div className="divide-y divide-line">
-                  {filtered.map((device) => (
-                    <DeviceRow
-                      credentialsMode={
-                        data.network.access.mode === "credentials"
-                      }
-                      device={device}
-                      key={device.id}
-                      networkId={data.network.id}
-                      routes={routesByDevice.get(device.id) ?? []}
-                      useRendezvous={data.network.useRendezvous}
-                    />
-                  ))}
-                </div>
+            <div className="flex flex-col gap-5">
+              {groups.map((group) =>
+                group.devices.length === 0 ? null : (
+                  <InsetSection key={group.key} title={group.title}>
+                    {group.devices.map((device) => (
+                      <NetworkDeviceRow
+                        device={device}
+                        key={device.id}
+                        routes={routesByDevice.get(device.id) ?? []}
+                      />
+                    ))}
+                  </InsetSection>
+                )
               )}
             </div>
           )}
+
+          <div className="mt-5">
+            <NetworkWireguardGroup
+              devices={data.devices}
+              networkId={data.network.id}
+            />
+          </div>
         </>
       )}
-
-      <WireguardClientsCard
-        devices={data.devices}
-        networkId={data.network.id}
-      />
     </>
+  )
+}
+
+function NetworkDeviceRow({
+  device,
+  routes,
+}: {
+  device: ListDevices200Item
+  routes: Array<{ kind: "subnet" | "exit_node"; state: "pending" | "approved" | "rejected" }>
+}) {
+  const { t, i18n } = useTranslation()
+  const status = deriveDeviceStatus(device)
+  const name = deviceDisplayName(device)
+
+  return (
+    <Link
+      aria-label={t("devices.openDevice", { name })}
+      className="flex min-h-14 min-w-0 items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-2/60 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none sm:px-5"
+      href={`/devices/${device.id}`}
+    >
+      <DeviceStatusDot status={status} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[13.5px] font-medium">
+          {name}
+        </span>
+        <span className="block truncate text-[13px] text-fg-3">
+          {devicePurpose(t, device, routes)}
+        </span>
+      </span>
+      <span className="flex-none font-mono text-[13px] text-fg-3">
+        {device.virtualIpv4 ?? t("common.none")}
+      </span>
+      <span className="w-[110px] flex-none text-right text-[13px] text-fg-3 sm:w-[150px]">
+        {deviceStatusLine(t, status, device.lastSeenAt, i18n.language)}
+      </span>
+    </Link>
   )
 }
