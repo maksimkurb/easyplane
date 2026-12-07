@@ -525,6 +525,20 @@ export function protocolLabel(protocol: string): string {
 }
 
 /**
+ * Stored names can arrive from imports as compiler-ish text
+ * (`Allow KZ -> router-max`, `allow tag:kz -> cidr:…`). Those are data, not a
+ * name a person wrote, and must not become a row heading.
+ */
+export function isGeneratedRuleName(name: string): boolean {
+  const value = name.trim()
+  if (!value) return false
+  if (/^(allow|deny|block|drop)\b/i.test(value) && /->|→/.test(value)) {
+    return true
+  }
+  return /\b(?:tag|group|subnet|device|cidr|host):/i.test(value)
+}
+
+/**
  * Compact ports text: `tcp 22, 443 +2`, `any port`, `ICMP`. Rows pass a smaller
  * `limit` so a long allow list stays on one calm line.
  */

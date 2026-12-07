@@ -44,25 +44,28 @@ function row(overrides?: Partial<ComponentProps<typeof RuleRow>>) {
 }
 
 describe("RuleRow", () => {
-  it("renders the name, sentence and disabled switch for a disabled rule", () => {
+  it("renders the name as a title and one sentence, with a single switch", () => {
     render(row())
     expect(screen.getByText("Block SSH to NAS")).toBeInTheDocument()
-    expect(screen.getByText("TCP 22")).toBeInTheDocument()
+    expect(screen.getByTestId("rule-open-0")).toHaveTextContent(
+      /No one can connect to nas-01 on port 22/
+    )
     expect(screen.getByRole("switch")).not.toBeChecked()
-    // The old "Off" chip is gone: the row itself is marked as disabled.
-    expect(screen.queryByText("Off")).not.toBeInTheDocument()
+    // The action is in the sentence; no second "Allow/Deny" label.
+    expect(screen.queryByText("Deny")).not.toBeInTheDocument()
+    expect(screen.queryByText("Allow")).not.toBeInTheDocument()
     expect(screen.getByTestId("rule-row-0")).toHaveAttribute(
       "data-disabled",
       "true"
     )
     expect(
       screen.getByRole("button", {
-        name: /^Block SSH to NAS Deny Anyone nas-01 TCP 22 Off .*Edit rule 1/,
+        name: /^Block SSH to NAS No one can connect to nas-01 on port 22 .*Edit rule 1/,
       })
     ).toBeInTheDocument()
   })
 
-  it("keeps host addresses out of the line and folds the target overflow", () => {
+  it("keeps host addresses out of the sentence and does not fold subjects away", () => {
     render(
       row({
         rule: {
@@ -75,21 +78,28 @@ describe("RuleRow", () => {
         },
       })
     )
-    const hostToken = screen.getByTitle("192.168.55.20")
-    expect(hostToken).toHaveTextContent("printer")
-    expect(hostToken).not.toHaveTextContent("192.168.55.20")
-    expect(screen.getByText("+1 more")).toBeInTheDocument()
+    const body = screen.getByTestId("rule-open-0")
+    expect(body).toHaveTextContent(
+      /home can connect to printer, home, eu and nas-01 on port 22/
+    )
+    expect(body).not.toHaveTextContent("192.168.55.20")
+    expect(screen.queryByText(/more/)).not.toBeInTheDocument()
   })
 
-  it("gives an unnamed rule a plain-language heading", () => {
+  it("turns an unnamed rule into a sentence without a heading", () => {
     render(row({ rule: { ...RULE, name: undefined } }))
-    expect(screen.getByText("Deny Anyone → nas-01, TCP 22")).toBeInTheDocument()
+    expect(screen.queryByText("Deny Anyone → nas-01, TCP 22")).not.toBeInTheDocument()
+    expect(screen.getByTestId("rule-open-0")).toHaveTextContent(
+      /No one can connect to nas-01 on port 22/
+    )
   })
 
   it("does not put a machine-made name in the heading", () => {
     render(row({ rule: { ...RULE, name: "Allow KZ -> router-max" } }))
     expect(screen.queryByText("Allow KZ -> router-max")).not.toBeInTheDocument()
-    expect(screen.getByText("Deny Anyone → nas-01, TCP 22")).toBeInTheDocument()
+    expect(screen.getByTestId("rule-open-0")).toHaveTextContent(
+      /No one can connect to nas-01 on port 22/
+    )
   })
 
   it("hides editing controls for read-only roles", () => {
@@ -168,10 +178,9 @@ describe("RuleRow", () => {
     )
   })
 
-  it("wraps the subject line instead of cutting the destination off", () => {
+  it("does not hide the sentence behind a tooltip", () => {
     render(row())
-    const line = screen.getByTitle(/Anyone → nas-01/)
-    expect(line.className).toContain("flex-wrap")
-    expect(line.firstElementChild?.className).not.toContain("truncate")
+    const body = screen.getByTestId("rule-open-0")
+    expect(body.querySelector("[title]")).toBeNull()
   })
 })

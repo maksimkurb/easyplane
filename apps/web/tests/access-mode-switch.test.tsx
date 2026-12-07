@@ -27,19 +27,19 @@ describe("AccessModeSwitch", () => {
     render(<Harness />)
     const group = screen.getByRole("radiogroup", { name: "Access mode" })
     expect(group).toBeInTheDocument()
-    expect(screen.getByRole("radio", { name: "Open" })).toHaveAttribute(
+    expect(screen.getByRole("radio", { name: "Everyone sees everyone" })).toHaveAttribute(
       "aria-checked",
       "true"
     )
     expect(screen.queryByText(/The filter is off/)).toBeNull()
 
-    await user.click(screen.getByRole("radio", { name: "Rules" }))
+    await user.click(screen.getByRole("radio", { name: "By rules" }))
     // The consequence is stated where it is decided: in the confirmation.
     expect(
       screen.getByRole("dialog", { name: "Only allow what rules permit?" })
     ).toHaveTextContent("take effect immediately")
     await user.click(screen.getByRole("button", { name: "Turn on rules" }))
-    expect(screen.getByRole("radio", { name: "Rules" })).toHaveAttribute(
+    expect(screen.getByRole("radio", { name: "By rules" })).toHaveAttribute(
       "aria-checked",
       "true"
     )
@@ -50,7 +50,7 @@ describe("AccessModeSwitch", () => {
     const user = userEvent.setup({ document })
     render(<Harness onChange={onChange} />)
 
-    await user.click(screen.getByRole("radio", { name: "Rules" }))
+    await user.click(screen.getByRole("radio", { name: "By rules" }))
     const dialog = screen.getByRole("dialog")
     expect(
       within(dialog).getByRole("heading", {
@@ -64,10 +64,10 @@ describe("AccessModeSwitch", () => {
     expect(onChange).not.toHaveBeenCalled()
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole("radio", { name: "Rules" }))
+    await user.click(screen.getByRole("radio", { name: "By rules" }))
     await user.click(screen.getByRole("button", { name: "Turn on rules" }))
     expect(onChange).toHaveBeenCalledWith("rules")
-    expect(screen.getByRole("radio", { name: "Rules" })).toHaveAttribute(
+    expect(screen.getByRole("radio", { name: "By rules" })).toHaveAttribute(
       "aria-checked",
       "true"
     )
@@ -76,10 +76,10 @@ describe("AccessModeSwitch", () => {
   it("does not ask twice when giving up filtering", async () => {
     render(<AccessModeSwitchHarness initial="rules" />)
     const user = userEvent.setup({ document })
-    await user.click(screen.getByRole("radio", { name: "Open" }))
+    await user.click(screen.getByRole("radio", { name: "Everyone sees everyone" }))
     expect(screen.getByRole("dialog")).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Allow all traffic" }))
-    expect(screen.getByRole("radio", { name: "Open" })).toHaveAttribute(
+    expect(screen.getByRole("radio", { name: "Everyone sees everyone" })).toHaveAttribute(
       "aria-checked",
       "true"
     )

@@ -4,20 +4,15 @@ import userEvent from "@testing-library/user-event"
 
 import "@/i18n"
 import {
+  AccessDefaults,
   ChainDefaultsForm,
-  DefaultActionsRow,
 } from "@/components/access/default-actions"
-import { TooltipProvider } from "@/components/ui/tooltip"
 import type { AccessChain, AccessChainName } from "@/lib/access-policy"
 
 const CHAINS: Record<AccessChainName, AccessChain> = {
   inbound: { default: "block", enabled: true },
   outbound: { default: "allow", enabled: true },
   forward: { default: "block", enabled: true, name: "LAN forward" },
-}
-
-function renderWithTooltips(ui: React.ReactElement) {
-  return render(<TooltipProvider>{ui}</TooltipProvider>)
 }
 
 describe("default actions", () => {
@@ -27,18 +22,20 @@ describe("default actions", () => {
     render(<ChainDefaultsForm chains={CHAINS} onChange={onChange} />)
 
     const inbound = screen.getByRole("radiogroup", {
-      name: "Inbound default action",
+      name: "Inbound connections default action",
     })
     await user.click(within(inbound).getByRole("radio", { name: "Allow" }))
     expect(onChange).toHaveBeenCalledWith("inbound", { default: "allow" })
 
     await user.click(
-      screen.getByRole("switch", { name: "Through this device: Enabled" })
+      screen.getByRole("switch", {
+        name: "Traffic through a device in its subnet and to the internet: Enabled",
+      })
     )
     expect(onChange).toHaveBeenCalledWith("forward", { enabled: false })
 
     const name = screen.getByRole("textbox", {
-      name: "Through this device chain name",
+      name: "Traffic through a device in its subnet and to the internet chain name",
     })
     await user.type(name, "x")
     expect(onChange).toHaveBeenLastCalledWith("forward", {
@@ -46,66 +43,62 @@ describe("default actions", () => {
     })
   })
 
-  it("collapses into one muted summary with an Edit affordance", async () => {
-    const onToggleExpanded = vi.fn()
-    const user = userEvent.setup({ document })
-    renderWithTooltips(
-      <DefaultActionsRow
-        chains={CHAINS}
-        onChange={vi.fn()}
-        onToggleAdvanced={vi.fn()}
-        onToggleExpanded={onToggleExpanded}
-      />
-    )
+  it("shows three short rows instead of one summary sentence", () => {
+    render(<AccessDefaults chains={CHAINS} onChange={vi.fn()} />)
 
+    expect(screen.getByText("Inbound connections")).toBeInTheDocument()
+    expect(screen.getByText("Outbound connections")).toBeInTheDocument()
     expect(
       screen.getByText(
-        "Everything else: Inbound blocked · Outbound allowed · Through this device blocked"
+        "Traffic through a device in its subnet and to the internet"
       )
     ).toBeInTheDocument()
-    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole("button", { name: "Advanced settings" })
-    ).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Everything else:/)).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole("button", { name: "Edit" }))
-    expect(onToggleExpanded).toHaveBeenCalled()
+    expect(screen.getByTestId("default-row-inbound")).toHaveTextContent(
+      "Blocked"
+    )
+    expect(screen.getByTestId("default-row-outbound")).toHaveTextContent(
+      "Allowed"
+    )
+    expect(screen.getByTestId("default-row-forward")).toHaveTextContent(
+      "Blocked"
+    )
   })
 
-  it("edits every direction and reaches advanced settings when expanded", async () => {
+  it("opens the existing editor for the row that was clicked", async () => {
     const onChange = vi.fn()
-    const onToggleAdvanced = vi.fn()
     const user = userEvent.setup({ document })
-    renderWithTooltips(
-      <DefaultActionsRow
-        advancedExpanded={false}
-        chains={CHAINS}
-        expanded
-        onChange={onChange}
-        onToggleAdvanced={onToggleAdvanced}
-        onToggleExpanded={vi.fn()}
-      />
-    )
+    render(<AccessDefaults chains={CHAINS} onChange={onChange} />)
 
-    for (const name of ["Inbound", "Outbound", "Through this device"]) {
-      expect(
-        screen.getByRole("radiogroup", { name: `${name} default action` })
-      ).toBeInTheDocument()
-    }
-    // Directions are labels only: no info buttons with explanations.
-    expect(
-      screen.queryByRole("button", {
-        name: /Traffic through this device/,
-      })
-    ).toBeNull()
-
-    const outbound = screen.getByRole("radiogroup", {
-      name: "Outbound default action",
+    await user.click(screen.getByTestId("default-row-outbound"))
+    const dialog = screen.getByRole("dialog")
+    const outbound = within(dialog).getByRole("radiogroup", {
+      name: "Outbound connections default action",
     })
+    expect(
+      within(dialog).queryByRole("radiogroup", {
+        name: "Inbound connections default action",
+      })
+    ).not.toBeInTheDocument()
+
     await user.click(within(outbound).getByRole("radio", { name: "Block" }))
     expect(onChange).toHaveBeenCalledWith("outbound", { default: "block" })
+    await user.click(
+      within(dialog).getByRole("button", { name: "Done" })
+    )
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+  })
 
-    await user.click(screen.getByRole("button", { name: "Advanced settings" }))
-    expect(onToggleAdvanced).toHaveBeenCalled()
+  it("counts a disabled chain as allowed, like the compiler does", () => {
+    render(
+      <AccessDefaults
+        chains={{ ...CHAINS, inbound: { default: "block", enabled: false } }}
+        onChange={vi.fn()}
+      />
+    )
+    expect(screen.getByTestId("default-row-inbound")).toHaveTextContent(
+      "Allowed"
+    )
   })
 })

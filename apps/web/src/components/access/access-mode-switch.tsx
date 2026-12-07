@@ -1,7 +1,6 @@
 import { useState } from "react"
 
 import { useTranslation } from "react-i18next"
-import { GlobeIcon, ShieldCheckIcon } from "lucide-react"
 
 import type { AccessMode } from "@/lib/access-policy"
 import { Segmented } from "@/components/ui/segmented"
@@ -55,27 +54,17 @@ export function AccessModeSwitch({
       <div className="flex min-w-0" data-testid="access-mode-switch">
         <Segmented
           className="[&>button]:h-8 max-sm:[&>button]:h-11"
-          label={t("accessA.mode.label")}
+          label={t("accessRedesign.mode.label")}
           onValueChange={pick}
           options={[
             {
               value: "open" as const,
-              label: (
-                <span className="inline-flex items-center gap-1.5">
-                  <GlobeIcon aria-hidden="true" className="size-4" />
-                  {t("accessA.mode.open")}
-                </span>
-              ),
+              label: t("accessRedesign.mode.open"),
               disabled,
             },
             {
               value: "rules" as const,
-              label: (
-                <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheckIcon aria-hidden="true" className="size-4" />
-                  {t("accessA.mode.rules")}
-                </span>
-              ),
+              label: t("accessRedesign.mode.rules"),
               disabled,
             },
           ]}

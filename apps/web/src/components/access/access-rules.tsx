@@ -1,40 +1,31 @@
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { PlusIcon } from "lucide-react"
 import { toast } from "sonner"
 
-import type {
-  AccessChain,
-  AccessChainName,
-  AccessRule,
-  AccessSubjects,
-} from "@/lib/access-policy"
-import { defaultAccessRule } from "@/lib/access-policy"
-import { Button } from "@/components/ui/button"
-import {
-  DefaultActionsPanel,
-  DefaultActionsRow,
-} from "@/components/access/default-actions"
+import type { AccessRule, AccessSubjects } from "@/lib/access-policy"
 import type { RuleFieldErrors } from "@/components/access/rule-editor"
 import { RuleRow } from "@/components/access/rule-row"
 import { RuleSheet } from "@/components/access/rule-sheet"
-import { AccessMatrix } from "@/components/access/access-matrix"
 
 export type RuleErrors = Record<number, RuleFieldErrors>
 
-type Editing = { index: number | null; rule: AccessRule }
+export type RuleEditing = { index: number | null; rule: AccessRule }
 
+/**
+ * The ordered rule list. The toolbar above owns "Add rule", so this section
+ * only draws the caption, the rows and the editor sheet. Editing can be
+ * controlled by the page (the toolbar button opens the same sheet).
+ */
 export function AccessRules({
   rules,
   subjects,
   networkId,
-  chains,
   canEdit,
   busy,
   errors,
-  generalError,
   highlightIndex,
-  enforced = true,
+  editing,
+  onEditingChange,
   onChangeRule,
   onSaveRule,
   onDeleteRule,
@@ -43,18 +34,16 @@ export function AccessRules({
   onReorderRule,
   onDuplicateRule,
   onCreateRule,
-  onChangeChain,
 }: {
   rules: AccessRule[]
   subjects: AccessSubjects
   networkId: string
-  chains: Record<AccessChainName, AccessChain>
   canEdit: boolean
   busy: boolean
   errors: RuleErrors
-  generalError?: string
   highlightIndex?: number | null
-  enforced?: boolean
+  editing?: RuleEditing | null
+  onEditingChange?: (editing: RuleEditing | null) => void
   onChangeRule: (index: number, patch: Partial<AccessRule>) => void
   onSaveRule: (index: number, rule: AccessRule) => void
   onDeleteRule: (index: number) => void
@@ -63,14 +52,14 @@ export function AccessRules({
   onReorderRule: (from: number, to: number) => void
   onDuplicateRule: (index: number) => void
   onCreateRule: (rule: AccessRule) => void
-  onChangeChain: (name: AccessChainName, patch: Partial<AccessChain>) => void
 }) {
   const { t } = useTranslation()
-  const [editing, setEditing] = useState<Editing | null>(null)
-  const [defaultsOpen, setDefaultsOpen] = useState(false)
-  const [defaultsAdvanced, setDefaultsAdvanced] = useState(false)
+  const [localEditing, setLocalEditing] = useState<RuleEditing | null>(null)
   const dragIndex = useRef<number | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
+
+  const active = editing === undefined ? localEditing : editing
+  const setActive = onEditingChange ?? setLocalEditing
 
   useEffect(() => {
     if (highlightIndex === null || highlightIndex === undefined) return
@@ -79,10 +68,6 @@ export function AccessRules({
     )
     row?.scrollIntoView?.({ block: "nearest" })
   }, [highlightIndex])
-
-  const openNew = () => {
-    setEditing({ index: null, rule: defaultAccessRule() })
-  }
 
   const removeRule = (index: number) => {
     const rule = rules[index]
@@ -98,57 +83,18 @@ export function AccessRules({
 
   return (
     <section className="flex min-w-0 flex-col gap-2" data-testid="rules-card">
-      <div className="min-w-0 rounded-xl bg-card shadow-sm ring-1 ring-line">
-        <div className="flex flex-wrap items-center gap-2 px-3 py-3">
-          <h2 className="min-w-0 flex-1 text-[15px] leading-5 font-semibold">
-            {t("accessA.rules.title")}
-          </h2>
-          {canEdit && rules.length > 0 ? (
-            <Button
-              data-testid="add-rule"
-              disabled={busy}
-              onClick={openNew}
-              size="sm"
-              type="button"
-              variant="outline"
-            >
-              <PlusIcon aria-hidden="true" />
-              {t("accessA.rules.add")}
-            </Button>
-          ) : null}
-        </div>
-
-        {generalError ? (
-          <p
-            aria-live="assertive"
-            className="border-t border-err-line bg-err-soft px-3 py-2 text-[12.5px] leading-[18px] text-err"
-            role="alert"
-          >
-            {generalError}
-          </p>
-        ) : null}
-
+      <h2 className="px-1 text-[13px] leading-[18px] font-semibold text-fg-2">
+        {t("accessRedesign.rules.title")}
+      </h2>
+      <div className="min-w-0 overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-line">
         <div
-          className="min-w-0 divide-y divide-line border-t border-line"
+          className="min-w-0 divide-y divide-line"
           ref={listRef}
         >
           {rules.length === 0 ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-3">
-              <p className="text-sm text-fg-3">{t("accessA.rules.empty")}</p>
-              {canEdit ? (
-                <Button
-                  data-testid="add-rule-empty"
-                  disabled={busy}
-                  onClick={openNew}
-                  size="sm"
-                  type="button"
-                  variant="outline"
-                >
-                  <PlusIcon aria-hidden="true" />
-                  {t("accessA.rules.add")}
-                </Button>
-              ) : null}
-            </div>
+            <p className="px-3 py-3 text-sm text-fg-3">
+              {t("accessRedesign.rules.empty")}
+            </p>
           ) : null}
           {rules.map((rule, index) => (
             <RuleRow
@@ -175,60 +121,32 @@ export function AccessRules({
               }}
               onDuplicate={() => onDuplicateRule(index)}
               onMove={(direction) => onMoveRule(index, direction)}
-              onOpen={() => setEditing({ index, rule })}
+              onOpen={() => setActive({ index, rule })}
               onToggle={(enabled) => onChangeRule(index, { enabled })}
               rule={rule}
               subjects={subjects}
             />
           ))}
         </div>
-
-        <DefaultActionsRow
-          advancedExpanded={defaultsAdvanced}
-          chains={chains}
-          disabled={!canEdit || busy}
-          expanded={defaultsOpen}
-          onChange={onChangeChain}
-          onToggleAdvanced={() => setDefaultsAdvanced((current) => !current)}
-          onToggleExpanded={() => {
-            const next = !defaultsOpen
-            setDefaultsOpen(next)
-            if (!next) setDefaultsAdvanced(false)
-          }}
-        />
-        {defaultsOpen && defaultsAdvanced ? (
-          <DefaultActionsPanel
-            chains={chains}
-            disabled={!canEdit || busy}
-            onChange={onChangeChain}
-          />
-        ) : null}
       </div>
 
-      <AccessMatrix
-        chains={chains}
-        enforced={enforced}
-        rules={rules}
-        subjects={subjects}
-      />
-
-      {editing ? (
+      {active ? (
         <RuleSheet
           busy={busy}
           canEdit={canEdit}
-          errors={editing.index !== null ? errors[editing.index] : undefined}
-          index={editing.index}
+          errors={active.index !== null ? errors[active.index] : undefined}
+          index={active.index}
           networkId={networkId}
           onOpenChange={(open) => {
-            if (!open) setEditing(null)
+            if (!open) setActive(null)
           }}
           onSave={(rule) => {
-            if (editing.index === null) onCreateRule(rule)
-            else onSaveRule(editing.index, rule)
-            setEditing(null)
+            if (active.index === null) onCreateRule(rule)
+            else onSaveRule(active.index, rule)
+            setActive(null)
           }}
           open
-          rule={editing.rule}
+          rule={active.rule}
           subjects={subjects}
         />
       ) : null}

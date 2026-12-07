@@ -1,7 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 
 import { AccessMatrix } from "@/components/access/access-matrix"
-import { accessChains, accessRules, accessSubjects } from "../../../.storybook/fixtures/access"
+import {
+  accessChains,
+  accessRules,
+  accessSubjects,
+} from "../../../.storybook/fixtures/access"
 
 const meta = {
   title: "Access/AccessMatrix",
@@ -32,4 +36,21 @@ export const NoGroups: Story = {
 
 export const NoTags: Story = {
   args: { subjects: { ...accessSubjects, tags: [] } },
+}
+
+export const ManyTagsCollapsed: Story = {
+  args: {
+    subjects: {
+      ...accessSubjects,
+      tags: Array.from({ length: 13 }, (_, index) => ({
+        ...accessSubjects.tags[0]!,
+        id: `tag-${index}`,
+        name: `tag-${index}`,
+        subject: `tag:tag-${index}`,
+        devices: [],
+        deviceCount: 0,
+      })),
+      userGroups: [],
+    },
+  },
 }
