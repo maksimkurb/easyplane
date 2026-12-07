@@ -8,6 +8,7 @@
 import type { AlignNetworkRendezvousSecret200Access } from './alignNetworkRendezvousSecret200Access';
 import type { AlignNetworkRendezvousSecret200DefaultConfig } from './alignNetworkRendezvousSecret200DefaultConfig';
 import type { AlignNetworkRendezvousSecret200DeviceCounts } from './alignNetworkRendezvousSecret200DeviceCounts';
+import type { AlignNetworkRendezvousSecret200NetworkSettings } from './alignNetworkRendezvousSecret200NetworkSettings';
 import type { AlignNetworkRendezvousSecret200PeerPlan } from './alignNetworkRendezvousSecret200PeerPlan';
 import type { AlignNetworkRendezvousSecret200PolicyMode } from './alignNetworkRendezvousSecret200PolicyMode';
 import type { AlignNetworkRendezvousSecret200Rendezvous } from './alignNetworkRendezvousSecret200Rendezvous';
@@ -28,6 +29,7 @@ export type AlignNetworkRendezvousSecret200 = {
   policyMode: AlignNetworkRendezvousSecret200PolicyMode;
   useRendezvous: boolean;
   p2pOnly: boolean;
+  networkSettings: AlignNetworkRendezvousSecret200NetworkSettings;
   access: AlignNetworkRendezvousSecret200Access;
   rendezvous: AlignNetworkRendezvousSecret200Rendezvous;
   peerPlan: AlignNetworkRendezvousSecret200PeerPlan;

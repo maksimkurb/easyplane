@@ -8,6 +8,7 @@
 import type { UpdateNetwork200Access } from './updateNetwork200Access';
 import type { UpdateNetwork200DefaultConfig } from './updateNetwork200DefaultConfig';
 import type { UpdateNetwork200DeviceCounts } from './updateNetwork200DeviceCounts';
+import type { UpdateNetwork200NetworkSettings } from './updateNetwork200NetworkSettings';
 import type { UpdateNetwork200PeerPlan } from './updateNetwork200PeerPlan';
 import type { UpdateNetwork200PolicyMode } from './updateNetwork200PolicyMode';
 import type { UpdateNetwork200Rendezvous } from './updateNetwork200Rendezvous';
@@ -28,6 +29,7 @@ export type UpdateNetwork200 = {
   policyMode: UpdateNetwork200PolicyMode;
   useRendezvous: boolean;
   p2pOnly: boolean;
+  networkSettings: UpdateNetwork200NetworkSettings;
   access: UpdateNetwork200Access;
   rendezvous: UpdateNetwork200Rendezvous;
   peerPlan: UpdateNetwork200PeerPlan;

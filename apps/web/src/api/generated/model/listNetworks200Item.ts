@@ -8,6 +8,7 @@
 import type { ListNetworks200ItemAccess } from './listNetworks200ItemAccess';
 import type { ListNetworks200ItemDefaultConfig } from './listNetworks200ItemDefaultConfig';
 import type { ListNetworks200ItemDeviceCounts } from './listNetworks200ItemDeviceCounts';
+import type { ListNetworks200ItemNetworkSettings } from './listNetworks200ItemNetworkSettings';
 import type { ListNetworks200ItemPeerPlan } from './listNetworks200ItemPeerPlan';
 import type { ListNetworks200ItemPolicyMode } from './listNetworks200ItemPolicyMode';
 import type { ListNetworks200ItemRendezvous } from './listNetworks200ItemRendezvous';
@@ -28,6 +29,7 @@ export type ListNetworks200Item = {
   policyMode: ListNetworks200ItemPolicyMode;
   useRendezvous: boolean;
   p2pOnly: boolean;
+  networkSettings: ListNetworks200ItemNetworkSettings;
   access: ListNetworks200ItemAccess;
   rendezvous: ListNetworks200ItemRendezvous;
   peerPlan: ListNetworks200ItemPeerPlan;

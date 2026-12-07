@@ -25,6 +25,7 @@ import type {
 import { useAuth } from "@/auth/auth-context"
 import { CopyInline } from "@/components/shared/copy-inline"
 import { NetworkMagicDnsCard } from "@/components/network-magic-dns-card"
+import { NetworkConnectionSettings } from "@/components/network/network-connection-settings"
 import { NetworkPeersCard } from "@/components/network-peers-card"
 import { NetworkRendezvousCard } from "@/components/network-rendezvous-card"
 import { NetworkSecuritySettings } from "@/components/network/network-security-card"
@@ -55,6 +56,7 @@ import { cn } from "@/lib/utils"
 const SECTIONS = [
   "general",
   "connectivity",
+  "network",
   "dns",
   "security",
   "invites",
@@ -185,7 +187,8 @@ function SettingsTab({ data }: { data: NetworkShellData }) {
       }
     )
 
-  const label = (id: Section) => t(`settings.sections.${id}`)
+  const label = (id: Section) =>
+    id === "network" ? t("deviceNetwork.title") : t(`settings.sections.${id}`)
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-6">
@@ -312,6 +315,13 @@ function SettingsTab({ data }: { data: NetworkShellData }) {
             </SettingsRow>
 
           </SettingsCard>
+        ) : null}
+
+        {section === "network" ? (
+          <NetworkConnectionSettings
+            canManage={isAdmin}
+            network={network}
+          />
         ) : null}
 
         {section === "dns" ? (

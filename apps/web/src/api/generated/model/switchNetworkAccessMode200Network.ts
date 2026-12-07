@@ -8,6 +8,7 @@
 import type { SwitchNetworkAccessMode200NetworkAccess } from './switchNetworkAccessMode200NetworkAccess';
 import type { SwitchNetworkAccessMode200NetworkDefaultConfig } from './switchNetworkAccessMode200NetworkDefaultConfig';
 import type { SwitchNetworkAccessMode200NetworkDeviceCounts } from './switchNetworkAccessMode200NetworkDeviceCounts';
+import type { SwitchNetworkAccessMode200NetworkNetworkSettings } from './switchNetworkAccessMode200NetworkNetworkSettings';
 import type { SwitchNetworkAccessMode200NetworkPeerPlan } from './switchNetworkAccessMode200NetworkPeerPlan';
 import type { SwitchNetworkAccessMode200NetworkPolicyMode } from './switchNetworkAccessMode200NetworkPolicyMode';
 import type { SwitchNetworkAccessMode200NetworkRendezvous } from './switchNetworkAccessMode200NetworkRendezvous';
@@ -28,6 +29,7 @@ export type SwitchNetworkAccessMode200Network = {
   policyMode: SwitchNetworkAccessMode200NetworkPolicyMode;
   useRendezvous: boolean;
   p2pOnly: boolean;
+  networkSettings: SwitchNetworkAccessMode200NetworkNetworkSettings;
   access: SwitchNetworkAccessMode200NetworkAccess;
   rendezvous: SwitchNetworkAccessMode200NetworkRendezvous;
   peerPlan: SwitchNetworkAccessMode200NetworkPeerPlan;

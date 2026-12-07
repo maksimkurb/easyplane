@@ -7,6 +7,7 @@ import { AppShell } from "@/components/layout/app-shell"
 import { AppSkeleton } from "@/components/layout/app-skeleton"
 import { AuditPage } from "@/pages/audit-page"
 import { DeviceDetailPage } from "@/pages/device-detail-page"
+import { DeviceNetworkPage } from "@/pages/device-network-page"
 import { DevicesPage } from "@/pages/devices-page"
 import { LegacyTopologyRedirect } from "@/pages/legacy-topology-redirect"
 import { NetworkAccessPage } from "@/pages/network-access-page"
@@ -59,6 +60,7 @@ function App() {
           <Route path="/devices">
             <DevicesPage />
           </Route>
+          <Route component={DeviceNetworkPage} path="/devices/:id/network" />
           <Route component={DeviceDetailPage} path="/devices/:id" />
           <Route component={PendingPage} path="/pending" />
           <Route component={AuditPage} path="/audit" />

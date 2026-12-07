@@ -502,6 +502,14 @@ export function DeviceDetailPage() {
             </aside>
           </div>
 
+          <Link
+            className="flex items-center gap-3 rounded-xl bg-card px-4 py-3.5 text-sm font-medium shadow-sm ring-1 ring-line transition-colors hover:bg-surface-2 sm:px-5"
+            href={`/devices/${device.id}/network`}
+          >
+            <span className="flex-1">{t("deviceNetwork.title")}</span>
+            <ChevronRightIcon aria-hidden="true" className="size-4 text-fg-3" />
+          </Link>
+
           {canManage ? (
             <section className="rounded-xl bg-card shadow-sm ring-1 ring-line">
               <div className="px-4 py-4 sm:px-5">

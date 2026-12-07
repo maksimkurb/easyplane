@@ -51,6 +51,15 @@ export const networks: NetworkFixture[] = [
     policyMode: "rules",
     useRendezvous: true,
     p2pOnly: false,
+    networkSettings: {
+      mtu: 1380,
+      latencyFirst: false,
+      p2pOnly: false,
+      disableP2p: false,
+      relayData: true,
+      dataCompressAlgo: "none",
+      noTun: false,
+    },
     access: {
       mode: "credentials",
       anchors: 2,
@@ -94,6 +103,15 @@ export const networks: NetworkFixture[] = [
     policyMode: "open",
     useRendezvous: false,
     p2pOnly: true,
+    networkSettings: {
+      mtu: 1380,
+      latencyFirst: true,
+      p2pOnly: true,
+      disableP2p: false,
+      relayData: true,
+      dataCompressAlgo: "none",
+      noTun: false,
+    },
     access: {
       mode: "shared_secret",
       anchors: 1,

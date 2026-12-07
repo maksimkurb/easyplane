@@ -70,6 +70,7 @@ import type {
   GetAppConfig200,
   GetCompiledAcl200,
   GetDevice200,
+  GetDeviceNetworkSettings200,
   GetDeviceTopology200,
   GetDeviceTopologyParams,
   GetDeviceWireguardPortalConfig200,
@@ -155,6 +156,8 @@ import type {
   UpdateDeviceExitNodeBody,
   UpdateDeviceHub200,
   UpdateDeviceHubBody,
+  UpdateDeviceNetworkSettings200,
+  UpdateDeviceNetworkSettingsBody,
   UpdateDeviceWireguardPortal200,
   UpdateDeviceWireguardPortalBody,
   UpdateNetwork200,
@@ -4621,6 +4624,193 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getRevertDeviceDeviationMutationOptions(options), queryClient);
+    }
+
+export type getDeviceNetworkSettingsResponse200 = {
+  data: GetDeviceNetworkSettings200
+  status: 200
+}
+
+export type getDeviceNetworkSettingsResponseSuccess = (getDeviceNetworkSettingsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getDeviceNetworkSettingsResponse = (getDeviceNetworkSettingsResponseSuccess)
+
+export const getGetDeviceNetworkSettingsUrl = (deviceId: string,) => {
+
+
+
+
+  return `/api/devices/${deviceId}/network`
+}
+
+export const getDeviceNetworkSettings = async (deviceId: string, options?: Parameters<typeof apiFetch>[1]): Promise<getDeviceNetworkSettingsResponse> => {
+
+  return apiFetch<getDeviceNetworkSettingsResponse>(getGetDeviceNetworkSettingsUrl(deviceId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDeviceNetworkSettingsQueryKey = (deviceId: string,) => {
+    return [
+    `/api/devices/${deviceId}/network`
+    ] as const;
+    }
+
+
+export const getGetDeviceNetworkSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getDeviceNetworkSettings>>, TError = unknown>(deviceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeviceNetworkSettings>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDeviceNetworkSettingsQueryKey(deviceId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDeviceNetworkSettings>>> = ({ signal }) => getDeviceNetworkSettings(deviceId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: deviceId !== null && deviceId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDeviceNetworkSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDeviceNetworkSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getDeviceNetworkSettings>>>
+export type GetDeviceNetworkSettingsQueryError = unknown
+
+
+export function useGetDeviceNetworkSettings<TData = Awaited<ReturnType<typeof getDeviceNetworkSettings>>, TError = unknown>(
+ deviceId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeviceNetworkSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDeviceNetworkSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getDeviceNetworkSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDeviceNetworkSettings<TData = Awaited<ReturnType<typeof getDeviceNetworkSettings>>, TError = unknown>(
+ deviceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeviceNetworkSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDeviceNetworkSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getDeviceNetworkSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDeviceNetworkSettings<TData = Awaited<ReturnType<typeof getDeviceNetworkSettings>>, TError = unknown>(
+ deviceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeviceNetworkSettings>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDeviceNetworkSettings<TData = Awaited<ReturnType<typeof getDeviceNetworkSettings>>, TError = unknown>(
+ deviceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeviceNetworkSettings>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetDeviceNetworkSettingsQueryOptions(deviceId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type updateDeviceNetworkSettingsResponse200 = {
+  data: UpdateDeviceNetworkSettings200
+  status: 200
+}
+
+export type updateDeviceNetworkSettingsResponseSuccess = (updateDeviceNetworkSettingsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type updateDeviceNetworkSettingsResponse = (updateDeviceNetworkSettingsResponseSuccess)
+
+export const getUpdateDeviceNetworkSettingsUrl = (deviceId: string,) => {
+
+
+
+
+  return `/api/devices/${deviceId}/network`
+}
+
+export const updateDeviceNetworkSettings = async (deviceId: string,
+    updateDeviceNetworkSettingsBody: UpdateDeviceNetworkSettingsBody, options?: Parameters<typeof apiFetch>[1]): Promise<updateDeviceNetworkSettingsResponse> => {
+
+  return apiFetch<updateDeviceNetworkSettingsResponse>(getUpdateDeviceNetworkSettingsUrl(deviceId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updateDeviceNetworkSettingsBody)
+  }
+);}
+
+
+
+
+
+export const getUpdateDeviceNetworkSettingsMutationKey = () => ['updateDeviceNetworkSettings'] as const;
+
+export const getUpdateDeviceNetworkSettingsMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDeviceNetworkSettings>>, TError,UpdateDeviceNetworkSettingsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateDeviceNetworkSettings>>, TError,UpdateDeviceNetworkSettingsMutationVariables, TContext> => {
+
+const mutationKey = getUpdateDeviceNetworkSettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateDeviceNetworkSettings>>, UpdateDeviceNetworkSettingsMutationVariables> = (props) => {
+          const {deviceId,data} = props ?? {};
+
+          return  updateDeviceNetworkSettings(deviceId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateDeviceNetworkSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateDeviceNetworkSettings>>>
+    export type UpdateDeviceNetworkSettingsMutationBody = UpdateDeviceNetworkSettingsBody
+    export type UpdateDeviceNetworkSettingsMutationError = unknown
+    export type UpdateDeviceNetworkSettingsMutationVariables = {deviceId: string;data: UpdateDeviceNetworkSettingsBody}
+
+    export const useUpdateDeviceNetworkSettings = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDeviceNetworkSettings>>, TError,UpdateDeviceNetworkSettingsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateDeviceNetworkSettings>>,
+        TError,
+        UpdateDeviceNetworkSettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateDeviceNetworkSettingsMutationOptions(options), queryClient);
     }
 
 export type listDeviceRevisionsResponse200 = {
