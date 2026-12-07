@@ -56,7 +56,28 @@ import {
   normalizeDeviceDescription,
 } from "../domain/device-description.js";
 import { effectiveRole, knowsNetworkSecret } from "../domain/credentials.js";
-import { isValidHubPort } from "../domain/hub.js";
+import {
+  effectiveHubEndpoints,
+  effectiveHubListenPort,
+  effectiveListenerUrls,
+  isValidHubPort,
+} from "../domain/hub.js";
+import {
+  applySettings,
+  effectiveDesiredConfig,
+  featureSupportFor,
+  networkDefaults,
+  NETWORK_SETTING_FIELDS,
+  readNetworkOverrides,
+  overridesFor,
+  settingsFromConfig,
+  type NetworkSettings,
+  type NetworkOverrides,
+} from "../domain/network-settings.js";
+import type {
+  ConfigFeatureSupport,
+  StoredPortForward,
+} from "../domain/desired-config.js";
 import {
   EXIT_NODES_FIELD,
   eligibleExitNodeTargets,
@@ -233,6 +254,47 @@ export interface RevisionDto {
   createdBy: string | null;
   createdByEmail: string | null;
   createdAt: string;
+}
+
+/** A port forward as returned to the panel (label is panel-only). */
+export interface PortForwardDto {
+  proto: "tcp" | "udp";
+  bindIp: string;
+  bindPort: number;
+  dstIp: string;
+  dstPort: number;
+  label: string | null;
+}
+
+/** "Network and connection" settings for one device (device page). */
+export interface DeviceNetworkSettingsDto {
+  /** Latest stored revision, or null before the device was approved. */
+  revision: number | null;
+  /** Effective network defaults (explicit values or EasyTier's defaults). */
+  network: NetworkSettings;
+  /** What this device will actually run. */
+  effective: NetworkSettings;
+  /** Fields the device overrides; absent means "same as the network". */
+  overrides: NetworkOverrides;
+  portForwards: PortForwardDto[];
+  socks5: { enabled: boolean; port: number | null };
+  /** Fields this client build can apply and report back. */
+  supported: ConfigFeatureSupport;
+  /** How other devices reach this one (hub state, not revision content). */
+  connection: {
+    isHub: boolean;
+    listenPort: number | null;
+    protocols: string[];
+    listeners: string[];
+    advertisedEndpoints: string[];
+  };
+}
+
+export interface UpdateDeviceNetworkInput {
+  settings: NetworkSettings;
+  portForwards?: StoredPortForward[];
+  socks5?: { enabled: boolean; port: number | null };
+  note?: string;
 }
 
 export interface ExitNodeTargetDto {
@@ -1498,6 +1560,159 @@ export class DeviceService {
     return this.dto(updated, network, tags.get(deviceId) ?? []);
   }
 
+  /**
+   * "Network and connection" for one device: the network defaults, the device's
+   * overrides, and the per-device port forwards/SOCKS5 from its latest revision.
+   */
+  async getNetworkSettings(
+    actor: RequestActor,
+    deviceId: string,
+  ): Promise<DeviceNetworkSettingsDto> {
+    const device = await getDevice(this.options.db, actor.orgId, deviceId);
+    if (!device) notFound("device not found");
+    const network = await getNetworkById(this.options.db, device.networkId);
+    if (!network) notFound("network not found");
+    const revisions = await listRevisions(this.options.db, deviceId);
+    const latest = revisions[0];
+    const config = effectiveDesiredConfig(
+      latest?.config ?? network.defaultConfig,
+      network,
+      device.networkOverrides,
+      { networkLength: cidrPrefix(network.ipv4Cidr) },
+    );
+    const listeners = effectiveListenerUrls(config.listenerUrls, device);
+    return {
+      revision: latest?.revision ?? null,
+      network: networkDefaults(network),
+      effective: settingsFromConfig(config, network, device.networkOverrides),
+      overrides: readNetworkOverrides(device.networkOverrides),
+      portForwards: config.portForwards.map((forward) => ({
+        proto: forward.proto,
+        bindIp: forward.bindIp,
+        bindPort: forward.bindPort,
+        dstIp: forward.dstIp,
+        dstPort: forward.dstPort,
+        label: forward.label ?? null,
+      })),
+      socks5: {
+        enabled: config.socks5Enabled,
+        port: config.socks5Port ?? null,
+      },
+      supported: featureSupportFor(device.easytierVersion),
+      connection: {
+        isHub: device.isHub,
+        listenPort: device.isHub
+          ? effectiveHubListenPort(device.listenPort)
+          : null,
+        protocols: listenerProtocols(listeners),
+        listeners,
+        advertisedEndpoints: device.isHub
+          ? effectiveHubEndpoints(device, device.publicIps)
+          : [...device.advertisedEndpoints],
+      },
+    };
+  }
+
+  /**
+   * Saves the device page. Only fields that differ from the network default
+   * become overrides, so "same as network" stays inherited when the default
+   * changes later. The effective values also go into a new revision; the
+   * client regenerates its whole config from it, so nothing can be left out.
+   */
+  async updateNetworkSettings(
+    actor: RequestActor,
+    deviceId: string,
+    input: UpdateDeviceNetworkInput,
+  ): Promise<{ revision: RevisionDto; device: DeviceDto }> {
+    const device = await getDevice(this.options.db, actor.orgId, deviceId);
+    if (!device) notFound("device not found");
+    const network = await getNetworkById(this.options.db, device.networkId);
+    if (!network) notFound("network not found");
+    if (device.state !== "approved") {
+      invalid("network settings can only be changed for an approved device");
+    }
+    if (input.settings.p2pOnly && input.settings.disableP2p) {
+      invalid("direct-only connections and relay-only cannot both be on");
+    }
+    if (input.socks5?.enabled && input.socks5.port === null) {
+      invalid("SOCKS5 needs a port");
+    }
+    const revisions = await listRevisions(this.options.db, deviceId);
+    const latest = revisions[0];
+    if (!latest) invalid("the device has no desired config yet");
+
+    const previousConfig = effectiveDesiredConfig(
+      latest.config,
+      network,
+      device.networkOverrides,
+      { networkLength: cidrPrefix(network.ipv4Cidr) },
+    );
+    const previousSettings = settingsFromConfig(
+      previousConfig,
+      network,
+      device.networkOverrides,
+    );
+    const portForwards = input.portForwards ?? previousConfig.portForwards;
+    const socks5 = input.socks5 ?? {
+      enabled: previousConfig.socks5Enabled,
+      port: previousConfig.socks5Port ?? null,
+    };
+    validatePortForwards(portForwards, socks5);
+
+    const defaults = networkDefaults(network);
+    const overrides = overridesFor(input.settings, defaults);
+    const config = applySettings(previousConfig, input.settings);
+    config.portForwards = portForwards;
+    config.socks5Enabled = socks5.enabled;
+    config.socks5Port = socks5.enabled ? (socks5.port ?? undefined) : undefined;
+
+    await updateDevice(this.options.db, device.id, {
+      networkOverrides: overrides as Record<string, unknown>,
+    });
+    device.networkOverrides = overrides as Record<string, unknown>;
+
+    const recorded = await this.recordPanelRevision(
+      actor,
+      device,
+      network,
+      config,
+      input.note?.trim() || "settings:network",
+      "settings",
+    );
+    const revision =
+      (await getRevision(this.options.db, deviceId, recorded.revision)) ?? latest;
+    const updated =
+      (await getDevice(this.options.db, actor.orgId, deviceId)) ?? device;
+    const changed = NETWORK_SETTING_FIELDS.filter(
+      (field) => previousSettings[field] !== input.settings[field],
+    ).map((field) => ({
+      field,
+      from: previousSettings[field],
+      to: input.settings[field],
+    }));
+    await this.options.audit.record({
+      orgId: actor.orgId,
+      actorUserId: actor.userId,
+      action: "device.network_settings_updated",
+      targetType: "device",
+      targetId: deviceId,
+      metadata: {
+        revision: recorded.revision,
+        changed,
+        portForwards: portForwards.length,
+        socks5: socks5.enabled ? socks5.port : null,
+        note: input.note?.trim() || null,
+      },
+    });
+    this.options.push.schedule(deviceId, "network settings updated");
+    this.publishDevice(updated, "network-settings-updated");
+    const tags = await this.tagsByDevice(actor.orgId, deviceId);
+    return {
+      revision: this.revisionToDto(revision),
+      device: await this.dto(updated, network, tags.get(deviceId) ?? []),
+    };
+  }
+
   async createRevision(
     actor: RequestActor,
     deviceId: string,
@@ -2222,5 +2437,39 @@ export class DeviceService {
   /** Hash helper kept here so tests can assert token storage without a DB. */
   static hashToken(token: string): string {
     return sha256Hex(token);
+  }
+}
+
+/** Unique listener schemes in stable order (`tcp`, `udp`, `ws`, ...). */
+function listenerProtocols(listeners: readonly string[]): string[] {
+  const schemes = new Set<string>();
+  for (const listener of listeners) {
+    const match = /^([a-z][a-z0-9+.-]*):\/\//i.exec(listener.trim());
+    if (match) schemes.add(match[1]!.toLowerCase());
+  }
+  return [...schemes].sort();
+}
+
+function validatePortForwards(
+  forwards: readonly StoredPortForward[],
+  socks5: { enabled: boolean; port: number | null },
+): void {
+  const seen = new Set<string>();
+  for (const forward of forwards) {
+    const key = `${forward.proto}|${forward.bindIp}|${forward.bindPort}`;
+    if (seen.has(key)) {
+      invalid(
+        `duplicate port forward: ${forward.proto.toUpperCase()} ${forward.bindIp}:${forward.bindPort}`,
+      );
+    }
+    seen.add(key);
+    if (
+      socks5.enabled &&
+      socks5.port !== null &&
+      forward.bindPort === socks5.port &&
+      (forward.bindIp === "0.0.0.0" || forward.bindIp === "127.0.0.1")
+    ) {
+      invalid("a port forward uses the SOCKS5 port");
+    }
   }
 }

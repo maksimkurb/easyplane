@@ -37,6 +37,19 @@ export interface RevisionSnapshot {
   mtu: number | null;
   disableP2p: boolean | null;
   latencyFirst: boolean | null;
+  /** Forward other devices' traffic (`disable_relay_data` inverted). */
+  relayData: boolean;
+  /** `none` or `zstd`. */
+  dataCompressAlgo: string;
+  socks5: { enabled: boolean; port: number | null } | null;
+  portForwards: Array<{
+    proto: string;
+    bindIp: string;
+    bindPort: number;
+    dstIp: string;
+    dstPort: number;
+    label: string | null;
+  }>;
   acceptRoutes: boolean;
   listeners: string[];
   peers: string[];
@@ -77,6 +90,8 @@ export interface RevisionSnapshotInput {
   };
   config: DesiredConfig;
   policyVersion: number | null;
+  /** Effective `p2p_only` (network switch plus a device override). */
+  p2pOnly?: boolean;
   peerUrls: readonly string[];
   acl: acl.Acl | undefined;
   approvedRoutes: readonly RouteRecord[];
@@ -113,6 +128,20 @@ export function buildRevisionSnapshot(
     mtu: input.config.mtu ?? null,
     disableP2p: input.config.disableP2p ?? null,
     latencyFirst: input.config.latencyFirst ?? null,
+    relayData: input.config.relayData,
+    dataCompressAlgo: input.config.dataCompressAlgo,
+    socks5:
+      input.config.socks5Enabled && input.config.socks5Port !== undefined
+        ? { enabled: true, port: input.config.socks5Port }
+        : null,
+    portForwards: input.config.portForwards.map((forward) => ({
+      proto: forward.proto,
+      bindIp: forward.bindIp,
+      bindPort: forward.bindPort,
+      dstIp: forward.dstIp,
+      dstPort: forward.dstPort,
+      label: forward.label ?? null,
+    })),
     acceptRoutes: input.config.acceptRoutes,
     listeners: effectiveListenerUrls(input.config.listenerUrls, input.device),
     peers: [...new Set(input.peerUrls)],
@@ -131,7 +160,7 @@ export function buildRevisionSnapshot(
       approvedExitNode(input.approvedRoutes, input.device.id) ||
       declaredExitNode(input.deviceRoutes, input.device.id),
     magicDns: input.network.magicDnsEnabled,
-    p2pOnly: input.network.p2pOnly,
+    p2pOnly: input.p2pOnly ?? input.network.p2pOnly,
     secureMode:
       input.network.useRendezvous || input.network.accessMode === "credentials",
     acl: canonicalAcl(input.acl) || null,
@@ -145,6 +174,21 @@ export function buildRevisionSnapshot(
           })),
         }
       : null,
+  };
+}
+
+/**
+ * Fills fields added after a snapshot was written. Comparing a pre-upgrade
+ * snapshot with a fresh one must not create a revision for every device just
+ * because the shape grew.
+ */
+export function withSnapshotDefaults(snapshot: RevisionSnapshot): RevisionSnapshot {
+  return {
+    ...snapshot,
+    relayData: snapshot.relayData ?? true,
+    dataCompressAlgo: snapshot.dataCompressAlgo ?? "none",
+    socks5: snapshot.socks5 ?? null,
+    portForwards: snapshot.portForwards ?? [],
   };
 }
 

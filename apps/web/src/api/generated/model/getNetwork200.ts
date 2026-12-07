@@ -8,6 +8,7 @@
 import type { GetNetwork200Access } from './getNetwork200Access';
 import type { GetNetwork200DefaultConfig } from './getNetwork200DefaultConfig';
 import type { GetNetwork200DeviceCounts } from './getNetwork200DeviceCounts';
+import type { GetNetwork200NetworkSettings } from './getNetwork200NetworkSettings';
 import type { GetNetwork200PeerPlan } from './getNetwork200PeerPlan';
 import type { GetNetwork200PolicyMode } from './getNetwork200PolicyMode';
 import type { GetNetwork200Rendezvous } from './getNetwork200Rendezvous';
@@ -28,6 +29,7 @@ export type GetNetwork200 = {
   policyMode: GetNetwork200PolicyMode;
   useRendezvous: boolean;
   p2pOnly: boolean;
+  networkSettings: GetNetwork200NetworkSettings;
   access: GetNetwork200Access;
   rendezvous: GetNetwork200Rendezvous;
   peerPlan: GetNetwork200PeerPlan;

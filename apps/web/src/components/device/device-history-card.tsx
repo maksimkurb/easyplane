@@ -7,7 +7,6 @@ import {
   ChevronUpIcon,
   Columns2Icon,
   HistoryIcon,
-  PlusIcon,
   RotateCcwIcon,
 } from "lucide-react"
 import { toast } from "sonner"
@@ -16,7 +15,6 @@ import {
   getGetDeviceQueryKey,
   getListDeviceRevisionsQueryKey,
   getListDevicesQueryKey,
-  useCreateDeviceRevision,
   useRollbackDeviceRevision,
 } from "@/api/generated/easyplane"
 import type {
@@ -26,16 +24,13 @@ import type {
 import { useAuth } from "@/auth/auth-context"
 import { ConfirmDialog } from "@/components/device/confirm-dialog"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Chip } from "@/components/ui/chip"
 import {
   Dialog,
   DialogContent,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
 import {
   Select,
   SelectContent,
@@ -66,7 +61,6 @@ export function DeviceHistoryCard({
   const { t, i18n } = useTranslation()
   const { canManage } = useAuth()
   const queryClient = useQueryClient()
-  const [newOpen, setNewOpen] = useState(false)
   const [diffOpen, setDiffOpen] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [policyOpen, setPolicyOpen] = useState<Record<string, boolean>>({})
@@ -157,17 +151,6 @@ export function DeviceHistoryCard({
           >
             <Columns2Icon className="size-4" />
             {t("device.history.compare")}
-          </Button>
-        ) : null}
-        {canManage && device.state === "approved" ? (
-          <Button
-            className="max-sm:w-full max-sm:justify-center"
-            onClick={() => setNewOpen(true)}
-            size="sm"
-            variant="outline"
-          >
-            <PlusIcon className="size-4" />
-            {t("device.history.new")}
           </Button>
         ) : null}
       </div>
@@ -371,114 +354,9 @@ export function DeviceHistoryCard({
         open={diffOpen}
         revisions={revisions}
       />
-
-      <NewRevisionDialog
-        deviceId={device.id}
-        initial={latest?.config}
-        onOpenChange={setNewOpen}
-        onSaved={refresh}
-        open={newOpen}
-      />
     </section>
   )
 }
-
-function NewRevisionDialog({
-  deviceId,
-  initial,
-  open,
-  onOpenChange,
-  onSaved,
-}: {
-  deviceId: string
-  initial?: Record<string, unknown>
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  onSaved: () => Promise<void>
-}) {
-  const { t } = useTranslation()
-  const [noTun, setNoTun] = useState(initial?.noTun === true)
-  const [note, setNote] = useState("")
-
-  const createRevision = useCreateDeviceRevision({
-    mutation: {
-      onSuccess: async () => {
-        toast.success(t("devices.detail.revisionCreated"))
-        setNote("")
-        onOpenChange(false)
-        await onSaved()
-      },
-      onError: (error) =>
-        toast.error(error instanceof Error ? error.message : t("common.error")),
-    },
-  })
-
-  return (
-    <Dialog
-      onOpenChange={(next) => {
-        if (next) {
-          setNoTun(initial?.noTun === true)
-          setNote("")
-        }
-        onOpenChange(next)
-      }}
-      open={open}
-    >
-      <DialogContent size="sm">
-        <form
-          onSubmit={(event) => {
-            event.preventDefault()
-            createRevision.mutate({
-              deviceId,
-              data: {
-                config: { ...(initial ?? {}), noTun },
-                note: note || undefined,
-              },
-            })
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>{t("device.history.new")}</DialogTitle>
-          </DialogHeader>
-          <div className="grid gap-3 py-4">
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[13px] font-medium">
-                {t("devices.detail.note")}
-              </span>
-              <Input
-                onChange={(event) => setNote(event.target.value)}
-                placeholder={t("device.history.notePlaceholder")}
-                value={note}
-              />
-            </label>
-            <label className="flex items-center gap-2.5 text-sm">
-              <Checkbox
-                checked={noTun}
-                onCheckedChange={(checked) => setNoTun(checked === true)}
-              />
-              {t("devices.detail.noTun")}
-            </label>
-          </div>
-          <DialogFooter>
-            <Button
-              onClick={() => onOpenChange(false)}
-              type="button"
-              variant="outline"
-            >
-              {t("common.cancel")}
-            </Button>
-            <Button disabled={createRevision.isPending} type="submit">
-              {createRevision.isPending
-                ? t("common.loading")
-                : t("common.save")}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
 
 function RevisionDiffDialog({
   revisions,

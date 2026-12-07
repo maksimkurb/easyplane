@@ -450,6 +450,14 @@ export function DeviceDetailPage() {
                 />
               ) : null}
 
+              <Link
+                  className="order-7 flex items-center gap-3 rounded-xl bg-card px-4 py-3.5 text-sm font-medium shadow-sm ring-1 ring-line transition-colors hover:bg-surface-2 sm:px-5 xl:order-none"
+                  href={`/devices/${device.id}/network`}
+                >
+                  <span className="flex-1">{t("deviceNetwork.title")}</span>
+                  <ChevronRightIcon aria-hidden="true" className="size-4 text-fg-3" />
+                </Link>
+
               <DeviceHistoryCard
                 className="order-7 xl:order-none"
                 device={device}

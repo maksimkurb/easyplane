@@ -161,7 +161,9 @@ export function registerNetworkRoutes(
       }
       if (
         network.useRendezvous !== before.useRendezvous ||
-        network.p2pOnly !== before.p2pOnly
+        network.p2pOnly !== before.p2pOnly ||
+        JSON.stringify(network.defaultConfig) !==
+          JSON.stringify(before.defaultConfig)
       ) {
         await pushNetworkDevices(
           context.db,
@@ -169,7 +171,21 @@ export function registerNetworkRoutes(
           request.params.networkId,
           network.useRendezvous !== before.useRendezvous
             ? "rendezvous updated"
-            : "p2p only updated",
+            : network.p2pOnly !== before.p2pOnly
+              ? "p2p only updated"
+              : "network settings updated",
+          context.revisions,
+          {
+            orgId: auth.organisation.id,
+            userId: auth.user.id,
+            source: "settings",
+            note:
+              network.useRendezvous !== before.useRendezvous
+                ? "rendezvous updated"
+                : network.p2pOnly !== before.p2pOnly
+                  ? "p2p only updated"
+                  : "network settings updated",
+          },
         );
       }
       return network;

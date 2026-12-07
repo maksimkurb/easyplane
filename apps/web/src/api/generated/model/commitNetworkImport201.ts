@@ -8,6 +8,7 @@
 import type { CommitNetworkImport201Access } from './commitNetworkImport201Access';
 import type { CommitNetworkImport201DefaultConfig } from './commitNetworkImport201DefaultConfig';
 import type { CommitNetworkImport201DeviceCounts } from './commitNetworkImport201DeviceCounts';
+import type { CommitNetworkImport201NetworkSettings } from './commitNetworkImport201NetworkSettings';
 import type { CommitNetworkImport201PeerPlan } from './commitNetworkImport201PeerPlan';
 import type { CommitNetworkImport201PolicyMode } from './commitNetworkImport201PolicyMode';
 import type { CommitNetworkImport201Rendezvous } from './commitNetworkImport201Rendezvous';
@@ -28,6 +29,7 @@ export type CommitNetworkImport201 = {
   policyMode: CommitNetworkImport201PolicyMode;
   useRendezvous: boolean;
   p2pOnly: boolean;
+  networkSettings: CommitNetworkImport201NetworkSettings;
   access: CommitNetworkImport201Access;
   rendezvous: CommitNetworkImport201Rendezvous;
   peerPlan: CommitNetworkImport201PeerPlan;

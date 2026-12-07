@@ -1,0 +1,1 @@
+ALTER TABLE "devices" ADD COLUMN "network_overrides" jsonb DEFAULT '{}'::jsonb NOT NULL;
