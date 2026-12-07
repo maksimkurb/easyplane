@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 
 import {
   AccessMoreMenu,
+  AccessSubjectsSummary,
   AccessSubnets,
   AccessTagsGroups,
   AccessTestDialog,
@@ -49,6 +50,32 @@ export const TagsAndGroupsEmpty: Story = {
       <AccessTagsGroups
         canEdit={false}
         refresh={refresh}
+        subjects={{ ...accessSubjects, tags: [], userGroups: [] }}
+      />
+    </div>
+  ),
+}
+
+export const SubjectsSummary: Story = {
+  render: (args) => (
+    <div className="max-w-md">
+      <AccessSubjectsSummary
+        canEdit
+        refresh={refresh}
+        rules={accessRules}
+        subjects={args.subjects}
+      />
+    </div>
+  ),
+}
+
+export const SubjectsSummaryEmpty: Story = {
+  render: () => (
+    <div className="max-w-md">
+      <AccessSubjectsSummary
+        canEdit={false}
+        refresh={refresh}
+        rules={[]}
         subjects={{ ...accessSubjects, tags: [], userGroups: [] }}
       />
     </div>

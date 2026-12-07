@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { screen, waitFor } from "@testing-library/react"
+import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import { NetworkAccessPage } from "@/pages/network-access-page"
@@ -121,6 +121,36 @@ describe("NetworkAccessPage", () => {
       await screen.findByRole("menuitem", { name: "Back to rules" })
     )
     expect(await screen.findByTestId("rules-card")).toBeInTheDocument()
+  })
+
+  it("opens a new rule from the toolbar", async () => {
+    stubApi("admin")
+    const user = userEvent.setup({ document })
+    renderWithProviders(<NetworkAccessPage networkId={NETWORK_ID} />)
+
+    expect(await screen.findByText("Block SSH to NAS")).toBeInTheDocument()
+    expect(within(screen.getByTestId("access-matrix")).getByRole("table")).toBeInTheDocument()
+    await user.click(screen.getByTestId("access-add-rule"))
+    expect(await screen.findByTestId("rule-sheet")).toBeInTheDocument()
+  })
+
+  it("opens the access test and subnets from the toolbar", async () => {
+    stubApi("admin")
+    const user = userEvent.setup({ document })
+    renderWithProviders(<NetworkAccessPage networkId={NETWORK_ID} />)
+
+    await user.click(
+      await screen.findByRole("button", { name: "Check access" })
+    )
+    expect(
+      await screen.findByRole("dialog", { name: "Test access" })
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Close dialog" }))
+
+    await user.click(screen.getByRole("button", { name: "More" }))
+    await user.click(await screen.findByRole("menuitem", { name: "Subnets" }))
+    const subnets = await screen.findByRole("dialog", { name: "Subnets" })
+    expect(within(subnets).getByText("Home LAN")).toBeInTheDocument()
   })
 
   it("confirms switching the mode, with Cancel as the default", async () => {

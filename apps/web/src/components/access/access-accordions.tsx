@@ -4,6 +4,7 @@ import type { TFunction } from "i18next"
 import {
   BracesIcon,
   CheckCircle2Icon,
+  ChevronRightIcon,
   HistoryIcon,
   LockIcon,
   MoreHorizontalIcon,
@@ -43,7 +44,7 @@ import type {
   AccessSubjects,
   AccessUserGroup,
 } from "@/lib/access-policy"
-import { normalizeAccessDocument } from "@/lib/access-policy"
+import { normalizeAccessDocument, stripSubjectKind } from "@/lib/access-policy"
 import { formatRelativeTime } from "@/lib/format"
 import { initials } from "@/lib/initials"
 import { Button } from "@/components/ui/button"
@@ -623,10 +624,13 @@ export function AccessTagsGroups({
   subjects,
   canEdit,
   refresh,
+  section = "both",
 }: {
   subjects: AccessSubjects
   canEdit: boolean
   refresh: () => Promise<void>
+  /** Show one management block when opened from its compact row. */
+  section?: "both" | "tags" | "groups"
 }) {
   const { t } = useTranslation()
   return (
@@ -634,39 +638,179 @@ export function AccessTagsGroups({
       className="flex min-w-0 flex-col gap-3"
       data-testid="access-tags-groups"
     >
-      <section className="min-w-0 rounded-xl bg-card p-3 shadow-sm ring-1 ring-line">
-        <div className="mb-2 flex flex-wrap items-center gap-2">
-          <TagIcon aria-hidden="true" className="size-4 text-[var(--tag-fg)]" />
-          <h2 className="text-[15px] leading-5 font-semibold">
-            {t("accessA.accordion.tags")}
-          </h2>
-          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-surface-2 px-1.5 text-[12px] font-medium text-fg-2 tabular-nums">
-            {subjects.tags.length}
-          </span>
-        </div>
-        <TagsBody canEdit={canEdit} refresh={refresh} subjects={subjects} />
-      </section>
+      {section !== "groups" ? (
+        <section className="min-w-0 rounded-xl bg-card p-3 shadow-sm ring-1 ring-line">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <TagIcon
+              aria-hidden="true"
+              className="size-4 text-[var(--tag-fg)]"
+            />
+            <h2 className="text-[15px] leading-5 font-semibold">
+              {t("accessRedesign.subjects.tags")}
+            </h2>
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-surface-2 px-1.5 text-[12px] font-medium text-fg-2 tabular-nums">
+              {subjects.tags.length}
+            </span>
+          </div>
+          <TagsBody canEdit={canEdit} refresh={refresh} subjects={subjects} />
+        </section>
+      ) : null}
 
-      <section className="min-w-0 rounded-xl bg-card p-3 shadow-sm ring-1 ring-line">
-        <div className="mb-2 flex flex-wrap items-center gap-2">
-          <UsersIcon
-            aria-hidden="true"
-            className="size-4 text-[var(--ug-fg)]"
+      {section !== "tags" ? (
+        <section className="min-w-0 rounded-xl bg-card p-3 shadow-sm ring-1 ring-line">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <UsersIcon
+              aria-hidden="true"
+              className="size-4 text-[var(--ug-fg)]"
+            />
+            <h2 className="text-[15px] leading-5 font-semibold">
+              {t("accessRedesign.subjects.groups")}
+            </h2>
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-surface-2 px-1.5 text-[12px] font-medium text-fg-2 tabular-nums">
+              {subjects.userGroups.length}
+            </span>
+          </div>
+          <UserGroupsBody
+            canEdit={canEdit}
+            refresh={refresh}
+            subjects={subjects}
           />
-          <h2 className="text-[15px] leading-5 font-semibold">
-            {t("accessA.accordion.groups")}
-          </h2>
-          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-surface-2 px-1.5 text-[12px] font-medium text-fg-2 tabular-nums">
-            {subjects.userGroups.length}
-          </span>
-        </div>
-        <UserGroupsBody
-          canEdit={canEdit}
-          refresh={refresh}
-          subjects={subjects}
-        />
-      </section>
+        </section>
+      ) : null}
     </div>
+  )
+}
+
+/* ----------------------------------------------------- tags and groups rows */
+
+/**
+ * Two compact rows at the bottom of the tab: the tags by name, and how many
+ * sign-in groups the network has and how many rules use. Both open the full
+ * management dialog.
+ */
+export function AccessSubjectsSummary({
+  subjects,
+  rules,
+  canEdit,
+  refresh,
+}: {
+  subjects: AccessSubjects
+  rules: AccessRule[]
+  canEdit: boolean
+  refresh: () => Promise<void>
+}) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState<"tags" | "groups" | null>(null)
+  const oidcGroups = subjects.userGroups.filter(
+    (group) => group.source === "oidc"
+  )
+  const usedGroupNames = new Set<string>()
+  for (const rule of rules) {
+    for (const subject of [...rule.from, ...rule.to]) {
+      const { kind, name } = stripSubjectKind(subject)
+      if (kind === "group") usedGroupNames.add(name.toLowerCase())
+    }
+  }
+  const usedOidc = oidcGroups.filter((group) =>
+    usedGroupNames.has(group.name.toLowerCase())
+  ).length
+  const groupState =
+    oidcGroups.length === 0
+      ? t("accessRedesign.subjects.noGroups")
+      : usedOidc === 0
+        ? t("accessRedesign.subjects.unusedGroups")
+        : t("accessRedesign.subjects.usedGroups", {
+            used: usedOidc,
+            total: oidcGroups.length,
+          })
+  const tagNames = subjects.tags.map((tag) => tag.name).join(", ")
+
+  return (
+    <section
+      className="min-w-0 divide-y divide-line overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-line"
+      data-testid="access-subjects-summary"
+    >
+      <button
+        className="flex min-h-14 w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-left hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset"
+        data-testid="access-tags-row"
+        onClick={() => setOpen("tags")}
+        type="button"
+      >
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-sm font-medium">
+            {t("accessRedesign.subjects.tags")}
+          </span>
+          <span className="min-w-0 text-[13px] leading-[18px] text-fg-2 [overflow-wrap:anywhere]">
+            {tagNames || t("accessRedesign.subjects.noTags")}
+          </span>
+        </span>
+        <ChevronRightIcon
+          aria-hidden="true"
+          className="size-4 flex-none text-fg-3"
+        />
+      </button>
+
+      <button
+        className="flex min-h-14 w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-left hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset"
+        data-testid="access-groups-row"
+        onClick={() => setOpen("groups")}
+        type="button"
+      >
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-sm font-medium">
+            {t("accessRedesign.subjects.groups")}
+          </span>
+          <span className="min-w-0 text-[13px] leading-[18px] text-fg-2 [overflow-wrap:anywhere]">
+            {groupState}
+          </span>
+        </span>
+        <span className="flex-none text-[13px] text-fg-2 tabular-nums">
+          {oidcGroups.length}
+        </span>
+        <ChevronRightIcon
+          aria-hidden="true"
+          className="size-4 flex-none text-fg-3"
+        />
+      </button>
+
+      <Dialog
+        onOpenChange={(next) => {
+          if (!next) setOpen(null)
+        }}
+        open={open === "tags"}
+      >
+        <DialogContent size="lg">
+          <DialogHeader>
+            <DialogTitle>{t("accessRedesign.subjects.tags")}</DialogTitle>
+          </DialogHeader>
+          <AccessTagsGroups
+            canEdit={canEdit}
+            refresh={refresh}
+            section="tags"
+            subjects={subjects}
+          />
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        onOpenChange={(next) => {
+          if (!next) setOpen(null)
+        }}
+        open={open === "groups"}
+      >
+        <DialogContent size="lg">
+          <DialogHeader>
+            <DialogTitle>{t("accessRedesign.subjects.groups")}</DialogTitle>
+          </DialogHeader>
+          <AccessTagsGroups
+            canEdit={canEdit}
+            refresh={refresh}
+            section="groups"
+            subjects={subjects}
+          />
+        </DialogContent>
+      </Dialog>
+    </section>
   )
 }
 

@@ -15,8 +15,8 @@ import {
 } from "@/components/network/network-shell"
 import {
   AccessMoreMenu,
+  AccessSubjectsSummary,
   AccessTestDialog,
-  AccessTagsGroups,
 } from "@/components/access/access-accordions"
 import { AccessJsonEditor } from "@/components/access/access-json-editor"
 import {
@@ -234,9 +234,10 @@ function AccessTab({ data }: { data: NetworkShellData }) {
             subjects={subjects}
           />
 
-          <AccessTagsGroups
+          <AccessSubjectsSummary
             canEdit={canEdit}
             refresh={editor.refresh}
+            rules={editor.document.rules}
             subjects={subjects}
           />
         </>
