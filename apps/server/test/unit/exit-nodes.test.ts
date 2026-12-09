@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   eligibleExitNodeTargets,
+  isApprovedExitNode,
+  isEligibleExitNodeTarget,
   normalizeExitNodeIps,
   resolveExitNodeIps,
   sameExitNodeList,
@@ -62,7 +64,7 @@ const routes = [
     source: "device_declared" as const,
   },
   {
-    // Panel-requested exit nodes are consent for egress, not an offer.
+    // A panel-requested exit node is approved the same way as a declared one.
     deviceId: devices[3]!.id,
     kind: "exit_node" as const,
     cidr: "",
@@ -84,7 +86,7 @@ describe("exit node list handling", () => {
     );
   });
 
-  it("resolves only approved, self-declared targets in revision order", () => {
+  it("resolves approved targets from either source in revision order", () => {
     expect(
       resolveExitNodeIps(
         source,
@@ -92,7 +94,7 @@ describe("exit node list handling", () => {
         devices,
         routes,
       ),
-    ).toEqual(["10.88.0.11", "10.88.0.10"]);
+    ).toEqual(["10.88.0.11", "10.88.0.13", "10.88.0.10"]);
   });
 
   it("offers eligible targets in input order and excludes the source", () => {
@@ -105,6 +107,36 @@ describe("exit node list handling", () => {
     expect(targets.map((entry) => entry.id)).toEqual([
       devices[0]!.id,
       devices[1]!.id,
+      devices[3]!.id,
     ]);
+  });
+
+  it("treats a panel-approved exit node as eligible", () => {
+    expect(isApprovedExitNode(routes, devices[3]!.id)).toBe(true);
+    expect(
+      isEligibleExitNodeTarget(
+        devices[3],
+        source.id,
+        source.networkId,
+        routes,
+      ),
+    ).toBe(true);
+  });
+
+  it("does not offer panel exit routes that are pending or rejected", () => {
+    for (const state of ["pending", "rejected"] as const) {
+      const panelRoutes = routes.map((route) =>
+        route.deviceId === devices[3]!.id ? { ...route, state } : route,
+      );
+      expect(isApprovedExitNode(panelRoutes, devices[3]!.id)).toBe(false);
+      expect(
+        isEligibleExitNodeTarget(
+          devices[3],
+          source.id,
+          source.networkId,
+          panelRoutes,
+        ),
+      ).toBe(false);
+    }
   });
 });

@@ -487,4 +487,53 @@ describe("device revisions and client-side deviations", () => {
     ]);
     expect(clients.legacy.lastRun?.config.exitNodes).toEqual(["10.99.0.200"]);
   });
+
+  it("selects a panel-approved exit node as another device's exit", async () => {
+    const requested = await test.app.inject({
+      method: "POST",
+      url: `/api/devices/${devices.user!.id}/routes`,
+      headers: headers(),
+      payload: { kind: "exit_node", note: "panel exit" },
+    });
+    expect(requested.statusCode).toBe(201);
+    const route = requested.json() as RouteDto;
+    expect(route).toMatchObject({
+      kind: "exit_node",
+      state: "pending",
+      source: "panel",
+    });
+    const decided = await test.app.inject({
+      method: "POST",
+      url: `/api/routes/${route.id}/decision`,
+      headers: headers(),
+      payload: { state: "approved" },
+    });
+    expect(decided.statusCode).toBe(200);
+
+    const options = await test.app.inject({
+      method: "GET",
+      url: `/api/devices/${devices.a!.id}/exit-node`,
+      headers: authed(admin),
+    });
+    expect(options.statusCode).toBe(200);
+    const targets = (
+      options.json() as { targets: Array<{ deviceId: string }> }
+    ).targets.map((entry) => entry.deviceId);
+    expect(targets).toContain(devices.user!.id);
+
+    const response = await setExit("a", devices.user!.id);
+    expect(response.statusCode).toBe(200);
+    await waitFor(
+      () => getDevice("a"),
+      (device) => device.exitNodeDeviceId === devices.user!.id,
+    );
+    const latest = (await revisions("a"))[0]!;
+    expect(latest.source).toBe("settings");
+    expect(latest.config.exitNodes).toEqual([devices.user!.id]);
+    await waitFor(
+      () => clients.a.lastRun?.config.exitNodes ?? [],
+      (value) =>
+        JSON.stringify(value) === JSON.stringify([devices.user!.virtualIpv4]),
+    );
+  });
 });

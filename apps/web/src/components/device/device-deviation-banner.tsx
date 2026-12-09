@@ -9,11 +9,13 @@ import {
   getListDevicesQueryKey,
   getListNetworkDeviationsQueryKey,
   useListDeviceDeviations,
+  useListDeviceExitNodeTargets,
   useListDevices,
   useRevertDeviceDeviation,
   useUpdateDeviceExitNode,
 } from "@/api/generated/easyplane"
 import type { GetDevice200 } from "@/api/generated/model"
+import { apiErrorMessage } from "@/api/client"
 import { useAuth } from "@/auth/auth-context"
 import { Button } from "@/components/ui/button"
 
@@ -31,6 +33,7 @@ export function DeviceDeviationBanner({ device }: { device: GetDevice200 }) {
     device.networkId ? { networkId: device.networkId } : undefined,
     { query: { enabled: Boolean(device.networkId) } }
   )
+  const exitTargets = useListDeviceExitNodeTargets(device.id)
 
   const refresh = async () => {
     await queryClient.invalidateQueries({
@@ -57,7 +60,7 @@ export function DeviceDeviationBanner({ device }: { device: GetDevice200 }) {
         await refresh()
       },
       onError: (error) =>
-        toast.error(error instanceof Error ? error.message : t("common.error")),
+        toast.error(apiErrorMessage(error, t("common.error"))),
     },
   })
   const revert = useRevertDeviceDeviation({
@@ -67,7 +70,7 @@ export function DeviceDeviationBanner({ device }: { device: GetDevice200 }) {
         await refresh()
       },
       onError: (error) =>
-        toast.error(error instanceof Error ? error.message : t("common.error")),
+        toast.error(apiErrorMessage(error, t("common.error"))),
     },
   })
 
@@ -98,6 +101,11 @@ export function DeviceDeviationBanner({ device }: { device: GetDevice200 }) {
     clientIp ??
     t("common.none")
   const adoptedDeviceId = clientValues.find((id): id is string => Boolean(id))
+  const eligibleTargetIds = new Set(
+    (exitTargets.data?.data.targets ?? [])
+      .filter((target) => target.eligible)
+      .map((target) => target.deviceId)
+  )
 
   const panelName = device.exitNodeDeviceId
     ? (rows.find((entry) => entry.id === device.exitNodeDeviceId)?.dnsName ??
@@ -120,7 +128,7 @@ export function DeviceDeviationBanner({ device }: { device: GetDevice200 }) {
       </p>
       {canManage ? (
         <div className="flex flex-wrap gap-2">
-          {adoptedDeviceId ? (
+          {adoptedDeviceId && eligibleTargetIds.has(adoptedDeviceId) ? (
             <Button
               disabled={updateExit.isPending}
               onClick={() =>

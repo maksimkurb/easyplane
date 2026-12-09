@@ -10,11 +10,11 @@ import type { RouteRecord } from "./routes.js";
  * A client, however, reports a list of addresses, so deviations and the
  * compiled config use canonical IPv4 strings.
  *
- * Eligibility is the existing declared-routes consent model, not a new one: the
+ * Eligibility is the existing approved-routes consent model, not a new one: the
  * target must be an approved device in the same network, have a virtual IPv4,
- * and carry an **approved, client-declared** `exit_node` route. A
- * panel-requested exit node (or a pending/rejected declaration) is not offered
- * as an exit target.
+ * and carry an **approved** `exit_node` route. The route may come from the
+ * panel or from the device itself; both are an admin-approved offer. A
+ * pending/rejected route is not offered as an exit target.
  */
 
 export const EXIT_NODES_FIELD = "exit_nodes";
@@ -35,8 +35,11 @@ export interface ExitNodeSourceDevice {
   networkId: string;
 }
 
-/** True when `deviceId` has an approved exit-node offer declared by itself. */
-export function isDeclaredApprovedExitNode(
+/**
+ * True when `deviceId` has an approved exit-node route, whether the panel
+ * requested it or the device declared it.
+ */
+export function isApprovedExitNode(
   routes: readonly ExitNodeRouteRecord[],
   deviceId: string,
 ): boolean {
@@ -44,8 +47,7 @@ export function isDeclaredApprovedExitNode(
     (route) =>
       route.deviceId === deviceId &&
       route.kind === "exit_node" &&
-      route.state === "approved" &&
-      route.source === "device_declared",
+      route.state === "approved",
   );
 }
 
@@ -64,7 +66,7 @@ export function isEligibleExitNodeTarget(
   if (target.networkId !== networkId) return false;
   if (target.state !== "approved") return false;
   if (!target.virtualIpv4 || target.virtualIpv4.trim() === "") return false;
-  return isDeclaredApprovedExitNode(routes, target.id);
+  return isApprovedExitNode(routes, target.id);
 }
 
 /**

@@ -53,6 +53,16 @@ const normalizeError = (status: number, payload: unknown): ApiError => {
   return { status, message: `Request failed with status ${status}`, details: payload }
 }
 
+/** Human-readable message from a thrown `ApiError` or native `Error`. */
+export const apiErrorMessage = (error: unknown, fallback: string): string => {
+  if (error instanceof Error) return error.message
+  if (error && typeof error === "object") {
+    const message = (error as { message?: unknown }).message
+    if (typeof message === "string" && message.length > 0) return message
+  }
+  return fallback
+}
+
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"])
 
 /**

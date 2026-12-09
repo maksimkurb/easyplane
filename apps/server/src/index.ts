@@ -107,7 +107,7 @@ export {
   EXIT_NODES_FIELD,
   eligibleExitNodeTargets,
   exitNodeIpv4For,
-  isDeclaredApprovedExitNode,
+  isApprovedExitNode,
   isEligibleExitNodeTarget,
   normalizeExitNodeIps,
   resolveExitNodeIps,
