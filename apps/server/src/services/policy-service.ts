@@ -33,6 +33,7 @@ import {
 } from "../db/repositories.js";
 import type { Network, User, WireguardClient } from "../db/schema.js";
 import { normalizeDesiredConfig } from "../domain/desired-config.js";
+import { networkBaseConfig } from "../domain/network-settings.js";
 import {
   PolicyValidationError,
   compilePolicy,
@@ -1205,7 +1206,7 @@ export class PolicyService {
       ? normalizeDesiredConfig(latest.config, {
           networkLength: cidrPrefix(network.ipv4Cidr),
         })
-      : normalizeDesiredConfig(network.defaultConfig, {
+      : networkBaseConfig(network, {
           networkLength: cidrPrefix(network.ipv4Cidr),
         });
     const revisionNumber = nextRevisionNumber(

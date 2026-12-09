@@ -20,6 +20,7 @@ import type { DesiredConfig } from "../domain/desired-config.js";
 import {
   effectiveDesiredConfig,
   effectiveP2pOnly,
+  networkBaseConfig,
 } from "../domain/network-settings.js";
 import { effectiveHubEndpoints } from "../domain/hub.js";
 import { cidrPrefix } from "../domain/ip.js";
@@ -120,7 +121,7 @@ export class RevisionService {
       input.config ??
       (latest
         ? latest.config
-        : network.defaultConfig);
+        : networkBaseConfig(network));
     // Network defaults and the device's own overrides are applied over the
     // stored revision: the revision is still the source of truth for
     // everything else, but an inherited setting follows the network.
@@ -130,6 +131,11 @@ export class RevisionService {
       device.networkOverrides,
       { networkLength: cidrPrefix(network.ipv4Cidr) },
     );
+    // The address and hostname are device identity, never revision content
+    // copied from a network default or from another device's history. Callers
+    // that deliberately re-address a device pass the updated device row.
+    config.virtualIpv4 = device.virtualIpv4 ?? undefined;
+    delete config.hostname;
     // The recorded version is the one active now; inheriting the latest
     // revision's value would keep a stale pin (e.g. from an old rollback).
     const policyVersion =

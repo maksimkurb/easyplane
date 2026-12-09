@@ -2,6 +2,7 @@ import { manage } from "@easyplane/proto";
 
 import type { Network } from "../db/schema.js";
 import { buildNetworkConfig } from "../domain/desired-config.js";
+import { sanitizeNetworkDefaults } from "../domain/network-settings.js";
 import { formatIpv4, parseCidr } from "../domain/ip.js";
 import { normalizeDesiredConfig } from "../domain/desired-config.js";
 import { networkConfigToShareLink } from "./share-link.js";
@@ -31,7 +32,7 @@ export function buildNetworkExport(
     networkName: network.networkName,
     networkSecret: secret,
     hostname: "",
-    stored: normalizeDesiredConfig(network.defaultConfig),
+    stored: normalizeDesiredConfig(sanitizeNetworkDefaults(network.defaultConfig)),
     assignedIpv4: placeholderIp,
     ipv4Cidr: network.ipv4Cidr,
     magicDnsEnabled: network.magicDnsEnabled,

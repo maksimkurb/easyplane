@@ -66,10 +66,12 @@ import {
   applySettings,
   effectiveDesiredConfig,
   featureSupportFor,
+  networkBaseConfig,
   networkDefaults,
   NETWORK_SETTING_FIELDS,
   readNetworkOverrides,
   overridesFor,
+  sanitizeNetworkDefaults,
   settingsFromConfig,
   type NetworkSettings,
   type NetworkOverrides,
@@ -992,6 +994,37 @@ export class DeviceService {
   }
 
   /**
+   * The virtual address a new revision may store.
+   *
+   * `devices.virtual_ipv4` is the source of truth. An address that is simply
+   * repeated from the latest revision is history (older builds copied a network
+   * default into revisions), not a move request: the UI posts the whole latest
+   * config back and must not be rejected or move the device because of it.
+   * Only a value that differs from both the device and its latest revision is
+   * an explicit re-addressing, and only that is collision-checked.
+   */
+  private async revisionAddress(
+    device: Device,
+    network: Network,
+    requested: string | undefined,
+    latestConfig: Record<string, unknown> | null,
+  ): Promise<string | undefined> {
+    if (!requested || requested === device.virtualIpv4) {
+      return requested ?? device.virtualIpv4 ?? undefined;
+    }
+    const stored =
+      typeof latestConfig?.virtualIpv4 === "string"
+        ? latestConfig.virtualIpv4
+        : null;
+    if (stored === requested) {
+      return device.virtualIpv4 ?? undefined;
+    }
+    const used = await usedVirtualIps(this.options.db, network.id);
+    this.validateAddress(network, requested, used, device.virtualIpv4);
+    return requested;
+  }
+
+  /**
    * Picks the DNS name for a device: the sanitised client hostname when free,
    * otherwise `name-2`, `name-3`... The name is unique per network
    * (case-insensitive) and enforced by a unique index as well.
@@ -1087,9 +1120,12 @@ export class DeviceService {
     const revisions = await listRevisions(this.options.db, device.id);
     let desiredRevision = device.desiredRevision;
     if (revisions.length === 0) {
-      const config = normalizeDesiredConfig(network.defaultConfig, {
+      const config = networkBaseConfig(network, {
         networkLength: cidrPrefix(network.ipv4Cidr),
       });
+      // The allocated address is identity: the first revision carries it even
+      // when old network defaults still hold another device's value.
+      config.virtualIpv4 = address;
       const recorded = await this.recordPanelRevision(
         actor,
         { ...device, dnsName, virtualIpv4: address },
@@ -1516,9 +1552,13 @@ export class DeviceService {
       const tags = await this.tagsByDevice(actor.orgId, deviceId);
       return this.dto(device, network, tags.get(deviceId) ?? []);
     }
-    const config = normalizeDesiredConfig(latest?.config ?? network.defaultConfig, {
-      networkLength: cidrPrefix(network.ipv4Cidr),
-    });
+    const config = latest
+      ? normalizeDesiredConfig(latest.config, {
+          networkLength: cidrPrefix(network.ipv4Cidr),
+        })
+      : networkBaseConfig(network, {
+          networkLength: cidrPrefix(network.ipv4Cidr),
+        });
     config.exitNodes = targetDeviceId ? [targetDeviceId] : [];
     // The admin decision wins before the revision is compared, so a revision is
     // created even when the client's deviation had the same effective value.
@@ -1575,7 +1615,7 @@ export class DeviceService {
     const revisions = await listRevisions(this.options.db, deviceId);
     const latest = revisions[0];
     const config = effectiveDesiredConfig(
-      latest?.config ?? network.defaultConfig,
+      latest?.config ?? sanitizeNetworkDefaults(network.defaultConfig),
       network,
       device.networkOverrides,
       { networkLength: cidrPrefix(network.ipv4Cidr) },
@@ -1723,9 +1763,18 @@ export class DeviceService {
     const network = await getNetworkById(this.options.db, device.networkId);
     if (!network) notFound("network not found");
     if (input.config.hostname !== undefined) {
-      invalid(
-        "hostname is the device's unique DNS name; use PUT /api/devices/:deviceId/hostname to rename it",
-      );
+      // Older revisions may still carry the identity field. Re-posting them
+      // must keep working; only an actual rename belongs to the hostname
+      // endpoint. A matching value is dropped when the revision is recorded.
+      const posted = input.config.hostname;
+      if (
+        typeof posted !== "string" ||
+        (posted !== device.hostname && posted !== device.dnsName)
+      ) {
+        invalid(
+          "hostname is the device's unique DNS name; use PUT /api/devices/:deviceId/hostname to rename it",
+        );
+      }
     }
 
     let config: DesiredConfig;
@@ -1738,13 +1787,15 @@ export class DeviceService {
       invalid(error instanceof Error ? error.message : "invalid config");
     }
 
-    if (config.virtualIpv4) {
-      const used = await usedVirtualIps(this.options.db, network.id);
-      this.validateAddress(network, config.virtualIpv4, used, device.virtualIpv4);
-    }
-
     const revisions = await listRevisions(this.options.db, deviceId);
     const latest = revisions[0];
+    config.virtualIpv4 = await this.revisionAddress(
+      device,
+      network,
+      config.virtualIpv4,
+      latest?.config ?? null,
+    );
+
     const currentExitIds = exitTargetIdsFromRevision(latest?.config);
     const requestedExitIds =
       input.config.exitNodes !== undefined ? config.exitNodes : currentExitIds;
@@ -1791,7 +1842,9 @@ export class DeviceService {
     }
     const recorded = await this.recordPanelRevision(
       actor,
-      device,
+      config.virtualIpv4
+        ? { ...device, virtualIpv4: config.virtualIpv4 }
+        : device,
       network,
       config,
       input.note ?? "",
@@ -1861,10 +1914,15 @@ export class DeviceService {
       targetRevision,
     );
     const config = normalizeDesiredConfig(plan.config);
-    if (config.virtualIpv4 && config.virtualIpv4 !== device.virtualIpv4) {
-      const used = await usedVirtualIps(this.options.db, network.id);
-      this.validateAddress(network, config.virtualIpv4, used, device.virtualIpv4);
-    }
+    // A historical revision may still carry another device's address from the
+    // old network-default inheritance; restoring it must not fail or move this
+    // device. Genuine historical moves remain collision-checked.
+    config.virtualIpv4 = await this.revisionAddress(
+      device,
+      network,
+      config.virtualIpv4,
+      latest?.config ?? null,
+    );
     const currentExitIds = exitTargetIdsFromRevision(latest?.config);
     const restoredExitIds = exitTargetIdsFromRevision(config);
     const exitChanged = !sameExitTargetList(currentExitIds, restoredExitIds);
@@ -1883,7 +1941,9 @@ export class DeviceService {
     }
     const recorded = await this.recordPanelRevision(
       actor,
-      device,
+      config.virtualIpv4
+        ? { ...device, virtualIpv4: config.virtualIpv4 }
+        : device,
       network,
       config,
       `rollback to revision ${targetRevision}`,
@@ -2353,9 +2413,15 @@ export class DeviceService {
     const latest = revisions[0];
     const effective =
       config ??
-      normalizeDesiredConfig(latest?.config ?? network.defaultConfig, {
-        networkLength: cidrPrefix(network.ipv4Cidr),
-      });
+      (latest
+        ? normalizeDesiredConfig(latest.config, {
+            networkLength: cidrPrefix(network.ipv4Cidr),
+          })
+        : networkBaseConfig(network, {
+            networkLength: cidrPrefix(network.ipv4Cidr),
+          }));
+    effective.virtualIpv4 = device.virtualIpv4 ?? undefined;
+    delete effective.hostname;
     const revisionNumber = nextRevisionNumber(
       revisions.map((row) => ({ revision: row.revision, config: row.config })),
     );
