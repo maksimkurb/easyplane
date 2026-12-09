@@ -72,6 +72,78 @@ export const networkSettingsSchema = z
     "direct-only and relay-only cannot both be on",
   );
 
+/**
+ * What a network default may contain. Everything else in `DesiredConfig` is
+ * device identity (`hostname`, `virtualIpv4`, `dhcp`, `networkLength`,
+ * `listenerUrls`) or compiled/requested per-device state (`proxyCidrs`,
+ * `routes`, `acceptRoutes`, `exitNodes`, `portForwards`, SOCKS5) and must never
+ * be inherited by another device.
+ *
+ * `peerUrls` is kept only because network creation/import still seeds the peer
+ * list from it; pushing compiles peers from `network_peers` instead.
+ */
+export const NETWORK_DEFAULT_FIELDS = [
+  "networkingMethod",
+  "peerUrls",
+  "publicServerUrl",
+  "relayNetworkWhitelist",
+  "mtu",
+  "latencyFirst",
+  "disableP2p",
+  "relayData",
+  "dataCompressAlgo",
+  "noTun",
+] as const satisfies ReadonlyArray<keyof DesiredConfig>;
+
+export type SanitizedNetworkDefaults = Record<string, unknown> & {
+  networkingMethod: NonNullable<DesiredConfig["networkingMethod"]>;
+  peerUrls: string[];
+  publicServerUrl: string;
+  relayNetworkWhitelist: string[];
+};
+
+/**
+ * Keeps only the fields that are safe to inherit, dropping device identity and
+ * compiled state an older build (or an imported config) may have stored.
+ * Garbled input never throws: a bad network row must not break a push.
+ */
+export function sanitizeNetworkDefaults(
+  input: Record<string, unknown> | null | undefined,
+): SanitizedNetworkDefaults {
+  const raw =
+    input && typeof input === "object" && !Array.isArray(input) ? input : {};
+  return {
+    networkingMethod:
+      raw.networkingMethod === "publicServer" ||
+      raw.networkingMethod === "manual" ||
+      raw.networkingMethod === "standalone"
+        ? raw.networkingMethod
+        : "standalone",
+    peerUrls: stringList(raw.peerUrls),
+    publicServerUrl:
+      typeof raw.publicServerUrl === "string" ? raw.publicServerUrl : "",
+    relayNetworkWhitelist: stringList(raw.relayNetworkWhitelist),
+    ...explicitNetworkSettings(raw),
+  };
+}
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((entry): entry is string => typeof entry === "string")
+    : [];
+}
+
+/**
+ * The config a device starts from when it has no revision yet: the sanitized
+ * network defaults plus caller fallbacks. Identity fields can never leak in.
+ */
+export function networkBaseConfig(
+  network: { defaultConfig: Record<string, unknown> | null | undefined },
+  fallbacks: Partial<DesiredConfig> = {},
+): DesiredConfig {
+  return normalizeDesiredConfig(sanitizeNetworkDefaults(network.defaultConfig), fallbacks);
+}
+
 /** `null` means "go back to the network default". */
 export const networkSettingsPatchSchema = z
   .object({

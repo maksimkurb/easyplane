@@ -138,23 +138,19 @@ export function describeNetworkConfig(
     );
   }
 
+  // Only network-scoped values go into the defaults. The source config is one
+  // device's config, so its address, DHCP flag, network length, listeners and
+  // manual routes describe that device, not the network: copying them here
+  // would hand the imported device's identity to every device approved later.
   const defaultConfig = normalizeDesiredConfig({
     networkingMethod: methodName(config.networkingMethod),
-    dhcp,
-    ...(config.virtualIpv4 ? { virtualIpv4: config.virtualIpv4 } : {}),
-    ...(config.networkLength !== undefined
-      ? { networkLength: config.networkLength }
-      : {}),
     noTun: Boolean(config.noTun),
     peerUrls,
     publicServerUrl: config.publicServerUrl ?? "",
-    listenerUrls: [...(config.listenerUrls ?? [])],
     relayNetworkWhitelist:
       config.enableRelayNetworkWhitelist === false
         ? []
         : [...relayWhitelist],
-    routes: config.enableManualRoutes ? [...(config.routes ?? [])] : [],
-    acceptRoutes: Boolean(config.enableManualRoutes),
     ...(config.mtu !== undefined ? { mtu: config.mtu } : {}),
     ...(config.disableP2p !== undefined ? { disableP2p: config.disableP2p } : {}),
     ...(config.latencyFirst !== undefined

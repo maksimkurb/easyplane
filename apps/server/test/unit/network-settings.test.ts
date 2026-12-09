@@ -5,11 +5,14 @@ import {
   effectiveDesiredConfig,
   effectiveP2pOnly,
   featureSupportFor,
+  networkBaseConfig,
   networkDefaults,
+  NETWORK_DEFAULT_FIELDS,
   normalizeDesiredConfig,
   overridesFor,
   readNetworkOverrides,
   resolveNetworkSettings,
+  sanitizeNetworkDefaults,
   settingsFromConfig,
   versionAtLeast,
 } from "@easyplane/server";
@@ -98,6 +101,86 @@ describe("network settings resolution", () => {
       relayData: false,
       p2pOnly: true,
     });
+  });
+});
+
+describe("network defaults never carry device identity", () => {
+  it("keeps network-scoped values and drops per-device ones", () => {
+    const cleaned = sanitizeNetworkDefaults({
+      networkingMethod: "manual",
+      peerUrls: ["tcp://relay.example.com:11010"],
+      publicServerUrl: "",
+      relayNetworkWhitelist: ["net-a"],
+      noTun: true,
+      mtu: 1400,
+      // Per-device identity and compiled state from an imported config:
+      virtualIpv4: "10.144.144.3",
+      hostname: "owrt-h3",
+      dhcp: true,
+      networkLength: 16,
+      listenerUrls: ["tcp://0.0.0.0:11010"],
+      enableMagicDns: true,
+      proxyCidrs: ["192.168.1.0/24"],
+      routes: ["192.168.1.0/24"],
+      acceptRoutes: true,
+      exitNodes: ["0f0e0d0c-0b0a-4908-8706-050403020100"],
+      socks5Enabled: true,
+      socks5Port: 1080,
+      portForwards: [],
+    });
+
+    expect(cleaned).toEqual({
+      networkingMethod: "manual",
+      peerUrls: ["tcp://relay.example.com:11010"],
+      publicServerUrl: "",
+      relayNetworkWhitelist: ["net-a"],
+      noTun: true,
+      mtu: 1400,
+    });
+    for (const key of Object.keys(cleaned)) {
+      expect(NETWORK_DEFAULT_FIELDS as readonly string[]).toContain(key);
+    }
+  });
+
+  it("never throws on a garbled or non-object row", () => {
+    expect(sanitizeNetworkDefaults(null)).toEqual({
+      networkingMethod: "standalone",
+      peerUrls: [],
+      publicServerUrl: "",
+      relayNetworkWhitelist: [],
+    });
+    expect(
+      sanitizeNetworkDefaults({
+        peerUrls: "tcp://not-a-list",
+        mtu: 3,
+        noTun: "yes",
+        networkingMethod: "bridge",
+      } as unknown as Record<string, unknown>),
+    ).toEqual({
+      networkingMethod: "standalone",
+      peerUrls: [],
+      publicServerUrl: "",
+      relayNetworkWhitelist: [],
+    });
+  });
+
+  it("builds a device's base config from the sanitized defaults", () => {
+    const base = networkBaseConfig(
+      {
+        defaultConfig: {
+          virtualIpv4: "10.144.144.3",
+          hostname: "owrt-h3",
+          listenerUrls: ["tcp://0.0.0.0:11010"],
+          noTun: true,
+        },
+      },
+      { networkLength: 24 },
+    );
+    expect(base.virtualIpv4).toBeUndefined();
+    expect(base.hostname).toBeUndefined();
+    expect(base.listenerUrls).toEqual([]);
+    expect(base.noTun).toBe(true);
+    expect(base.networkLength).toBe(24);
   });
 });
 

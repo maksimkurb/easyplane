@@ -32,7 +32,6 @@ import type { RendezvousConfig } from "../env.js";
 import type { Logger } from "../logger.js";
 import { parseCidr } from "../domain/ip.js";
 import { normalizeDnsZone } from "../domain/magic-dns.js";
-import { normalizeDesiredConfig } from "../domain/desired-config.js";
 import {
   dedupePeerUrls,
   isValidPeerUrl,
@@ -42,6 +41,7 @@ import {
 import { effectiveHubEndpoints } from "../domain/hub.js";
 import {
   networkDefaults,
+  sanitizeNetworkDefaults,
   type NetworkSettings,
 } from "../domain/network-settings.js";
 import {
@@ -358,7 +358,7 @@ export class NetworkService {
     } catch (error) {
       invalid(error instanceof Error ? error.message : "invalid CIDR");
     }
-    const defaults = normalizeDesiredConfig(input.defaultConfig ?? {});
+    const defaults = sanitizeNetworkDefaults(input.defaultConfig);
     const peerUrls = this.validatedPeerUrls(defaults.peerUrls);
     const base = slugify(name) || "network";
     const networkName = `${base}-${randomBytes(3).toString("hex")}`;
@@ -418,7 +418,7 @@ export class NetworkService {
     } catch (error) {
       invalid(error instanceof Error ? error.message : "invalid CIDR");
     }
-    const defaults = normalizeDesiredConfig(input.defaultConfig);
+    const defaults = sanitizeNetworkDefaults(input.defaultConfig);
     const peerUrls = this.validatedPeerUrls(defaults.peerUrls);
     const duplicate = await this.db.query.networks.findFirst({
       where: (table, { eq }) => eq(table.networkName, networkName),
@@ -871,7 +871,9 @@ export class NetworkService {
           next[key] = value;
         }
       }
-      defaultConfig = next;
+      // A settings save also drops identity fields an older build or an import
+      // may have left in the row: a device's address never belongs here.
+      defaultConfig = sanitizeNetworkDefaults(next);
     }
     const networkSettingsChanged =
       JSON.stringify(defaultConfig) !== JSON.stringify(network.defaultConfig);
