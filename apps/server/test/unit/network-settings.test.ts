@@ -136,6 +136,7 @@ describe("network defaults never carry device identity", () => {
       relayNetworkWhitelist: ["net-a"],
       noTun: true,
       mtu: 1400,
+      listenerUrls: ["tcp://0.0.0.0:11010"],
     });
     for (const key of Object.keys(cleaned)) {
       expect(NETWORK_DEFAULT_FIELDS as readonly string[]).toContain(key);
@@ -148,6 +149,7 @@ describe("network defaults never carry device identity", () => {
       peerUrls: [],
       publicServerUrl: "",
       relayNetworkWhitelist: [],
+      listenerUrls: [],
     });
     expect(
       sanitizeNetworkDefaults({
@@ -161,6 +163,7 @@ describe("network defaults never carry device identity", () => {
       peerUrls: [],
       publicServerUrl: "",
       relayNetworkWhitelist: [],
+      listenerUrls: [],
     });
   });
 
@@ -178,7 +181,7 @@ describe("network defaults never carry device identity", () => {
     );
     expect(base.virtualIpv4).toBeUndefined();
     expect(base.hostname).toBeUndefined();
-    expect(base.listenerUrls).toEqual([]);
+    expect(base.listenerUrls).toEqual(["tcp://0.0.0.0:11010"]);
     expect(base.noTun).toBe(true);
     expect(base.networkLength).toBe(24);
   });

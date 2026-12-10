@@ -1,6 +1,6 @@
 -- Network defaults are inherited by every device, so they must never hold
--- per-device identity (virtual address, hostname, DHCP/network length,
--- listeners) or compiled per-device state (proxy CIDRs, routes, exit nodes,
+-- per-device identity (virtual address, hostname, DHCP/network length)
+-- or compiled per-device state (proxy CIDRs, routes, exit nodes,
 -- SOCKS5, port forwards). An import used to copy the whole source device
 -- config here, which handed that device's address to every device approved
 -- afterwards. Keep only the fields a network may legitimately default.
@@ -13,6 +13,7 @@ SET "default_config" = COALESCE((
 		'peerUrls',
 		'publicServerUrl',
 		'relayNetworkWhitelist',
+		'listenerUrls',
 		'mtu',
 		'latencyFirst',
 		'disableP2p',

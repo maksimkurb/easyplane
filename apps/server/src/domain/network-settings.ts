@@ -74,8 +74,8 @@ export const networkSettingsSchema = z
 
 /**
  * What a network default may contain. Everything else in `DesiredConfig` is
- * device identity (`hostname`, `virtualIpv4`, `dhcp`, `networkLength`,
- * `listenerUrls`) or compiled/requested per-device state (`proxyCidrs`,
+ * device identity (`hostname`, `virtualIpv4`, `dhcp`, `networkLength`)
+ * or compiled/requested per-device state (`proxyCidrs`,
  * `routes`, `acceptRoutes`, `exitNodes`, `portForwards`, SOCKS5) and must never
  * be inherited by another device.
  *
@@ -87,6 +87,7 @@ export const NETWORK_DEFAULT_FIELDS = [
   "peerUrls",
   "publicServerUrl",
   "relayNetworkWhitelist",
+  "listenerUrls",
   "mtu",
   "latencyFirst",
   "disableP2p",
@@ -100,6 +101,7 @@ export type SanitizedNetworkDefaults = Record<string, unknown> & {
   peerUrls: string[];
   publicServerUrl: string;
   relayNetworkWhitelist: string[];
+  listenerUrls: string[];
 };
 
 /**
@@ -123,6 +125,7 @@ export function sanitizeNetworkDefaults(
     publicServerUrl:
       typeof raw.publicServerUrl === "string" ? raw.publicServerUrl : "",
     relayNetworkWhitelist: stringList(raw.relayNetworkWhitelist),
+    listenerUrls: stringList(raw.listenerUrls),
     ...explicitNetworkSettings(raw),
   };
 }

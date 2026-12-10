@@ -117,6 +117,7 @@ describe("migration: network defaults lose device identity", () => {
       noTun: true,
       mtu: 1400,
       peerUrls: ["tcp://relay.example.com:11010"],
+      listenerUrls: ["tcp://0.0.0.0:11010"],
     });
   });
 

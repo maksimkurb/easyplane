@@ -203,6 +203,7 @@ describe("device revision address inheritance", () => {
       peerUrls: ["tcp://relay.example.com:11010"],
       publicServerUrl: "",
       relayNetworkWhitelist: [],
+      listenerUrls: ["tcp://0.0.0.0:11010"],
       noTun: true,
     });
   });
