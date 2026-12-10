@@ -50,7 +50,7 @@ describe("M4 conformance: udp:// config-server", () => {
     expect(evidence.runInstanceId).toBe(CONFORMANCE_INSTANCE_ID);
     expect(evidence.listContainsInstance).toBe(true);
     expect(evidence.running).toBe(true);
-    expect(evidence.virtualIpv4).toBe(ipv4ToU32("10.144.144.1"));
+    expect(evidence.virtualIpv4).toBe(ipv4ToU32("10.255.144.1"));
     expect(evidence.configSource).toBe(2);
     expect(evidence.heartbeatReportsInstance).toBe(true);
   }, 240_000);

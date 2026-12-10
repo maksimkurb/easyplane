@@ -333,7 +333,7 @@ describe("rendezvous conformance: private public node, relay off/on", () => {
         headers: headers(),
         payload: {
           name: `Rendezvous ${kind}`,
-          ipv4Cidr: kind === "direct" ? "10.91.0.0/24" : "10.92.0.0/24",
+          ipv4Cidr: kind === "direct" ? "10.255.91.0/24" : "10.255.92.0/24",
         },
       });
       expect(created.statusCode).toBe(201);
@@ -509,8 +509,8 @@ describe("rendezvous conformance: private public node, relay off/on", () => {
   it("passes direct traffic with relay OFF and cannot cross the isolated pair", async () => {
     const directIp = (await getDevice("direct-b")).virtualIpv4!;
     const isoIp = (await getDevice("iso-b")).virtualIpv4!;
-    expect(directIp).toMatch(/^10\.91\./);
-    expect(isoIp).toMatch(/^10\.92\./);
+    expect(directIp).toMatch(/^10\.255\.91\./);
+    expect(isoIp).toMatch(/^10\.255\.92\./);
 
     await execDetachedAsync(LEAVES["direct-b"].service, [
       "python3",

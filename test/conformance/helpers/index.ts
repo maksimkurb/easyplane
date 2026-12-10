@@ -83,9 +83,9 @@ export const PORTS = {
 export const RENDEZVOUS_TOPOLOGY = {
   /** The node's address on each of its three data networks. */
   node: {
-    direct: "172.29.0.10",
-    a: "172.29.1.10",
-    b: "172.29.2.10",
+    direct: "10.255.29.10",
+    a: "10.255.31.10",
+    b: "10.255.33.10",
   },
   /**
    * Fixed underlay addresses of the leaf containers: the data network the leaf
@@ -94,17 +94,17 @@ export const RENDEZVOUS_TOPOLOGY = {
    * traffic (see `underlayBlockList`).
    */
   leaf: {
-    "direct-a": { data: "172.29.0.11", control: "172.32.1.11" },
-    "direct-b": { data: "172.29.0.12", control: "172.32.2.11" },
-    "iso-a": { data: "172.29.1.11", control: "172.32.3.11" },
-    "iso-b": { data: "172.29.2.11", control: "172.32.4.11" },
+    "direct-a": { data: "10.255.29.11", control: "10.255.41.11" },
+    "direct-b": { data: "10.255.29.12", control: "10.255.42.11" },
+    "iso-a": { data: "10.255.31.11", control: "10.255.43.11" },
+    "iso-b": { data: "10.255.33.11", control: "10.255.44.11" },
   },
   /** Relay address on the per-leaf control networks (config-server tunnels). */
   relay: {
-    a: "172.32.1.10",
-    b: "172.32.2.10",
-    c: "172.32.3.10",
-    d: "172.32.4.10",
+    a: "10.255.41.10",
+    b: "10.255.42.10",
+    c: "10.255.43.10",
+    d: "10.255.44.10",
   },
   /** Relay client ports inside each control network. */
   clientPort: { a: 23021, b: 23022, c: 23023, d: 23024 },
@@ -307,7 +307,7 @@ function composeUrlEnv(service: string): string {
  * The host dials its "host pool" ports (host -> container is allowed without
  * firewall changes), and the easytier clients dial the paired "client" ports.
  */
-export const M2_RELAY_IP = "172.28.0.10";
+export const M2_RELAY_IP = "10.255.28.10";
 /** Client-side ports of the relay, one tunnel per container. */
 export const M2_TUNNEL_PORTS = { a: 23001, b: 23002, c: 23003 } as const;
 const M2_HOST_PORTS = [23011, 23012, 23013] as const;
@@ -771,7 +771,7 @@ export function conformanceNetworkConfig(): manage.NetworkConfig {
     networkName: CONFORMANCE_NETWORK_NAME,
     networkSecret: CONFORMANCE_NETWORK_SECRET,
     hostname: CONFORMANCE_HOSTNAME,
-    virtualIpv4: "10.144.144.1",
+    virtualIpv4: "10.255.144.1",
     networkLength: 24,
     networkingMethod: "standalone",
     noTun,
@@ -787,7 +787,7 @@ export function largeConformanceNetworkConfig(): manage.NetworkConfig {
     networkName: CONFORMANCE_NETWORK_NAME,
     networkSecret: CONFORMANCE_NETWORK_SECRET,
     hostname: CONFORMANCE_HOSTNAME,
-    virtualIpv4: "10.144.144.1",
+    virtualIpv4: "10.255.144.1",
     networkLength: 24,
     networkingMethod: "standalone",
     noTun,

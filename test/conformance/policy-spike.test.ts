@@ -36,10 +36,10 @@ import {
  *
  * Topology (docker-compose.test.yml):
  *
- *   core-sp-a  172.30.0.11  source client
- *   core-sp-b  172.30.0.12  destination: HTTP :8080, UDP echo :9999
- *   core-sp-r  172.30.0.13  subnet router; advertises 192.168.55.0/24
- *     lanhost namespace     192.168.55.16 behind it, HTTP :8080
+ *   core-sp-a  10.255.30.11  source client
+ *   core-sp-b  10.255.30.12  destination: HTTP :8080, UDP echo :9999
+ *   core-sp-r  10.255.30.13  subnet router; advertises 10.255.55.0/24
+ *     lanhost namespace     10.255.55.16 behind it, HTTP :8080
  *
  * The LAN host is a network namespace inside the router container, so the
  * "PC behind the router" case is real kernel forwarding plus EasyTier's subnet
@@ -69,8 +69,8 @@ const MACHINES = {
 } as const;
 const SERVICES = { a: "core-sp-a", b: "core-sp-b", r: "core-sp-r" } as const;
 const LISTENERS = { a: 11031, b: 11032, r: 11033 } as const;
-const LAN_CIDR = "192.168.55.0/24";
-const LAN_HOST = "192.168.55.16";
+const LAN_CIDR = "10.255.55.0/24";
+const LAN_HOST = "10.255.55.16";
 
 const UDP_ECHO = [
   "import socket",
@@ -343,7 +343,7 @@ describe("policy spike: EasyTier ACL semantics on real clients", () => {
       method: "POST",
       url: "/api/networks",
       headers: headers(),
-      payload: { name: "Policy spike", ipv4Cidr: "10.120.0.0/24" },
+      payload: { name: "Policy spike", ipv4Cidr: "10.255.120.0/24" },
     });
     expect(created.statusCode).toBe(201);
     network = created.json() as NetworkDto;
@@ -361,9 +361,9 @@ describe("policy spike: EasyTier ACL semantics on real clients", () => {
     await dockerComposeAsync([
       "up", "-d", "--force-recreate", "sp-relay", "core-sp-lan",
     ]);
-    tunnels.push(...(await openRelayPool("172.30.0.10", 23051, PORTS.sp)));
-    tunnels.push(...(await openRelayPool("172.30.0.10", 23052, PORTS.sp)));
-    tunnels.push(...(await openRelayPool("172.30.0.10", 23053, PORTS.sp)));
+    tunnels.push(...(await openRelayPool("10.255.30.10", 23051, PORTS.sp)));
+    tunnels.push(...(await openRelayPool("10.255.30.10", 23052, PORTS.sp)));
+    tunnels.push(...(await openRelayPool("10.255.30.10", 23053, PORTS.sp)));
     for (const letter of ["a", "b", "r"] as const) {
       cores[letter] = startCore(
         SERVICES[letter],
@@ -443,7 +443,7 @@ describe("policy spike: EasyTier ACL semantics on real clients", () => {
     }
 
     // Approve the router's LAN. This is what makes the owner's case real:
-    // 192.168.55.0/24 is pushed as proxy_cidrs on r and as a manual route on b.
+    // 10.255.55.0/24 is pushed as proxy_cidrs on r and as a manual route on b.
     const route = await test.app.inject({
       method: "POST",
       url: `/api/devices/${devices.r!.id}/routes`,
@@ -859,7 +859,7 @@ describe("policy spike: EasyTier ACL semantics on real clients", () => {
         (code) => code === "200",
       ),
     ).toBe("200");
-    // And a: 192.168.55.x is NOT a's address, so a cannot use the same rule.
+    // And a: 10.255.55.x is NOT a's address, so a cannot use the same rule.
     await new Promise((resolve) => setTimeout(resolve, 3_000));
     expect(await httpFrom("core-sp-a", `http://${bIp}:8080/`)).toBe("000");
 

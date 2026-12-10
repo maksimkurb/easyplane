@@ -53,7 +53,7 @@ describe("M0 conformance: ws:// config-server", () => {
     expect(evidence.runInstanceId).toBe(CONFORMANCE_INSTANCE_ID);
     expect(evidence.listContainsInstance).toBe(true);
     expect(evidence.running).toBe(true);
-    expect(evidence.virtualIpv4).toBe(ipv4ToU32("10.144.144.1"));
+    expect(evidence.virtualIpv4).toBe(ipv4ToU32("10.255.144.1"));
     expect(evidence.networkLength).toBe(24);
     expect(evidence.reportedHostname).toBe(CONFORMANCE_HOSTNAME);
     expect(evidence.configNetworkName).toBe("easyplane-conformance");

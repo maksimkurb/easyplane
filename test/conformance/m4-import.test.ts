@@ -89,7 +89,7 @@ describe("M4 conformance: adopt a running config from a real client", () => {
       method: "POST",
       url: "/api/networks",
       headers: headers(),
-      payload: { name: "Adoption source", ipv4Cidr: "10.88.0.0/24" },
+      payload: { name: "Adoption source", ipv4Cidr: "10.255.88.0/24" },
     });
     expect(created.statusCode).toBe(201);
     const network = created.json() as { id: string; networkName: string };
@@ -186,7 +186,7 @@ describe("M4 conformance: adopt a running config from a real client", () => {
       unsupported: string[];
     };
     expect(body.network.networkName).toBe(network.networkName);
-    expect(body.network.ipv4Cidr).toBe("10.88.0.0/24");
+    expect(body.network.ipv4Cidr).toBe("10.255.88.0/24");
     expect(body.secret.present).toBe(true);
     // Neither the secret nor any device config body may be echoed to the
     // browser.

@@ -118,7 +118,7 @@ describe("M1 conformance: invite -> pending -> approve -> config -> status -> bl
       method: "POST",
       url: "/api/networks",
       headers: headers(),
-      payload: { name: "M1 Conformance", ipv4Cidr: "10.231.0.0/24" },
+      payload: { name: "M1 Conformance", ipv4Cidr: "10.255.231.0/24" },
     });
     expect(networkResponse.statusCode).toBe(201);
     network = networkResponse.json() as NetworkDto;
@@ -198,7 +198,7 @@ describe("M1 conformance: invite -> pending -> approve -> config -> status -> bl
       appliedRevision: 1,
       lastPushError: null,
     });
-    expect(device.virtualIpv4).toMatch(/^10\.231\.0\.\d+$/);
+    expect(device.virtualIpv4).toMatch(/^10\.255\.231\.\d+$/);
 
     const client = test.context.controlPlane.listClients()[0]!;
     const instanceId = instanceIdFor(network.id, device.id);

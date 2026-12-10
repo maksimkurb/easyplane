@@ -161,7 +161,7 @@ describe("device revisions and client-side exit changes (real easytier-core)", (
       headers: headers(),
       payload: {
         name: "revision-conformance",
-        ipv4Cidr: "10.234.0.0/24",
+        ipv4Cidr: "10.255.234.0/24",
         defaultConfig: { noTun: true },
       },
     });
@@ -328,7 +328,7 @@ describe("device revisions and client-side exit changes (real easytier-core)", (
       timeoutMs: 30_000,
     });
     const current = await deviceConfig();
-    const localExit = "10.234.0.250";
+    const localExit = "10.255.234.250";
     // The client changes its own running config (as its GUI/PatchConfig does).
     await client.remote.runNetworkInstance({
       instId: instanceId,
@@ -390,7 +390,7 @@ describe("device revisions and client-side exit changes (real easytier-core)", (
       timeoutMs: 30_000,
     });
     const current = await deviceConfig();
-    const localExit = "10.234.0.251";
+    const localExit = "10.255.234.251";
     await client.remote.runNetworkInstance({
       instId: instanceId,
       config: { ...current.config!, exitNodes: [localExit] },

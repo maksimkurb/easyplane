@@ -107,11 +107,11 @@ const CFG_DIRS = {
   b: join(REPO_ROOT, "test/conformance/device-routes/cfg/b"),
   c: join(REPO_ROOT, "test/conformance/device-routes/cfg/c"),
 } as const;
-const SUBNET_APPROVED = "10.99.1.0/24";
-const SUBNET_REJECTED = "10.99.2.0/24";
-const SUBNET_STRANGER = "10.99.3.0/24";
+const SUBNET_APPROVED = "10.255.101.0/24";
+const SUBNET_REJECTED = "10.255.102.0/24";
+const SUBNET_STRANGER = "10.255.103.0/24";
 const EXIT_ONLY_TARGET = "203.0.113.7";
-const RESPONSE_CIDR = "10.88.0.200";
+const RESPONSE_CIDR = "10.255.88.200";
 
 async function poll<T>(
   label: string,
@@ -303,7 +303,7 @@ describe("declared routes: one config-dir instance, real easytier-core", () => {
       method: "POST",
       url: "/api/networks",
       headers: headers(),
-      payload: { name: "Declared routes", ipv4Cidr: "10.88.0.0/24" },
+      payload: { name: "Declared routes", ipv4Cidr: "10.255.88.0/24" },
     });
     expect(created.statusCode).toBe(201);
     network = created.json() as NetworkDto;
@@ -514,7 +514,7 @@ describe("declared routes: one config-dir instance, real easytier-core", () => {
     expect(configB).not.toBeNull();
     expect(configB!.exitNodes).toEqual([]);
     expect(await routeTable("b")).toContain(SUBNET_APPROVED);
-    expect(await httpStatus("b", "http://10.99.1.10:8080/", 5)).toBe("200");
+    expect(await httpStatus("b", "http://10.255.101.10:8080/", 5)).toBe("200");
 
     // The advertiser keeps the approved one and the rejected one is reverted;
     // the file is rewritten by the panel.

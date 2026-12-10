@@ -297,7 +297,7 @@ describe("credential conformance: anchor, member, revoke, no-anchor window", () 
       method: "POST",
       url: "/api/networks",
       headers: headers(),
-      payload: { name: "Credential conformance", ipv4Cidr: "10.94.144.0/24" },
+      payload: { name: "Credential conformance", ipv4Cidr: "10.255.94.0/24" },
     });
     expect(created.statusCode).toBe(201);
     networkId = (created.json() as { id: string }).id;

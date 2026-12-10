@@ -155,7 +155,7 @@ describe("hub conformance: a hub does not dial itself", () => {
       method: "POST",
       url: "/api/networks",
       headers: headers(),
-      payload: { name: "Hub Conformance", ipv4Cidr: "10.89.0.0/24" },
+      payload: { name: "Hub Conformance", ipv4Cidr: "10.255.89.0/24" },
     });
     expect(created.statusCode).toBe(201);
     networkId = (created.json() as { id: string }).id;

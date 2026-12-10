@@ -135,7 +135,7 @@ describe("new config-server connection: immediate config check (real easytier-co
       method: "POST",
       url: "/api/networks",
       headers: headers(),
-      payload: { name: "New session", ipv4Cidr: "10.232.0.0/24", defaultConfig: { noTun: true } },
+      payload: { name: "New session", ipv4Cidr: "10.255.232.0/24", defaultConfig: { noTun: true } },
     });
     expect(network.statusCode).toBe(201);
     const created = network.json() as { id: string; networkName: string };

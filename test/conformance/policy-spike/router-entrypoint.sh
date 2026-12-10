@@ -5,8 +5,8 @@
 # advertises its LAN as a proxy CIDR) talks to a remote overlay node. The LAN
 # lives on a dedicated docker bridge in this topology (see the compose file):
 #
-#   core-sp-lan 192.168.55.16  default route -> 192.168.55.2 (this container)
-#   core-sp-r   192.168.55.2   the EasyTier subnet router
+#   core-sp-lan 10.255.55.16  default route -> 10.255.55.2 (this container)
+#   core-sp-r   10.255.55.2   the EasyTier subnet router
 #
 # Kernel forwarding is enabled with the compose `sysctls:` setting, because
 # /proc/sys is read-only inside the container. Nothing here relies on the

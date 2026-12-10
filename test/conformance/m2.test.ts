@@ -193,7 +193,7 @@ describe("M2 conformance: ACL enforcement, MagicDNS and routes on real easytier-
       method: "POST",
       url: "/api/networks",
       headers: headers(),
-      payload: { name: "M2 Conformance", ipv4Cidr: "10.88.0.0/24" },
+      payload: { name: "M2 Conformance", ipv4Cidr: "10.255.88.0/24" },
     });
     expect(created.statusCode).toBe(201);
     network = created.json() as NetworkDto;
@@ -580,7 +580,7 @@ describe("M2 conformance: ACL enforcement, MagicDNS and routes on real easytier-
       method: "POST",
       url: `/api/devices/${devices.a!.id}/routes`,
       headers: headers(),
-      payload: { kind: "subnet", cidr: "192.168.77.0/24", note: "conformance" },
+      payload: { kind: "subnet", cidr: "10.255.77.0/24", note: "conformance" },
     });
     expect(request.statusCode).toBe(201);
     const route = request.json() as { id: string };
@@ -605,7 +605,7 @@ describe("M2 conformance: ACL enforcement, MagicDNS and routes on real easytier-
           return [];
         }
       },
-      (cidrs) => cidrs.includes("192.168.77.0/24"),
+      (cidrs) => cidrs.includes("10.255.77.0/24"),
       90_000,
     );
 
@@ -633,12 +633,12 @@ describe("M2 conformance: ACL enforcement, MagicDNS and routes on real easytier-
       },
       (value) =>
         value !== null &&
-        value.configuredCidrs.includes("192.168.77.0/24") &&
-        value.observedCidrs.includes("192.168.77.0/24"),
+        value.configuredCidrs.includes("10.255.77.0/24") &&
+        value.observedCidrs.includes("10.255.77.0/24"),
     );
-    expect(report!.approvedCidrs).toEqual(["192.168.77.0/24"]);
+    expect(report!.approvedCidrs).toEqual(["10.255.77.0/24"]);
     expect(report!.unapprovedCidrs).toEqual([]);
-    expect(report!.observedCidrs).toContain("192.168.77.0/24");
+    expect(report!.observedCidrs).toContain("10.255.77.0/24");
 
     // An instance EasyPlane did not create advertises a route: it is flagged,
     // and the control plane says whether it can be removed.
@@ -648,8 +648,8 @@ describe("M2 conformance: ACL enforcement, MagicDNS and routes on real easytier-
         ...(await pushedConfig("b"))!,
         instanceId: "99999999-9999-4999-8999-999999999999",
         hostname: "stranger",
-        virtualIpv4: "10.88.0.99",
-        proxyCidrs: ["172.31.0.0/16"],
+        virtualIpv4: "10.255.88.99",
+        proxyCidrs: ["10.255.131.0/24"],
         // No TUN: the instance only exists to advertise a route, and a second
         // TUN with the same /24 in one namespace would fight the managed one.
         noTun: true,
@@ -665,7 +665,7 @@ describe("M2 conformance: ACL enforcement, MagicDNS and routes on real easytier-
     });
 
     // The extra instance is a peer of core-a/core-c, so *their* route tables
-    // report 10.88.0.99 advertising 172.31.0.0/16. EasyTier never reports the
+    // report 10.255.88.99 advertising 10.255.131.0/24. EasyTier never reports the
     // local peer in its own route list, so this peer view is the honest way to
     // detect a route EasyPlane did not approve.
     const flagged = await poll(
@@ -686,12 +686,12 @@ describe("M2 conformance: ACL enforcement, MagicDNS and routes on real easytier-
         };
         return body.reports
           .flatMap((entry) => entry.report?.unknownPeers ?? [])
-          .find((peer) => peer.ipv4 === "10.88.0.99") ?? null;
+          .find((peer) => peer.ipv4 === "10.255.88.99") ?? null;
       },
-      (value) => value !== null && value.proxyCidrs.includes("172.31.0.0/16"),
+      (value) => value !== null && value.proxyCidrs.includes("10.255.131.0/24"),
       90_000,
     );
-    expect(flagged!.proxyCidrs).toContain("172.31.0.0/16");
+    expect(flagged!.proxyCidrs).toContain("10.255.131.0/24");
 
     // Exit-node approval changes enable_exit_node on the wire.
     const exitRequest = await test.app.inject({

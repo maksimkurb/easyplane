@@ -274,7 +274,7 @@ describe("M3 conformance: topology map and SSE on real easytier-core", () => {
       method: "POST",
       url: "/api/networks",
       headers: headers(),
-      payload: { name: "M3 Conformance", ipv4Cidr: "10.89.0.0/24" },
+      payload: { name: "M3 Conformance", ipv4Cidr: "10.255.89.0/24" },
     });
     expect(created.statusCode).toBe(201);
     network = created.json() as NetworkDto;
