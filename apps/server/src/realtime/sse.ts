@@ -21,6 +21,12 @@ const eventStreamQuerySchema = z.object({
   /** `1` marks the stream as a topology map viewer (drives adaptive polling). */
   topology: z.enum(["0", "1"]).optional(),
   /**
+   * The network whose map this stream displays. Kept separate from
+   * `networkId`: the tab shares one stream for every page, so general events
+   * must keep flowing while only this map is polled fast.
+   */
+  topologyNetworkId: z.string().uuid().optional(),
+  /**
    * Reconnect cursor. `EventSource` cannot set headers, so the client passes
    * the last seen id here; the `Last-Event-ID` header is honoured as well.
    */
@@ -99,7 +105,13 @@ export function registerEventRoutes(
           },
           {
             networkIds: query.networkId ? [query.networkId] : undefined,
-            topics: query.topology === "1" ? ["topology"] : undefined,
+            topics:
+              query.topology === "1" || query.topologyNetworkId
+                ? ["topology"]
+                : undefined,
+            ...(query.topologyNetworkId
+              ? { topologyNetworkIds: [query.topologyNetworkId] }
+              : {}),
             lastEventId: query.lastEventId ?? parseLastEventId(request),
           },
           write,
@@ -111,6 +123,29 @@ export function registerEventRoutes(
             .send({ error: error.message, code: error.code });
         }
         throw error;
+      }
+
+      // Release the per-user slot as soon as either side of the socket goes
+      // away, including an abort that arrived while the stream was being set
+      // up. Listeners are attached before the first write so a client that
+      // reloads immediately cannot leave an orphaned subscription behind (the
+      // 429-after-a-few-reloads bug).
+      let cleaned = false;
+      let heartbeat: ReturnType<typeof setInterval> | null = null;
+      const cleanup = (): void => {
+        if (cleaned) return;
+        cleaned = true;
+        if (heartbeat) clearInterval(heartbeat);
+        subscription.close();
+      };
+      request.raw.on("close", cleanup);
+      request.raw.on("error", cleanup);
+      request.raw.on("aborted", cleanup);
+      reply.raw.on("close", cleanup);
+      reply.raw.on("error", cleanup);
+      if (request.raw.destroyed || reply.raw.destroyed) {
+        cleanup();
+        return reply;
       }
 
       // From here on the response is a raw event stream; Fastify must not try
@@ -149,25 +184,14 @@ export function registerEventRoutes(
       }
       for (const event of subscription.replay) write(event);
 
-      const heartbeat = setInterval(() => {
+      heartbeat = setInterval(() => {
         if (reply.raw.destroyed || reply.raw.writableEnded) return;
         // A comment frame keeps the connection alive and is ignored by the
-        // browser's EventSource parser.
+        // browser's EventSource parser. A dead socket surfaces as an `error`
+        // event, which the listener above turns into `cleanup()`.
         reply.raw.write(`: keep-alive ${Date.now()}\n\n`);
       }, SSE_HEARTBEAT_SECONDS * 1000);
       heartbeat.unref?.();
-
-      let cleaned = false;
-      const cleanup = (): void => {
-        if (cleaned) return;
-        cleaned = true;
-        clearInterval(heartbeat);
-        subscription.close();
-      };
-      request.raw.on("close", cleanup);
-      request.raw.on("error", cleanup);
-      reply.raw.on("close", cleanup);
-      reply.raw.on("error", cleanup);
 
       // The response stays open until the client disconnects.
       return reply;

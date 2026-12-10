@@ -57,11 +57,22 @@ describe("DeviceRow OS icon", () => {
       dnsName: "pixel-8",
       os: { type: "android", distribution: "Android", version: "15" },
     })
+    const kernelAndroid = makeDevice({
+      id: "d-tablet",
+      hostname: "tablet",
+      dnsName: "tablet",
+      os: {
+        type: "linux",
+        distribution: "Android",
+        version: "6.1.75-android14-11",
+      },
+    })
 
     renderWithProviders(
       <>
         <DeviceRow device={openwrt} networkId={openwrt.networkId} />
         <DeviceRow device={android} networkId={android.networkId} />
+        <DeviceRow device={kernelAndroid} networkId={kernelAndroid.networkId} />
       </>
     )
 
@@ -73,5 +84,7 @@ describe("DeviceRow OS icon", () => {
     ).toBeInTheDocument()
     expect(document.querySelector('[data-os-icon="openwrt"]')).not.toBeNull()
     expect(document.querySelector('[data-os-icon="android"]')).not.toBeNull()
+    expect(screen.getAllByText("Android 14").length).toBeGreaterThan(0)
+    expect(screen.queryByText("6.1.75-android14-11")).not.toBeInTheDocument()
   })
 })

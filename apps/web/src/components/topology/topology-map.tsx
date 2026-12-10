@@ -33,6 +33,7 @@ import { WireguardIcon } from "@/components/device/wireguard-badge"
 import { Badge } from "@/components/ui/badge"
 import { natTypeLabel } from "@/lib/nat-type"
 import { layoutTopology } from "@/lib/topology-layout"
+import { topologyNodeName } from "@/lib/topology-nodes"
 import { cn } from "@/lib/utils"
 
 type DeviceOs = { type?: string | null; distribution?: string | null }
@@ -545,6 +546,13 @@ export function TopologyMap({
           source: link.source,
           target: link.target,
           label: pingLabels && short ? "" : label,
+          // React Flow falls back to "Edge from ip:… to ip:…"; give screen
+          // readers the same names and language the map shows.
+          ariaLabel: t("topology.edgeLabel", {
+            from: topologyNodeName(nodes, link.source),
+            to: topologyNodeName(nodes, link.target),
+            kind: relayed ? t("topology.relayed") : t("topology.direct"),
+          }),
           animated: false,
           style: {
             stroke: relayed ? "rgb(245 158 11)" : "rgb(16 185 129)",
@@ -558,7 +566,7 @@ export function TopologyMap({
           data: { link },
         }
       }),
-    [links, pingLabels, nodeCenters, compact, t]
+    [links, nodes, pingLabels, nodeCenters, compact, t]
   )
 
   // One fit, once every node has been measured by React Flow. Fitting on a

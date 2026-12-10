@@ -24,14 +24,8 @@ import { Chip } from "@/components/ui/chip"
 import { DeviceIcon } from "@/components/device/device-icon"
 import { LinkButton } from "@/components/shared/link-button"
 import { osLabel } from "@/lib/device-presentation"
+import type { NetworkDeviationSummary } from "@/lib/deviations"
 import { formatRelativeTime } from "@/lib/format"
-
-export interface NetworkDeviationSummary {
-  deviceId: string
-  deviceName: string
-  clientName: string
-  panelName: string | null
-}
 
 /**
  * The "Needs attention" block. Pending devices and pending route requests

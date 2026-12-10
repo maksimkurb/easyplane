@@ -66,6 +66,7 @@ vi.mock("@xyflow/react", async () => {
       edges: Array<{
         id: string
         label?: string
+        ariaLabel?: string
         style?: { strokeDasharray?: string }
       }>
       onNodeClick?: (event: unknown, node: { id: string }) => void
@@ -103,6 +104,7 @@ vi.mock("@xyflow/react", async () => {
         <ul data-testid="flow-edges">
           {edges.map((edge) => (
             <li
+              aria-label={edge.ariaLabel}
               data-dash={edge.style?.strokeDasharray ?? "solid"}
               data-edge-id={edge.id}
               key={edge.id}
@@ -267,8 +269,10 @@ describe("topology map", () => {
     )!
     expect(direct.getAttribute("data-dash")).toBe("solid")
     expect(direct).toHaveTextContent("tcp · 1.2 ms")
+    expect(direct).toHaveAttribute("aria-label", "core-a to core-b, Direct")
     expect(relayed.getAttribute("data-dash")).not.toBe("solid")
     expect(relayed).toHaveTextContent("core-a · 2 hops · tcp")
+    expect(direct.getAttribute("aria-label")).not.toContain("ip:")
   })
 
   it("marks a relay-capable node with a tooltip and a relay badge", () => {
@@ -423,8 +427,18 @@ describe("device drawer", () => {
           hostname: "core-b",
           natType: "PortRestricted",
           publicIps: ["203.0.113.20"],
+          relaysFor: ["ip:10.0.0.9"],
         })}
-        nodes={[node({ deviceId: "dev-b", hostname: "core-b" })]}
+        nodes={[
+          node({ deviceId: "dev-b", hostname: "core-b" }),
+          node({
+            id: "wg:client-1",
+            deviceId: null,
+            hostname: "phone",
+            virtualIpv4: "10.0.0.9",
+            kind: "wireguard",
+          }),
+        ]}
         onOpenChange={() => undefined}
         open
         observation={observation}
@@ -434,6 +448,8 @@ describe("device drawer", () => {
     expect(screen.getByText("203.0.113.20")).toBeInTheDocument()
     expect(screen.getByText("1001 · direct")).toBeInTheDocument()
     expect(screen.getByText("core-c")).toBeInTheDocument()
+    expect(screen.getByText("phone")).toBeInTheDocument()
+    expect(screen.queryByText("ip:10.0.0.9")).not.toBeInTheDocument()
     expect(screen.getByText("Next hop")).toBeInTheDocument()
   })
 })

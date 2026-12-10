@@ -40,6 +40,8 @@ export const networkCountsSchema = z.object({
   blocked: z.number().int(),
   /** Pending subnet and exit-node requests awaiting an admin decision. */
   pendingRoutes: z.number().int(),
+  /** Active client-side deviations awaiting a keep/revert decision. */
+  deviations: z.number().int(),
 });
 
 const compressionAlgoSchema = z.enum(["none", "zstd"]);

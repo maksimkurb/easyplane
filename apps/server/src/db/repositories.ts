@@ -358,14 +358,20 @@ export async function deleteNetwork(db: DbExecutor, id: string): Promise<void> {
 }
 
 /**
- * Device counts by state plus the pending route and exit requests: together
- * they are everything in the network that waits for an admin decision.
+ * Device counts by state plus the pending route/exit requests and active
+ * client deviations: together they are everything in the network that waits
+ * for an admin decision.
  */
 export async function networkDeviceCounts(
   db: DbExecutor,
   networkId: string,
-): Promise<Record<DeviceState, number> & { pendingRoutes: number }> {
-  const [rows, routeRows] = await Promise.all([
+): Promise<
+  Record<DeviceState, number> & {
+    pendingRoutes: number;
+    deviations: number;
+  }
+> {
+  const [rows, routeRows, deviationRows] = await Promise.all([
     db
       .select({ state: devices.state, value: count() })
       .from(devices)
@@ -377,12 +383,26 @@ export async function networkDeviceCounts(
       .where(
         and(eq(deviceRoutes.networkId, networkId), eq(deviceRoutes.state, "pending")),
       ),
+    db
+      .select({ value: count() })
+      .from(deviceDeviations)
+      .innerJoin(devices, eq(devices.id, deviceDeviations.deviceId))
+      .where(
+        and(
+          eq(devices.networkId, networkId),
+          isNull(deviceDeviations.resolvedAt),
+        ),
+      ),
   ]);
-  const result: Record<DeviceState, number> & { pendingRoutes: number } = {
+  const result: Record<DeviceState, number> & {
+    pendingRoutes: number;
+    deviations: number;
+  } = {
     pending: 0,
     approved: 0,
     blocked: 0,
     pendingRoutes: Number(routeRows[0]?.value ?? 0),
+    deviations: Number(deviationRows[0]?.value ?? 0),
   };
   for (const row of rows) result[row.state] = Number(row.value);
   return result;

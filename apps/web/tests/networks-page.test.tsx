@@ -28,7 +28,7 @@ const NETWORK = {
   name: "Home lab",
   networkName: "homelab-7f3a91",
   ipv4Cidr: "10.144.144.0/24",
-  deviceCounts: { approved: 3, pending: 1, blocked: 0, pendingRoutes: 1 },
+  deviceCounts: { approved: 3, pending: 1, blocked: 0, pendingRoutes: 1 , deviations: 0},
 }
 
 function stubApi(networks: unknown[] = [], failNetworks = false) {

@@ -1,5 +1,4 @@
 import type { ListDeviceRevisions200Item } from "@/api/generated/model"
-import { diffRevisions } from "@/lib/revision-diff"
 
 type Revision = Pick<
   ListDeviceRevisions200Item,
@@ -11,22 +10,16 @@ type Revision = Pick<
  * rules. Those arrive in bursts when a policy version is saved and say nothing
  * about the device, so the history collapses the burst into one row.
  */
-export function isPolicyOnlyRevision(
-  newer: Revision,
-  older: Revision
-): boolean {
-  // A revision written by a policy save is policy-only by definition; older
-  // rows of this kind carry no snapshot and an unchanged config.
+export function isPolicyOnlyRevision(newer: Revision): boolean {
+  // Only a revision written by a policy save belongs to the collapsed burst.
+  // A settings revision can also differ from its predecessor only in `acl`
+  // (changing tags recompiles the rules), but that is a real change the
+  // operator made, not a policy-version echo: collapsing it would hide it
+  // behind "access rules changed".
   if (newer.source === "policy") return true
-  const newerSnapshot = newer.snapshot as Record<string, unknown> | null
-  const olderSnapshot = older.snapshot as Record<string, unknown> | null
-  const left = newerSnapshot ?? (newer.config as Record<string, unknown>)
-  const right = olderSnapshot ?? (older.config as Record<string, unknown>)
-  if (!left || !right) {
-    return /^policy\b/i.test(newer.note.trim())
-  }
-  const changed = diffRevisions(right, left)
-  return changed.length === 1 && changed[0]?.key === "acl"
+  if (newer.snapshot !== null) return false
+  // Older policy rows carry no snapshot; the note is the only signal left.
+  return /^policy\b/i.test(newer.note.trim())
 }
 
 export type RevisionRow =
@@ -57,7 +50,7 @@ export function groupRevisions(
     const older = revisions[index + 1]
     if (
       revision.source === "policy" ||
-      (older && isPolicyOnlyRevision(revision, older))
+      (older && isPolicyOnlyRevision(revision))
     ) {
       policyRun.push(revision)
       return

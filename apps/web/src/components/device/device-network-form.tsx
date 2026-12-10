@@ -507,6 +507,14 @@ function Status({
   )
 }
 
+function isIpv4Address(value: string): boolean {
+  return /^\d{1,3}(\.\d{1,3}){3}$/.test(value.trim()) &&
+    value
+      .trim()
+      .split(".")
+      .every((part) => Number(part) >= 0 && Number(part) <= 255)
+}
+
 function AddForwardDialog({
   open,
   onOpenChange,
@@ -524,14 +532,19 @@ function AddForwardDialog({
   const [label, setLabel] = useState("")
   const local = Number(localPort)
   const target = Number(targetPort)
+  const localPortInvalid =
+    localPort !== "" &&
+    !(Number.isInteger(local) && local >= 1 && local <= 65535)
+  const targetPortInvalid =
+    targetPort !== "" &&
+    !(Number.isInteger(target) && target >= 1 && target <= 65535)
+  const targetIpInvalid = targetIp !== "" && !isIpv4Address(targetIp)
   const valid =
-    Number.isInteger(local) &&
-    local >= 1 &&
-    local <= 65535 &&
-    Number.isInteger(target) &&
-    target >= 1 &&
-    target <= 65535 &&
-    /^\d{1,3}(\.\d{1,3}){3}$/.test(targetIp)
+    localPort !== "" &&
+    targetPort !== "" &&
+    !localPortInvalid &&
+    !targetPortInvalid &&
+    !targetIpInvalid
 
   return (
     <Dialog
@@ -574,6 +587,10 @@ function AddForwardDialog({
           <label className="flex flex-col gap-1.5">
             <span className="text-[13px] font-medium">{t("deviceNetwork.forward.localPort")}</span>
             <Input
+              aria-describedby={
+                localPortInvalid ? "forward-local-port-error" : undefined
+              }
+              aria-invalid={localPortInvalid}
               inputMode="numeric"
               max={65535}
               min={1}
@@ -581,18 +598,36 @@ function AddForwardDialog({
               type="number"
               value={localPort}
             />
+            {localPortInvalid ? (
+              <span className="text-xs text-err" id="forward-local-port-error">
+                {t("deviceNetwork.forward.invalidPort")}
+              </span>
+            ) : null}
           </label>
           <label className="flex flex-col gap-1.5">
             <span className="text-[13px] font-medium">{t("deviceNetwork.forward.targetIp")}</span>
             <Input
+              aria-describedby={
+                targetIpInvalid ? "forward-target-ip-error" : undefined
+              }
+              aria-invalid={targetIpInvalid}
               onChange={(event) => setTargetIp(event.target.value)}
               placeholder="192.168.1.10"
               value={targetIp}
             />
+            {targetIpInvalid ? (
+              <span className="text-xs text-err" id="forward-target-ip-error">
+                {t("deviceNetwork.forward.invalidAddress")}
+              </span>
+            ) : null}
           </label>
           <label className="flex flex-col gap-1.5">
             <span className="text-[13px] font-medium">{t("deviceNetwork.forward.targetPort")}</span>
             <Input
+              aria-describedby={
+                targetPortInvalid ? "forward-target-port-error" : undefined
+              }
+              aria-invalid={targetPortInvalid}
               inputMode="numeric"
               max={65535}
               min={1}
@@ -600,6 +635,11 @@ function AddForwardDialog({
               type="number"
               value={targetPort}
             />
+            {targetPortInvalid ? (
+              <span className="text-xs text-err" id="forward-target-port-error">
+                {t("deviceNetwork.forward.invalidPort")}
+              </span>
+            ) : null}
           </label>
           <label className="col-span-2 flex flex-col gap-1.5">
             <span className="text-[13px] font-medium">{t("deviceNetwork.forward.label")}</span>

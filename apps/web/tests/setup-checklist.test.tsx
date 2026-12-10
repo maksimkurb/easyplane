@@ -17,7 +17,7 @@ const NETWORK = {
   policyMode: "open",
   useRendezvous: false,
   p2pOnly: false,
-  deviceCounts: { approved: 0, pending: 0, blocked: 0, pendingRoutes: 0 },
+  deviceCounts: { approved: 0, pending: 0, blocked: 0, pendingRoutes: 0 , deviations: 0},
 } as unknown as GetNetwork200
 
 function device(id: string, overrides: Record<string, unknown> = {}) {

@@ -60,7 +60,8 @@ function stubApi(
     email: string
     displayName: string
     role: string
-  }> = []
+  }> = [],
+  deviations: Array<Record<string, unknown>> = []
 ) {
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = String(input)
@@ -74,13 +75,15 @@ function stubApi(
             bootstrapAvailable: false,
             providers: [],
           }
-        : url.startsWith("/api/devices")
-          ? list
-          : url.startsWith("/api/networks")
-            ? [network]
-            : url.startsWith("/api/users")
-              ? users
-              : []
+        : url.endsWith("/deviations")
+          ? deviations
+          : url.startsWith("/api/devices")
+            ? list
+            : url.startsWith("/api/networks")
+              ? [network]
+              : url.startsWith("/api/users")
+                ? users
+                : []
     return new Response(JSON.stringify(body), {
       status: 200,
       headers: { "content-type": "application/json" },
@@ -140,6 +143,31 @@ describe("DevicesPage", () => {
 
     expect(
       await screen.findByRole("radio", { name: /^Online\D*1$/ })
+    ).toBeInTheDocument()
+  })
+
+  it("counts a client deviation as a device that needs attention", async () => {
+    stubApi(
+      [devices[0]!],
+      [],
+      [
+        {
+          id: "dev-1",
+          deviceId: "d-owrt",
+          field: "exit_nodes",
+          baseRevision: 1,
+          panelValue: [],
+          clientValue: ["10.144.144.9"],
+          origin: "client",
+          firstSeenAt: new Date().toISOString(),
+          lastSeenAt: new Date().toISOString(),
+        },
+      ]
+    )
+    renderWithProviders(<DevicesPage />)
+
+    expect(
+      await screen.findByRole("radio", { name: /^Needs attention\D*1$/ })
     ).toBeInTheDocument()
   })
 

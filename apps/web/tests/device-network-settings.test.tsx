@@ -151,6 +151,31 @@ describe("DeviceNetworkForm", () => {
     return calls
   }
 
+  it("marks an invalid forward port and address instead of only disabling Add", async () => {
+    stubApi([])
+    const user = userEvent.setup()
+    renderWithProviders(
+      <DeviceNetworkForm data={settings()} device={detailDevice} />
+    )
+
+    await user.click(
+      await screen.findByRole("button", { name: /Add port forward/ })
+    )
+    const localPort = await screen.findByLabelText("Local port")
+    await user.type(localPort, "70000")
+    expect(
+      screen.getByText("Enter a port from 1 to 65535.")
+    ).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Add" })).toBeDisabled()
+
+    await user.clear(localPort)
+    await user.type(localPort, "8080")
+    await user.type(screen.getByLabelText("Target port"), "80")
+    await user.type(screen.getByLabelText("Target address"), "999.1.1.1")
+    expect(screen.getByText("Enter an IPv4 address.")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Add" })).toBeDisabled()
+  })
+
   it("shows the dirty count, resets a row and saves the override", async () => {
     const calls: Array<{ url: string; method: string; body: unknown }> = []
     stubApi(calls)

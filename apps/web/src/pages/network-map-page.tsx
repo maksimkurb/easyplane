@@ -54,6 +54,7 @@ import { useIsMobile } from "@/hooks/use-mobile"
 import { deviceDisplayName } from "@/lib/device-status"
 import { retryableQuery } from "@/lib/query-retry"
 import { firstTopologyNode } from "@/lib/topology-layout"
+import { topologyNodeName, topologyRelayNames } from "@/lib/topology-nodes"
 import { cn } from "@/lib/utils"
 import { applyRealtimeEvent } from "@/realtime/apply-event"
 import { useEventStream } from "@/realtime/use-event-stream"
@@ -340,10 +341,6 @@ function MapSidePanel({
   onClose?: () => void
 }) {
   const { t } = useTranslation()
-  const byId = useMemo(
-    () => new Map(nodes.map((entry) => [entry.id, entry.hostname || entry.id])),
-    [nodes]
-  )
   const name = device ? deviceDisplayName(device) : node.hostname || node.id
 
   return (
@@ -433,8 +430,7 @@ function MapSidePanel({
           )}
         </Detail>
         <Detail label={t("topology.relaysFor")}>
-          {node.relaysFor.map((id) => byId.get(id) ?? id).join(", ") ||
-            t("common.none")}
+          {topologyRelayNames(nodes, node.relaysFor) || t("common.none")}
         </Detail>
         <Detail label={t("devices.version")} mono>
           {node.version || device?.easytierVersion || t("common.none")}
@@ -450,7 +446,7 @@ function MapSidePanel({
         ) : (
           links.map((link) => {
             const otherId = link.source === node.id ? link.target : link.source
-            const otherName = byId.get(otherId) ?? otherId
+            const otherName = topologyNodeName(nodes, otherId)
             return (
               <div
                 className="flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 border-t border-line px-4 py-2"

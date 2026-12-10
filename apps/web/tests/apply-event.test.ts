@@ -77,7 +77,7 @@ function clientWithData() {
   client.setQueryData(["/api/devices/d1/revisions"], { data: [] })
   client.setQueryData(["/api/devices/d1/routes"], { data: [] })
   client.setQueryData(["/api/networks"], {
-    data: [{ id: "n1", deviceCounts: { pending: 0, approved: 1, blocked: 0, pendingRoutes: 0 } }],
+    data: [{ id: "n1", deviceCounts: { pending: 0, approved: 1, blocked: 0, pendingRoutes: 0, deviations: 0 } }],
   })
   client.setQueryData(["/api/networks/n1"], {
     data: { id: "n1", access: { onlineAnchors: 1 } },

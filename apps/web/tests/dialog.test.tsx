@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
-import { screen } from "@testing-library/react"
+import { screen, waitFor } from "@testing-library/react"
+
+import i18n from "@/i18n"
 
 import {
   Dialog,
@@ -59,6 +61,22 @@ describe("Dialog", () => {
     const { unmount: unmountSmall } = renderDialog("sm")
     expect(popup()).toHaveClass("sm:max-w-md")
     unmountSmall()
+  })
+
+  it("labels the close button and document language in the selected UI language", async () => {
+    localStorage.setItem("easyplane-language", "ru")
+    try {
+      renderDialog()
+      expect(
+        await screen.findByRole("button", { name: "Закрыть диалог" })
+      ).toBeInTheDocument()
+      await waitFor(() => {
+        expect(document.documentElement.lang).toBe("ru")
+      })
+    } finally {
+      localStorage.removeItem("easyplane-language")
+      await i18n.changeLanguage("en")
+    }
   })
 
   it("keeps the header and footer visible while the body scrolls", () => {
