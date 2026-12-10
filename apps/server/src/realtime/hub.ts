@@ -19,6 +19,13 @@ export interface RealtimeSubscriptionOptions {
   networkIds?: string[];
   /** What the connection displays; used only to decide adaptive polling. */
   topics?: RealtimeTopic[];
+  /**
+   * Networks whose topology this connection watches. `null`/absent with the
+   * `topology` topic means every network (legacy map streams); a set keeps the
+   * stream receiving all ordinary events while only the named maps are polled
+   * fast. The panel opens one stream per tab and names the map it displays.
+   */
+  topologyNetworkIds?: string[];
   /** `Last-Event-ID` from a reconnect; drives replay or a resync marker. */
   lastEventId?: number;
 }
@@ -28,6 +35,8 @@ export interface RealtimeSubscriber {
   identity: RealtimeIdentity;
   networkIds: Set<string> | null;
   topics: Set<RealtimeTopic>;
+  /** `null` means every network when this stream watches the topology. */
+  topologyNetworkIds: Set<string> | null;
 }
 
 export interface RealtimeSubscription {
@@ -129,6 +138,10 @@ export class RealtimeHub {
           ? new Set(options.networkIds)
           : null,
       topics: new Set(options.topics ?? []),
+      topologyNetworkIds:
+        options.topologyNetworkIds && options.topologyNetworkIds.length > 0
+          ? new Set(options.topologyNetworkIds)
+          : null,
     };
     const entry = { subscriber, sink };
     this.subscribers.set(subscriber.id, entry);
@@ -173,9 +186,17 @@ export class RealtimeHub {
   private matches(subscriber: RealtimeSubscriber, event: RealtimeEvent): boolean {
     if (event.orgId !== subscriber.identity.orgId) return false;
     // Snapshot payloads are large; only streams that declared an interest in
-    // the map receive them (the shell stream ignores topology entirely).
-    if (event.type === "topology.updated" && !subscriber.topics.has("topology")) {
-      return false;
+    // the map receive them (the shell stream ignores topology entirely). A
+    // stream may name the map it shows so other networks' snapshots stay out.
+    if (event.type === "topology.updated") {
+      if (!subscriber.topics.has("topology")) return false;
+      if (
+        subscriber.topologyNetworkIds &&
+        event.networkId !== undefined &&
+        !subscriber.topologyNetworkIds.has(event.networkId)
+      ) {
+        return false;
+      }
     }
     if (
       subscriber.networkIds &&
@@ -228,6 +249,12 @@ export class RealtimeHub {
     for (const { subscriber } of this.subscribers.values()) {
       if (!subscriber.topics.has("topology")) continue;
       if (subscriber.networkIds && !subscriber.networkIds.has(networkId)) continue;
+      if (
+        subscriber.topologyNetworkIds &&
+        !subscriber.topologyNetworkIds.has(networkId)
+      ) {
+        continue;
+      }
       count += 1;
     }
     return count;
@@ -240,6 +267,7 @@ export class RealtimeHub {
     role: string;
     networks: string[] | null;
     topics: string[];
+    topologyNetworks: string[] | null;
   }> {
     return [...this.subscribers.values()].map(({ subscriber }) => ({
       id: subscriber.id,
@@ -247,6 +275,9 @@ export class RealtimeHub {
       role: subscriber.identity.role,
       networks: subscriber.networkIds ? [...subscriber.networkIds] : null,
       topics: [...subscriber.topics],
+      topologyNetworks: subscriber.topologyNetworkIds
+        ? [...subscriber.topologyNetworkIds]
+        : null,
     }));
   }
 

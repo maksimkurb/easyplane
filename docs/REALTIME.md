@@ -39,9 +39,9 @@ SSE was chosen because:
   last event id), while the client applies its own exponential backoff.
 - **No extra runtime dependency** on the server or in the browser bundle.
 
-The trade-off: one connection per browser tab (the panel opens two only while
-the map is open — see §5), and an event stream that a proxy can idle out. Both
-are handled by a 15 s keep-alive comment and bounded reconnects.
+The trade-off: one connection per browser tab (the map upgrades that same
+stream while it is open — see §5), and an event stream that a proxy can idle
+out. Both are handled by a 15 s keep-alive comment and bounded reconnects.
 
 `GET /api/events` is hidden from the OpenAPI document: a generated JSON client
 cannot consume a stream. The contract is this document plus
@@ -51,17 +51,21 @@ cannot consume a stream. The contract is this document plus
 ## 2. Endpoint, authentication and limits
 
 ```
-GET /api/events[?networkId=<uuid>][&topology=1][&lastEventId=<seq>]
+GET /api/events[?networkId=<uuid>][&topology=1][&topologyNetworkId=<uuid>][&lastEventId=<seq>]
 Accept: text/event-stream
 Cookie: easyplane_session=…        (HttpOnly, SameSite=Lax)
 ```
 
 - Session-cookie authenticated. Without a valid session the response is
   `401 {"error":"authentication required"}` before any stream is opened.
-- `networkId` filters delivery to one network (the map uses it).
+- `networkId` filters delivery to one network. The panel does not use it: its
+  one tab-wide stream must keep carrying events for every network.
 - `topology=1` marks the connection as a topology viewer. That is a hint, not a
-  permission: it only tells the collector that somebody is looking at the map
-  and fast polling is worth the RPCs.
+  permission: it only tells the collector that somebody is looking at a map and
+  fast polling is worth the RPCs.
+- `topologyNetworkId` names that map. The stream still receives all ordinary
+  events; only the named network's `topology.updated` snapshots are delivered,
+  and only it is polled fast.
 - `lastEventId` is the reconnect cursor (an `Last-Event-ID` header is also
   accepted, but `EventSource` cannot set headers, so the panel uses the query
   parameter).
@@ -121,10 +125,11 @@ per client whose portal state changed: state, endpoint, tunnel IP, peer id,
 error, statusAt) so the list is patched without a request. Other reasons carry
 no client detail and invalidate only `/api/networks/:id/wireguard-clients`.
 
-`topology.updated` is only delivered to streams that declared `topology=1`:
-the snapshot is the largest payload and no other page needs it, so the shell
-stream never receives it. It is also emitted only when the graph changed,
-never for an identical re-collection.
+`topology.updated` is only delivered to streams that declared `topology=1`
+and, when they named one, the matching `topologyNetworkId`. The snapshot is the
+largest payload, so a tab that is not looking at that map never receives it. It
+is also emitted only when the graph changed, never for an identical
+re-collection.
 
 Clients must treat events as **cache hints**: the payload is not the full API
 object. The one exception is `topology.updated`, which carries the snapshot
@@ -184,7 +189,7 @@ networks; no history is stored).
 - Concurrent requests share the in-flight cycle (one probe fan-out per network),
   and the network list is re-discovered periodically so deleted networks free
   their snapshot.
-- **Quiet publishing:** a snapshot is pushed to `topology=1` streams only when
+- **Quiet publishing:** a snapshot is pushed to the streams watching that map only when
   its graph (nodes/links/stats) differs from the previous one; collection
   timestamps and raw observations alone do not wake the map. With no map open
   no snapshot is pushed at all — the REST reader receives the in-memory copy,

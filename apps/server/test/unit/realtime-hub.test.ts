@@ -179,6 +179,38 @@ describe("realtime hub", () => {
     expect(hub.size).toBe(3);
   });
 
+  it("keeps one shared tab stream to the map it names", () => {
+    const hub = new RealtimeHub();
+    const seen: string[] = [];
+    hub.subscribe(
+      ADMIN,
+      { topics: ["topology"], topologyNetworkIds: ["net-1"] },
+      (event) => seen.push(event.type),
+    );
+    expect(hub.topologyWatchers("net-1")).toBe(1);
+    expect(hub.topologyWatchers("net-2")).toBe(0);
+
+    const snapshot = (networkId: string) => ({
+      type: "topology.updated" as const,
+      orgId: ADMIN.orgId,
+      networkId,
+      data: {
+        networkId,
+        collectedAt: "now",
+        nodes: [],
+        links: [],
+        stats: {},
+      },
+    });
+    hub.publish(snapshot("net-2"));
+    hub.publish(snapshot("net-1"));
+    hub.publish(deviceEvent("net-2"));
+
+    // Other networks' heavy snapshots stay out; ordinary events still arrive
+    // because this stream also serves the shell.
+    expect(seen).toEqual(["topology.updated", "device.updated"]);
+  })
+
   it("survives a throwing sink and keeps other subscribers alive", () => {
     const hub = new RealtimeHub();
     const seen: number[] = [];

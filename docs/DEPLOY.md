@@ -170,8 +170,8 @@ which is enough for nginx/Caddy/Traefik as long as the `/api/events` route
 disables response buffering and the read timeout is longer than the keep-alive.
 If the panel shows "Reconnecting…" while the rest of the UI works, check the
 proxy's buffering settings first. SSE connections count against the per-user cap
-(`EASYPLANE_SSE_MAX_PER_USER`, default 4); a tab uses one, plus one while the
-topology map is open.
+(`EASYPLANE_SSE_MAX_PER_USER`, default 4); a tab uses exactly one, and the
+topology map upgrades that same stream while it is open.
 
 **Caddy** (wss + SSE in one file, automatic certificates):
 
