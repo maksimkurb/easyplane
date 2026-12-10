@@ -129,7 +129,7 @@ describe("AuditPage", () => {
     stubApi()
     renderWithProviders(<AuditPage />)
 
-    expect(await screen.findByText("Activity")).toBeInTheDocument()
+    expect(await screen.findByText("Log")).toBeInTheDocument()
     await waitFor(() => {
       expect(
         rowTexts().some((row) => row.includes("Config pushed to 2 devices"))
@@ -152,7 +152,7 @@ describe("AuditPage", () => {
     stubApi()
     renderWithProviders(<AuditPage />)
 
-    await screen.findByText("Activity")
+    await screen.findByText("Log")
     await waitFor(() => {
       expect(rowTexts().some((row) => row.includes("Custom thing"))).toBe(true)
     })
@@ -164,7 +164,7 @@ describe("AuditPage", () => {
     const user = userEvent.setup()
     renderWithProviders(<AuditPage />)
 
-    await screen.findByText("Activity")
+    await screen.findByText("Log")
     await waitFor(() => {
       expect(rowTexts().some((row) => row.includes("Admin signed in"))).toBe(
         true
@@ -229,7 +229,7 @@ describe("AuditPage", () => {
     ])
     renderWithProviders(<AuditPage />)
 
-    expect(await screen.findByText("Activity")).toBeInTheDocument()
+    expect(await screen.findByText("Log")).toBeInTheDocument()
     await waitFor(() => {
       expect(screen.getByText("×3")).toBeInTheDocument()
     })
@@ -239,6 +239,42 @@ describe("AuditPage", () => {
       row.includes("reported a route that is not approved")
     )
     expect(reports).toHaveLength(1)
+  })
+
+  it("counts unique devices on push failures and shows the client reason", async () => {
+    const recent = Date.now()
+    stubApi([
+      {
+        id: "f1",
+        actorUserId: null,
+        actorType: "system",
+        action: "device.config.push_failed",
+        targetType: "device",
+        targetId: "d-nas",
+        metadata: { revision: 4, error: "connection refused" },
+        createdAt: new Date(recent - 60_000).toISOString(),
+      },
+      {
+        id: "f2",
+        actorUserId: null,
+        actorType: "system",
+        action: "device.config.push_failed",
+        targetType: "device",
+        targetId: "d-nas",
+        metadata: { revision: 4, error: "connection refused" },
+        createdAt: new Date(recent - 120_000).toISOString(),
+      },
+    ])
+    renderWithProviders(<AuditPage />)
+
+    await screen.findByText("Log")
+    await waitFor(() => {
+      const row = rowTexts().find((text) =>
+        text.includes("Config push failed on 1 device")
+      )
+      expect(row).toContain("connection refused")
+      expect(rowTexts().some((text) => text.includes("2 devices"))).toBe(false)
+    })
   })
 
   it("shows a failed load as an error with Retry, not as no activity", async () => {

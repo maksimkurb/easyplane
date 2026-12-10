@@ -270,6 +270,13 @@ export function AuditPage() {
         ...(count !== undefined ? { count } : {}),
       })
 
+      // The push failure event already carries the client's exact message.
+      const pushError =
+        entry.action === "device.config.push_failed"
+          ? metadataString(entry, "error")
+          : null
+      if (pushError) template = `${template}: ${pushError}`
+
       // A newer server may emit an action this build has no copy for. Show a
       // readable sentence instead of `some.raw_code`.
       if (template === templateKey) {
@@ -305,21 +312,40 @@ export function AuditPage() {
 
       if (canMerge && last?.kind === "group") {
         const groupItems = [...last.items, item]
+        const isFailure =
+          item.entry.action === "device.config.push_failed"
         const configPush =
-          item.entry.action === "device.config.pushed" ||
-          item.entry.action === "device.config.push_failed"
-        const key =
-          item.entry.action === "device.config.push_failed"
-            ? "audit.events.device_config_push_failed_group"
-            : "audit.events.device_config_pushed_group"
-        const sentence = configPush
-          ? t(key, { count: groupItems.length })
+          item.entry.action === "device.config.pushed" || isFailure
+        const key = isFailure
+          ? "audit.events.device_config_push_failed_group"
+          : "audit.events.device_config_pushed_group"
+        // One device can fail several times: count unique devices, not events.
+        const targets = new Set(
+          groupItems.map(
+            (entry) => entry.entry.targetId || entry.entry.id
+          )
+        )
+        const count = configPush ? targets.size : groupItems.length
+        // The API stores the client's message in `metadata.error`; show it once
+        // per distinct reason instead of repeating the same line per attempt.
+        const reasons = [
+          ...new Set(
+            groupItems
+              .map((entry) => metadataString(entry.entry, "error"))
+              .filter((reason) => Boolean(reason))
+          ),
+        ]
+        const reason = reasons.slice(0, 2).join("; ")
+        const base = configPush
+          ? t(key, { count })
           : last.sentence
+        const sentence =
+          isFailure && reason ? `${base}: ${reason}` : base
         grouped[grouped.length - 1] = {
           kind: "group",
           action: item.entry.action,
           items: groupItems,
-          count: groupItems.length,
+          count,
           showCount: !configPush,
           category: last.category,
           createdAt: last.createdAt,
@@ -327,11 +353,14 @@ export function AuditPage() {
           searchText: `${groupItems
             .map((entry) => entry.searchText)
             .join(" ")}${configPush ? ` ${sentence}` : ""}`,
-          title: groupItems
-            .map((entry) => entry.entry)
-            .map((entry) => targetFor(entry).text)
-            .filter(Boolean)
-            .join(", "),
+          title: [
+            ...new Set(
+              groupItems
+                .map((entry) => entry.entry)
+                .map((entry) => targetFor(entry).text)
+                .filter(Boolean)
+            ),
+          ].join(", "),
         }
         continue
       }

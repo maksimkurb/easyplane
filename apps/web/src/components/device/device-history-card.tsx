@@ -39,6 +39,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { formatDateTime, formatRelativeTime } from "@/lib/format"
+import { aclDiffRows } from "@/lib/revision-acl"
 import { diffRevisions, formatDiffValue } from "@/lib/revision-diff"
 import { groupRevisions } from "@/lib/revision-history"
 
@@ -446,23 +447,51 @@ function RevisionDiffDialog({
               {t("device.history.noDiff")}
             </p>
           ) : (
-            entries.map((entry) => (
-              <div
-                className="grid gap-1 border-b border-line px-3 py-2 last:border-b-0 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-3"
-                key={entry.key}
-              >
-                <span className="text-xs font-medium text-fg-2">
-                  {fieldLabel(entry.key)}
-                </span>
-                <p className="min-w-0 font-mono text-xs break-words">
-                  <span className="text-fg-3 line-through">
-                    {formatDiffValue(entry.before)}
+            entries.map((entry) => {
+              const aclRows =
+                entry.key === "acl"
+                  ? aclDiffRows(entry.before, entry.after, t)
+                  : null
+              return (
+                <div
+                  className="grid gap-1 border-b border-line px-3 py-2 last:border-b-0 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-3"
+                  key={entry.key}
+                >
+                  <span className="text-xs font-medium text-fg-2">
+                    {fieldLabel(entry.key)}
                   </span>
-                  {" → "}
-                  <span>{formatDiffValue(entry.after)}</span>
-                </p>
-              </div>
-            ))
+                  {aclRows && aclRows.length > 0 ? (
+                    <ul className="min-w-0 space-y-1 text-xs break-words">
+                      {aclRows.map((row, index) => (
+                        <li key={`${row.kind}-${row.chain}-${index}`}>
+                          <span className="text-fg-3">
+                            {t(`device.history.aclChains.${row.chain}`, {
+                              defaultValue: row.chain,
+                            })}
+                            {": "}
+                          </span>
+                          <span
+                            className={
+                              row.kind === "removed" ? "text-fg-3 line-through" : ""
+                            }
+                          >
+                            {row.text}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="min-w-0 font-mono text-xs break-words">
+                      <span className="text-fg-3 line-through">
+                        {formatDiffValue(entry.before)}
+                      </span>
+                      {" → "}
+                      <span>{formatDiffValue(entry.after)}</span>
+                    </p>
+                  )}
+                </div>
+              )
+            })
           )}
         </div>
       </DialogContent>

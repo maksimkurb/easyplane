@@ -53,7 +53,7 @@ import { DeviceRenameDialog } from "@/components/device/device-rename-dialog"
 import { DeviceStatusCell } from "@/components/device/device-status-cell"
 import { DeviceTagsDialog } from "@/components/device/device-tags-dialog"
 import { deriveDeviceStatus, tagLabel } from "@/lib/device-status"
-import { deviceName, osLabel } from "@/lib/device-presentation"
+import { deviceName, deviceOsSummary } from "@/lib/device-presentation"
 
 /**
  * The one device row used by the global list, the network list and the device
@@ -94,7 +94,7 @@ export function DeviceRow({
 
   const name = deviceName(device)
   const status = deriveDeviceStatus(device)
-  const os = osLabel(device.os)
+  const os = deviceOsSummary(device.os)
   const secondaryHostname =
     device.hostname && device.hostname !== name ? device.hostname : null
   const [now, setNow] = useState(0)

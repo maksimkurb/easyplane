@@ -52,6 +52,14 @@ export function LanguageProvider({
   )
 
   React.useEffect(() => {
+    // Assistive technology, spell-check and hyphenation follow the document
+    // language; index.html only carries the default before React mounts.
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = language
+    }
+  }, [language])
+
+  React.useEffect(() => {
     if (i18n.resolvedLanguage === language) {
       return
     }

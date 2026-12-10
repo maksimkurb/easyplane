@@ -9,6 +9,7 @@ import type {
 import { DeviceStatusBadges } from "@/components/device-status"
 import { Badge } from "@/components/ui/badge"
 import { natTypeLabel } from "@/lib/nat-type"
+import { topologyNodeName, topologyRelayNames } from "@/lib/topology-nodes"
 import {
   Sheet,
   SheetContent,
@@ -49,7 +50,6 @@ export function DeviceDrawer({
   onOpenChange,
 }: DeviceDrawerProps) {
   const { t } = useTranslation()
-  const byId = new Map(nodes.map((entry) => [entry.id, entry]))
   // Status fields that live on the device row (OS, last seen, revisions) are
   // not part of the topology snapshot, so the drawer reads them from the API.
   const deviceQuery = useGetDevice(node?.deviceId ?? "", {
@@ -164,11 +164,7 @@ export function DeviceDrawer({
               />
               <Info
                 label={t("topology.relaysFor")}
-                value={
-                  node.relaysFor
-                    .map((id) => byId.get(id)?.hostname ?? id)
-                    .join(", ") || null
-                }
+                value={topologyRelayNames(nodes, node.relaysFor) || null}
               />
             </dl>
 
@@ -202,9 +198,6 @@ export function DeviceDrawer({
               ) : (
                 <ul className="space-y-1 text-xs">
                   {links.map((link) => {
-                    const other = byId.get(
-                      link.source === node.id ? link.target : link.source
-                    )
                     return (
                       <li
                         className="flex flex-wrap items-center gap-2 rounded border px-2 py-1.5"
@@ -223,7 +216,10 @@ export function DeviceDrawer({
                             : t("topology.relayed")}
                         </Badge>
                         <span className="font-medium">
-                          {other?.hostname ?? link.target}
+                          {topologyNodeName(
+                            nodes,
+                            link.source === node.id ? link.target : link.source
+                          )}
                         </span>
                         <span className="text-muted-foreground">
                           {link.protocol}
