@@ -943,13 +943,19 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "deviations": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
                           "pending",
                           "approved",
                           "blocked",
-                          "pendingRoutes"
+                          "pendingRoutes",
+                          "deviations"
                         ],
                         "additionalProperties": false
                       }
@@ -1268,13 +1274,19 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "deviations": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
                         "pending",
                         "approved",
                         "blocked",
-                        "pendingRoutes"
+                        "pendingRoutes",
+                        "deviations"
                       ],
                       "additionalProperties": false
                     }
@@ -1576,13 +1588,19 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "deviations": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
                         "pending",
                         "approved",
                         "blocked",
-                        "pendingRoutes"
+                        "pendingRoutes",
+                        "deviations"
                       ],
                       "additionalProperties": false
                     }
@@ -1958,13 +1976,19 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "deviations": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
                         "pending",
                         "approved",
                         "blocked",
-                        "pendingRoutes"
+                        "pendingRoutes",
+                        "deviations"
                       ],
                       "additionalProperties": false
                     }
@@ -2532,13 +2556,19 @@
                               "type": "integer",
                               "minimum": -9007199254740991,
                               "maximum": 9007199254740991
+                            },
+                            "deviations": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
                             }
                           },
                           "required": [
                             "pending",
                             "approved",
                             "blocked",
-                            "pendingRoutes"
+                            "pendingRoutes",
+                            "deviations"
                           ],
                           "additionalProperties": false
                         }
@@ -2972,13 +3002,19 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "deviations": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
                         "pending",
                         "approved",
                         "blocked",
-                        "pendingRoutes"
+                        "pendingRoutes",
+                        "deviations"
                       ],
                       "additionalProperties": false
                     }
@@ -4666,13 +4702,19 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "deviations": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
                         }
                       },
                       "required": [
                         "pending",
                         "approved",
                         "blocked",
-                        "pendingRoutes"
+                        "pendingRoutes",
+                        "deviations"
                       ],
                       "additionalProperties": false
                     }

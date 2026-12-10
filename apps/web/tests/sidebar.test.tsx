@@ -26,7 +26,7 @@ const ADMIN = {
 const network = makeNetwork({
   id: "8a2f1b0e-0000-4000-8000-000000000010",
   name: "Home lab",
-  deviceCounts: { approved: 3, pending: 1, blocked: 0, pendingRoutes: 2 },
+  deviceCounts: { approved: 3, pending: 1, blocked: 0, pendingRoutes: 2 , deviations: 0},
 })
 
 const pending = [

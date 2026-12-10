@@ -7,8 +7,13 @@ import {
   RefreshCwIcon,
   SearchIcon,
 } from "lucide-react"
+import { useQueries } from "@tanstack/react-query"
 
-import { useListDevices, useListNetworks } from "@/api/generated/easyplane"
+import {
+  getListNetworkDeviationsQueryOptions,
+  useListDevices,
+  useListNetworks,
+} from "@/api/generated/easyplane"
 import type { ListDevices200Item } from "@/api/generated/model"
 import { DeviceRow } from "@/components/device/device-row"
 import { PageContainer } from "@/components/layout/page-container"
@@ -38,9 +43,13 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { deviceName } from "@/lib/device-presentation"
 import { deriveDeviceStatus } from "@/lib/device-status"
+import { deviationDeviceIds } from "@/lib/deviations"
 
-function issue(device: ListDevices200Item): boolean {
-  return device.state !== "pending" && deriveDeviceStatus(device).needsAttention
+function issue(device: ListDevices200Item, deviations: Set<string>): boolean {
+  return (
+    device.state !== "pending" &&
+    (deriveDeviceStatus(device).needsAttention || deviations.has(device.id))
+  )
 }
 
 type Filter = "all" | "online" | "issues" | "pending"
@@ -73,6 +82,24 @@ export function DevicesPage() {
     [networks]
   )
 
+  // Active deviations are one request per network (not per device) and are
+  // what makes a changed internet exit show up in "Needs attention", exactly
+  // like the network's own devices tab.
+  const deviationQueries = useQueries({
+    queries: networks.map((network) =>
+      getListNetworkDeviationsQueryOptions(network.id, {
+        query: { staleTime: 30_000 },
+      })
+    ),
+  })
+  const deviations = useMemo(
+    () =>
+      deviationDeviceIds(
+        deviationQueries.flatMap((query) => query.data?.data ?? [])
+      ),
+    [deviationQueries]
+  )
+
   const counts = useMemo(
     () => ({
       all: devices.length,
@@ -80,10 +107,10 @@ export function DevicesPage() {
       // online, and "needs attention" never includes a pending device.
       online: devices.filter((device) => deriveDeviceStatus(device).connected)
         .length,
-      issues: devices.filter(issue).length,
+      issues: devices.filter((device) => issue(device, deviations)).length,
       pending: devices.filter((device) => device.state === "pending").length,
     }),
-    [devices]
+    [devices, deviations]
   )
 
   const filtered = useMemo(() => {
@@ -92,7 +119,7 @@ export function DevicesPage() {
       if (networkId !== "all" && device.networkId !== networkId) return false
       if (filter === "online" && !deriveDeviceStatus(device).connected)
         return false
-      if (filter === "issues" && !issue(device)) return false
+      if (filter === "issues" && !issue(device, deviations)) return false
       if (filter === "pending" && device.state !== "pending") return false
       if (!needle) return true
       const haystack = [
@@ -110,7 +137,7 @@ export function DevicesPage() {
         .toLowerCase()
       return haystack.includes(needle)
     })
-  }, [devices, filter, networkId, query])
+  }, [devices, deviations, filter, networkId, query])
 
   const groups = useMemo(() => {
     const order = new Map(networks.map((network, index) => [network.id, index]))

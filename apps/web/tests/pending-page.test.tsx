@@ -42,14 +42,22 @@ const route = (id: string, kind: "subnet" | "exit_node", cidr: string) => ({
 function stubApi({
   pendingRoutes,
   failDevices = false,
+  deviations = [],
 }: {
   pendingRoutes: number
   failDevices?: boolean
+  deviations?: Array<Record<string, unknown>>
 }) {
   const network = makeNetwork({
     id: NETWORK_ID,
     name: "Home",
-    deviceCounts: { approved: 2, pending: 1, blocked: 0, pendingRoutes },
+    deviceCounts: {
+      approved: 2,
+      pending: deviations.length > 0 ? 0 : 1,
+      blocked: 0,
+      pendingRoutes,
+      deviations: deviations.length,
+    },
   })
   const devices = [
     makeDevice({
@@ -59,6 +67,18 @@ function stubApi({
       state: "pending",
       online: "online",
       virtualIpv4: null,
+    }),
+    makeDevice({
+      id: "d-router",
+      hostname: "router-home",
+      dnsName: "router-home",
+      virtualIpv4: "10.144.144.2",
+    }),
+    makeDevice({
+      id: "d-exit",
+      hostname: "exit-node",
+      dnsName: "exit-node",
+      virtualIpv4: "10.144.144.3",
     }),
   ]
   const routes = [
@@ -75,15 +95,17 @@ function stubApi({
     }
     const body = url.endsWith("/api/auth/me")
       ? ADMIN
-      : url.includes("/routes")
-        ? { routes, reports: [] }
-        : url.includes("/invites")
-          ? []
-          : url.startsWith("/api/networks")
-            ? [network]
-            : url.startsWith("/api/devices")
-              ? devices
-              : []
+      : url.endsWith("/deviations")
+        ? deviations
+        : url.includes("/routes")
+          ? { routes, reports: [] }
+          : url.includes("/invites")
+            ? []
+            : url.startsWith("/api/networks")
+              ? [network]
+              : url.startsWith("/api/devices")
+                ? devices
+                : []
     return new Response(JSON.stringify(body), {
       status: 200,
       headers: { "content-type": "application/json" },
@@ -104,6 +126,33 @@ describe("PendingPage", () => {
     expect(await screen.findByText("192.168.8.0/24")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Accept" })).toBeInTheDocument()
     expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(2)
+  })
+
+  it("shows a client deviation even when no device or route is pending", async () => {
+    stubApi({
+      pendingRoutes: 0,
+      deviations: [
+        {
+          id: "dev-1",
+          deviceId: "d-router",
+          field: "exit_nodes",
+          baseRevision: 1,
+          panelValue: [],
+          clientValue: ["10.144.144.3"],
+          origin: "client",
+          firstSeenAt: new Date().toISOString(),
+          lastSeenAt: new Date().toISOString(),
+        },
+      ],
+    })
+    renderWithProviders(<PendingPage />)
+
+    expect(
+      await screen.findByText(/router-home: the device uses exit-node/)
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText("Nothing is waiting for approval")
+    ).not.toBeInTheDocument()
   })
 
   it("shows an error with Retry instead of an empty queue when loading fails", async () => {

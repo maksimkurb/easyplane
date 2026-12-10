@@ -218,6 +218,28 @@ describe("network deviations", () => {
     ]);
   });
 
+  it("counts active deviations in the network decision counts", async () => {
+    const response = await test.app.inject({
+      method: "GET",
+      url: "/api/networks",
+      headers: authed(admin),
+    });
+    expect(response.statusCode).toBe(200);
+    const networks = response.json() as Array<{
+      id: string;
+      deviceCounts: { deviations: number };
+    }>;
+    expect(
+      networks.find((network) => network.id === networkId)?.deviceCounts
+        .deviations,
+    ).toBe(2);
+    // Resolved rows and other networks do not leak into this count.
+    expect(
+      networks.find((network) => network.id === otherNetworkId)?.deviceCounts
+        .deviations,
+    ).toBe(1);
+  });
+
   it("rejects an unauthenticated request", async () => {
     const response = await test.app.inject({
       method: "GET",

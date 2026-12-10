@@ -28,6 +28,7 @@ const counts = (networkId: string) => {
     pendingRoutes: networkRoutes.routes.filter(
       (route) => route.networkId === networkId && route.state === "pending"
     ).length,
+    deviations: 0,
   }
 }
 

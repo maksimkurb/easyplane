@@ -58,12 +58,16 @@ import type {
 } from "./credential-service.js";
 import { AppError, conflict, invalid, notFound } from "./errors.js";
 
-/** Devices by state plus pending route/exit requests (see networkDeviceCounts). */
+/**
+ * Devices by state plus pending route/exit requests and active deviations
+ * (see networkDeviceCounts).
+ */
 export interface NetworkCounts {
   pending: number;
   approved: number;
   blocked: number;
   pendingRoutes: number;
+  deviations: number;
 }
 
 export interface NetworkDto {
@@ -387,7 +391,7 @@ export class NetworkService {
       networkId: network.id,
       data: { networkId: network.id, reason: "created" },
     });
-    return this.dto(network, { pending: 0, approved: 0, blocked: 0, pendingRoutes: 0 });
+    return this.dto(network, { pending: 0, approved: 0, blocked: 0, pendingRoutes: 0, deviations: 0 });
   }
 
   /**
@@ -462,7 +466,7 @@ export class NetworkService {
       networkId: network.id,
       data: { networkId: network.id, reason: "imported" },
     });
-    return this.dto(network, { pending: 0, approved: 0, blocked: 0, pendingRoutes: 0 });
+    return this.dto(network, { pending: 0, approved: 0, blocked: 0, pendingRoutes: 0, deviations: 0 });
   }
 
   async list(orgId: string): Promise<NetworkDto[]> {

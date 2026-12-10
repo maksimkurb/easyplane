@@ -61,7 +61,7 @@ const NETWORK = {
   },
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
-  deviceCounts: { approved: 1, pending: 0, blocked: 0, pendingRoutes: 0 },
+  deviceCounts: { approved: 1, pending: 0, blocked: 0, pendingRoutes: 0, deviations: 0 },
 }
 
 const INVITES = [
