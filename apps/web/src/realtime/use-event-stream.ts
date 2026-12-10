@@ -289,6 +289,8 @@ export function useEventStream(
     }
     consumers.set(id, consumer)
     syncConnection()
+    // Joining an already open stream fires no `open` event of its own.
+    if (managerStatus === "live") consumer.onStatus("live")
 
     return () => {
       consumers.delete(id)
