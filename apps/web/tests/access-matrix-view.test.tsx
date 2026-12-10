@@ -79,6 +79,33 @@ describe("AccessMatrix view", () => {
     expect(screen.getByText(/home to eu allows any port/)).toBeInTheDocument()
   })
 
+  it("lists every rule behind a pair limited to some protocols", async () => {
+    const user = userEvent.setup({ document })
+    renderMatrix([
+      {
+        ...RULE,
+        name: "web",
+        from: ["*"],
+        to: ["tag:home"],
+        protocol: "tcp",
+        ports: ["22", "80"],
+      },
+      {
+        ...RULE,
+        name: "ping",
+        from: ["*"],
+        to: ["tag:home"],
+        protocol: "icmp",
+      },
+    ])
+
+    const cell = screen.getByRole("button", { name: /^home → home: Partly/ })
+    await user.click(cell)
+
+    expect(screen.getByText(/web allows TCP 22, 80/)).toBeInTheDocument()
+    expect(screen.getByText(/ping allows ICMP/)).toBeInTheDocument()
+  })
+
   it("collapses the table when the network has more than twelve tags and groups", () => {
     render(
       <AccessMatrix

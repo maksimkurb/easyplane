@@ -15,6 +15,24 @@ const RULE: AccessRule = {
   stateful: true,
 }
 
+/** Two routers under one tag, the pair the port/protocol bug is about. */
+const ROUTER_SUBJECTS = {
+  ...SUBJECTS,
+  tags: [
+    {
+      ...SUBJECTS.tags[0]!,
+      id: "t-router",
+      name: "router",
+      subject: "tag:router",
+      deviceCount: 2,
+      devices: [
+        { id: "d-nas", name: "nas-01", hostname: "nas-01" },
+        { id: "d-router", name: "router-01", hostname: "router-01" },
+      ],
+    },
+  ],
+}
+
 describe("who can reach whom matrix", () => {
   it("evaluates tag rows and columns with first-match-wins", () => {
     const matrix = computeAccessMatrix(
@@ -47,9 +65,9 @@ describe("who can reach whom matrix", () => {
     expect(matrix.cells[eu]![home]!.decisions).toEqual([
       { index: 1, label: "block eu to home", action: "deny" },
     ])
-    expect(matrix.cells[home]![eu]!.pairs).toEqual({
-      total: 2,
-      allowed: 2,
+    expect(matrix.cells[home]![eu]!.flows).toEqual({
+      total: 8,
+      allowed: 8,
       denied: 0,
     })
   })
@@ -82,15 +100,11 @@ describe("who can reach whom matrix", () => {
       { index: 0, label: "deny nas", action: "deny" },
       { index: 1, label: "allow eu", action: "allow" },
     ])
-    expect(cell.pairs).toEqual({ total: 2, allowed: 1, denied: 1 })
+    expect(cell.flows).toEqual({ total: 8, allowed: 4, denied: 4 })
   })
 
   it("names unnamed deciding rules by their position", () => {
-    const matrix = computeAccessMatrix(
-      SUBJECTS,
-      [{ ...RULE }],
-      DOCUMENT.chains
-    )
+    const matrix = computeAccessMatrix(SUBJECTS, [{ ...RULE }], DOCUMENT.chains)
     const home = matrix.rows.findIndex((row) => row.label === "home")
     const eu = matrix.rows.findIndex((row) => row.label === "eu")
     expect(matrix.cells[home]![eu]!.rules).toEqual(["#1"])
@@ -116,5 +130,176 @@ describe("who can reach whom matrix", () => {
     const home = matrix.rows.findIndex((row) => row.label === "home")
     const admins = matrix.rows.findIndex((row) => row.label === "Admins")
     expect(matrix.cells[home]![admins]!.status).toBe("empty")
+  })
+
+  it("says partly, not all, when a rule allows only some protocols and ports", () => {
+    const matrix = computeAccessMatrix(
+      ROUTER_SUBJECTS,
+      [
+        {
+          ...RULE,
+          name: "web",
+          from: ["*"],
+          to: ["tag:router"],
+          protocol: "tcp",
+          ports: ["22", "80"],
+        },
+        {
+          ...RULE,
+          name: "ping",
+          from: ["*"],
+          to: ["tag:router"],
+          protocol: "icmp",
+        },
+      ],
+      DOCUMENT.chains
+    )
+    const router = matrix.rows.findIndex((row) => row.label === "router")
+    const cell = matrix.cells[router]![router]!
+    expect(cell.status).toBe("partial")
+    expect(cell.decisions).toEqual([
+      { index: 0, label: "web", action: "allow" },
+      { index: 1, label: "ping", action: "allow" },
+    ])
+    expect(cell.usesDefault).toBe(true)
+    expect(cell.flows.allowed).toBeGreaterThan(0)
+    expect(cell.flows.denied).toBeGreaterThan(0)
+  })
+
+  it("allows a cell only when every protocol and port is covered", () => {
+    const matrix = computeAccessMatrix(
+      ROUTER_SUBJECTS,
+      [
+        {
+          ...RULE,
+          name: "tcp only",
+          from: ["*"],
+          to: ["tag:router"],
+          protocol: "tcp",
+        },
+      ],
+      DOCUMENT.chains
+    )
+    const router = matrix.rows.findIndex((row) => row.label === "router")
+    // inbound defaults to block, so UDP and ICMP stay denied.
+    expect(matrix.cells[router]![router]!.status).toBe("partial")
+
+    const open = computeAccessMatrix(
+      ROUTER_SUBJECTS,
+      [{ ...RULE, name: "everything", from: ["*"], to: ["tag:router"] }],
+      DOCUMENT.chains
+    )
+    const cell = open.cells[router]![router]!
+    expect(cell.status).toBe("allow")
+    expect(cell.flows).toEqual({
+      total: 8,
+      allowed: 8,
+      denied: 0,
+    })
+  })
+
+  it("denies a cell only when every flow is denied", () => {
+    const matrix = computeAccessMatrix(
+      ROUTER_SUBJECTS,
+      [
+        {
+          ...RULE,
+          name: "no traffic",
+          action: "deny",
+          from: ["*"],
+          to: ["tag:router"],
+        },
+      ],
+      DOCUMENT.chains
+    )
+    const router = matrix.rows.findIndex((row) => row.label === "router")
+    const cell = matrix.cells[router]![router]!
+    expect(cell.status).toBe("deny")
+    expect(cell.flows.denied).toBe(cell.flows.total)
+    expect(cell.usesDefault).toBe(false)
+  })
+
+  it("lets the first matching rule win for each protocol and port", () => {
+    // Egress is not filtered here: the point is the Inbound chain's order.
+    const chains = {
+      ...DOCUMENT.chains,
+      outbound: { default: "allow" as const, enabled: false },
+    }
+    const ordered = computeAccessMatrix(
+      ROUTER_SUBJECTS,
+      [
+        {
+          ...RULE,
+          name: "block ssh",
+          action: "deny",
+          from: ["*"],
+          to: ["tag:router"],
+          protocol: "tcp",
+          ports: ["22"],
+        },
+        {
+          ...RULE,
+          name: "allow web",
+          from: ["*"],
+          to: ["tag:router"],
+          protocol: "tcp",
+          ports: ["22", "80"],
+        },
+      ],
+      chains
+    )
+    const router = ordered.rows.findIndex((row) => row.label === "router")
+    expect(ordered.cells[router]![router]!.status).toBe("partial")
+    expect(ordered.cells[router]![router]!.decisions).toEqual([
+      { index: 0, label: "block ssh", action: "deny" },
+      { index: 1, label: "allow web", action: "allow" },
+    ])
+
+    // The same two rules reversed: the allow now decides TCP 22 first and the
+    // deny matches no remaining flow.
+    const reversed = computeAccessMatrix(
+      ROUTER_SUBJECTS,
+      [
+        {
+          ...RULE,
+          name: "allow web",
+          from: ["*"],
+          to: ["tag:router"],
+          protocol: "tcp",
+          ports: ["22", "80"],
+        },
+        {
+          ...RULE,
+          name: "block ssh",
+          action: "deny",
+          from: ["*"],
+          to: ["tag:router"],
+          protocol: "tcp",
+          ports: ["22"],
+        },
+      ],
+      chains
+    )
+    expect(reversed.cells[router]![router]!.decisions).toEqual([
+      { index: 0, label: "allow web", action: "allow" },
+    ])
+  })
+
+  it("remembers an explicit allow on a default-block egress chain", () => {
+    const matrix = computeAccessMatrix(
+      ROUTER_SUBJECTS,
+      [{ ...RULE, name: "everything", from: ["*"], to: ["tag:router"] }],
+      {
+        ...DOCUMENT.chains,
+        outbound: { default: "block", enabled: true },
+      }
+    )
+    const router = matrix.rows.findIndex((row) => row.label === "router")
+    const cell = matrix.cells[router]![router]!
+    // The compiler emits an outbound allow too, so the pair stays allowed.
+    expect(cell.status).toBe("allow")
+    expect(cell.decisions).toEqual([
+      { index: 0, label: "everything", action: "allow" },
+    ])
   })
 })
