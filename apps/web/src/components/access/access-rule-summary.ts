@@ -364,9 +364,11 @@ export function ruleChangeSentence(
 
 /** Chain names are an implementation detail; show the direction instead. */
 export function friendlyChainName(chain: string, t: TFunction): string {
-  const match = /(inbound|outbound|forward)$/.exec(chain)
+  // The API names a chain by its type (`Inbound`), while stored chain names are
+  // `easyplane-inbound`; both must map to the translated word.
+  const match = /(inbound|outbound|forward)$/i.exec(chain)
   if (!match) return chain
-  return t(`accessA.defaults.${match[1] as AccessChainName}`)
+  return t(`accessA.defaults.${match[1]!.toLowerCase() as AccessChainName}`)
 }
 
 /* --------------------------------------------------------- compiled rule ids */
@@ -387,4 +389,3 @@ export function ruleIndexForCompiledName(
   }
   return null
 }
-
