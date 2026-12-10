@@ -53,11 +53,15 @@ export function RuleSheet({
 }) {
   const { t } = useTranslation()
   const isPhone = useIsMobile(640)
+  const [initial] = useState(rule)
   const [draft, setDraft] = useState(rule)
   const [touched, setTouched] = useState<Set<string>>(() => new Set())
   const [discardOpen, setDiscardOpen] = useState(false)
 
-  const dirty = index === null || !sameRule(draft, rule)
+  const changed = !sameRule(draft, initial)
+  // A brand-new rule counts as savable even before the first edit, but only a
+  // real change may trigger the discard prompt.
+  const dirty = index === null || changed
   const local = localRuleErrors(draft, t)
   const serverErrors = Object.fromEntries(
     Object.entries(errors ?? {}).filter(([key]) => !touched.has(key))
@@ -75,7 +79,7 @@ export function RuleSheet({
   }
 
   const requestClose = () => {
-    if (canEdit && dirty) {
+    if (canEdit && changed) {
       setDiscardOpen(true)
       return
     }

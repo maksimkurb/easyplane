@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react"
+import { useId, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { WandSparklesIcon } from "lucide-react"
 
@@ -219,6 +219,7 @@ export function RuleForm({
   showErrors?: boolean
 }) {
   const { t } = useTranslation()
+  const nameId = useId()
   const local = localRuleErrors(rule, t)
   const shown = showErrors ? { ...local, ...errors } : (errors ?? {})
   const suggestion = suggestedRuleName(rule, subjects, t)
@@ -234,7 +235,7 @@ export function RuleForm({
         {preview}
       </p>
 
-      <label className="block min-w-0">
+      <div className="min-w-0">
         <FieldLabel
           action={
             !rule.name?.trim() ? (
@@ -250,7 +251,7 @@ export function RuleForm({
             ) : null
           }
         >
-          {t("accessA.rules.nameOptional")}
+          <label htmlFor={nameId}>{t("accessA.rules.nameOptional")}</label>
         </FieldLabel>
         <input
           aria-invalid={shown.name ? true : undefined}
@@ -262,12 +263,13 @@ export function RuleForm({
             shown.name && "shadow-[inset_0_0_0_1.5px_var(--err)]"
           )}
           disabled={disabled}
+          id={nameId}
           onChange={(event) => onChange({ name: event.target.value })}
           placeholder={suggestion}
           value={rule.name ?? ""}
         />
         <FieldError>{shown.name}</FieldError>
-      </label>
+      </div>
 
       <div className="flex min-w-0 flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1">

@@ -427,7 +427,12 @@ export function SubjectPicker({
         disabled={disabled}
         onClick={() => setOpen((current) => !current)}
         onKeyDown={(event) => {
-          if (event.key === "Escape") setOpen(false)
+          if (event.key !== "Escape") return
+          if (!open) return
+          // Escape while the list is open only dismisses the list.
+          event.preventDefault()
+          event.stopPropagation()
+          setOpen(false)
         }}
         type="button"
       >
@@ -463,6 +468,14 @@ export function SubjectPicker({
           <div
             className="absolute top-full right-0 left-0 z-30 mt-1 min-w-0 overflow-hidden rounded-[10px] bg-surface-2 shadow-lg ring-1 ring-line"
             data-testid="subject-picker-panel"
+            onKeyDown={(event) => {
+              if (event.key !== "Escape") return
+              // Escape inside the open picker must not close the sheet behind
+              // it (the sheet listens for Escape on the document).
+              event.preventDefault()
+              event.stopPropagation()
+              setOpen(false)
+            }}
           >
             <SubjectPickerList
               fieldLabel={label}

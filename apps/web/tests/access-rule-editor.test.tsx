@@ -7,6 +7,7 @@ import type { ReactElement } from "react"
 import "@/i18n"
 import { RuleSheet } from "@/components/access/rule-sheet"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { defaultAccessRule } from "@/lib/access-policy"
 import type { AccessRule } from "@/lib/access-policy"
 import { NETWORK_ID, SUBJECTS } from "./access-fixtures"
 
@@ -131,6 +132,67 @@ describe("RuleSheet", () => {
       within(service).getByRole("radio", { name: "ICMP" })
     ).toBeInTheDocument()
     expect(within(service).queryByRole("radio", { name: "Ping" })).toBeNull()
+  })
+
+  it("closes an untouched new rule without asking to discard", async () => {
+    const onOpenChange = vi.fn()
+    const user = userEvent.setup({ document })
+    renderSheet(sheet({ index: null, rule: defaultAccessRule(), onOpenChange }))
+
+    expect(screen.getByRole("button", { name: "Save rule" })).toBeEnabled()
+    await user.click(screen.getByRole("button", { name: "Cancel" }))
+
+    expect(
+      screen.queryByRole("heading", { name: "Discard changes?" })
+    ).not.toBeInTheDocument()
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it("asks to discard once a new rule is edited", async () => {
+    const onOpenChange = vi.fn()
+    const user = userEvent.setup({ document })
+    renderSheet(sheet({ index: null, rule: defaultAccessRule(), onOpenChange }))
+
+    await user.type(screen.getByRole("textbox", { name: "Rule name" }), "x")
+    await user.click(screen.getByRole("button", { name: "Cancel" }))
+
+    expect(
+      screen.getByRole("heading", { name: "Discard changes?" })
+    ).toBeInTheDocument()
+    expect(onOpenChange).not.toHaveBeenCalledWith(false)
+  })
+
+  it("focuses the name input from its label instead of suggesting a name", async () => {
+    const user = userEvent.setup({ document })
+    renderSheet(sheet({ index: null, rule: defaultAccessRule() }))
+    const input = screen.getByRole("textbox", { name: "Rule name" })
+    expect(input).toHaveValue("")
+
+    await user.click(screen.getByText("Rule name (optional)"))
+
+    expect(input).toHaveFocus()
+    expect(input).toHaveValue("")
+    expect(
+      screen.getByRole("button", { name: "Use suggestion" })
+    ).toBeInTheDocument()
+  })
+
+  it("closes only the open From picker on Escape, not the sheet", async () => {
+    const onOpenChange = vi.fn()
+    const user = userEvent.setup({ document })
+    renderSheet(sheet({ onOpenChange }))
+
+    await user.click(screen.getByTestId("subject-picker-from"))
+    expect(screen.getByTestId("subject-picker-panel")).toBeInTheDocument()
+    screen.getByRole("searchbox", { name: "Search From" }).focus()
+
+    await user.keyboard("{Escape}")
+
+    expect(screen.queryByTestId("subject-picker-panel")).not.toBeInTheDocument()
+    expect(onOpenChange).not.toHaveBeenCalled()
+
+    await user.keyboard("{Escape}")
+    expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 
   it("only shows protocol and ports for a custom service", async () => {
