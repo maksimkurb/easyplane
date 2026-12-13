@@ -19,4 +19,5 @@ export type ListNetworks200ItemNetworkSettings = {
   relayData: boolean;
   dataCompressAlgo: ListNetworks200ItemNetworkSettingsDataCompressAlgo;
   noTun: boolean;
+  proxyForwardBySystem: boolean;
 };

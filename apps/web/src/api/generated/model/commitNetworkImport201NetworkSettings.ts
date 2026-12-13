@@ -19,4 +19,5 @@ export type CommitNetworkImport201NetworkSettings = {
   relayData: boolean;
   dataCompressAlgo: CommitNetworkImport201NetworkSettingsDataCompressAlgo;
   noTun: boolean;
+  proxyForwardBySystem: boolean;
 };

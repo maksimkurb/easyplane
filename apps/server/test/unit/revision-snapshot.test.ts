@@ -4,6 +4,7 @@ import {
   buildRevisionSnapshot,
   normalizeDesiredConfig,
   snapshotJson,
+  withSnapshotDefaults,
 } from "@easyplane/server";
 
 const network = {
@@ -113,5 +114,38 @@ describe("revision snapshots", () => {
       exitNodes: ["10.88.0.9", "10.88.0.10"],
     });
     expect(snapshot.exitNodes).toEqual(["10.88.0.9", "10.88.0.10"]);
+  });
+
+  it("records proxyForwardBySystem off by default and backfills old snapshots", () => {
+    const off = buildRevisionSnapshot({
+      network,
+      device,
+      config: normalizeDesiredConfig({}),
+      policyVersion: 0,
+      peerUrls: [],
+      acl: undefined,
+      approvedRoutes: [],
+      deviceRoutes: [],
+      exitNodes: [],
+    });
+    expect(off.proxyForwardBySystem).toBe(false);
+    const on = buildRevisionSnapshot({
+      network,
+      device,
+      config: normalizeDesiredConfig({ proxyForwardBySystem: true }),
+      policyVersion: 0,
+      peerUrls: [],
+      acl: undefined,
+      approvedRoutes: [],
+      deviceRoutes: [],
+      exitNodes: [],
+    });
+    expect(on.proxyForwardBySystem).toBe(true);
+    expect(snapshotJson(off)).not.toBe(snapshotJson(on));
+    const legacy = { ...off } as Record<string, unknown>;
+    delete legacy.proxyForwardBySystem;
+    expect(
+      withSnapshotDefaults(legacy as unknown as typeof off).proxyForwardBySystem,
+    ).toBe(false);
   });
 });

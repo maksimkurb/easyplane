@@ -22,6 +22,8 @@ export interface MinimalNetworkConfigOptions {
   publicServerUrl?: string;
   listenerUrls?: string[];
   noTun?: boolean;
+  /** Forward proxy/exit traffic via the OS stack (`proxy_forward_by_system`). */
+  proxyForwardBySystem?: boolean;
   enableMagicDns?: boolean;
   enableRelayNetworkWhitelist?: boolean;
   relayNetworkWhitelist?: string[];
@@ -63,6 +65,7 @@ export function buildMinimalNetworkConfig(options: MinimalNetworkConfigOptions):
     publicServerUrl: options.publicServerUrl ?? "",
     listenerUrls: options.listenerUrls ?? [],
     noTun: options.noTun ?? false,
+    proxyForwardBySystem: options.proxyForwardBySystem ?? false,
     enableMagicDns: options.enableMagicDns ?? false,
     enableRelayNetworkWhitelist: options.enableRelayNetworkWhitelist,
     relayNetworkWhitelist: options.relayNetworkWhitelist ?? [],

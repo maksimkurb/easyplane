@@ -56,6 +56,7 @@ export const networkSettingsSchema = z.object({
   relayData: z.boolean(),
   dataCompressAlgo: compressionAlgoSchema,
   noTun: z.boolean(),
+  proxyForwardBySystem: z.boolean(),
 });
 
 /** Network default update; `null` clears an explicit default. */
@@ -67,6 +68,7 @@ export const networkSettingsPatchSchema = z.object({
   relayData: z.boolean().nullable().optional(),
   dataCompressAlgo: compressionAlgoSchema.nullable().optional(),
   noTun: z.boolean().nullable().optional(),
+  proxyForwardBySystem: z.boolean().nullable().optional(),
 });
 
 /** Per-device overrides; absent means "same as the network". */
@@ -78,6 +80,7 @@ export const networkOverridesSchema = z.object({
   relayData: z.boolean().optional(),
   dataCompressAlgo: compressionAlgoSchema.optional(),
   noTun: z.boolean().optional(),
+  proxyForwardBySystem: z.boolean().optional(),
 });
 
 const ipv4Schema = z

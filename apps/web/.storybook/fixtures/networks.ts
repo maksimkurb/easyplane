@@ -60,6 +60,7 @@ export const networks: NetworkFixture[] = [
       relayData: true,
       dataCompressAlgo: "none",
       noTun: false,
+      proxyForwardBySystem: false,
     },
     access: {
       mode: "credentials",
@@ -112,6 +113,7 @@ export const networks: NetworkFixture[] = [
       relayData: true,
       dataCompressAlgo: "none",
       noTun: false,
+      proxyForwardBySystem: false,
     },
     access: {
       mode: "shared_secret",

@@ -175,7 +175,15 @@ export function NetworkConnectionSettings({
             checked={current.noTun}
             disabled={!canManage}
             label={t("deviceNetwork.fields.noTun")}
+            detail={t("deviceNetwork.details.noTun")}
             onChange={(checked) => updateSetting("noTun", checked)}
+          />
+          <ToggleRow
+            checked={current.proxyForwardBySystem}
+            disabled={!canManage}
+            label={t("deviceNetwork.fields.proxyForwardBySystem")}
+            detail={t("deviceNetwork.details.proxyForwardBySystem")}
+            onChange={(checked) => updateSetting("proxyForwardBySystem", checked)}
           />
         </div>
       </section>
@@ -218,15 +226,22 @@ function ToggleRow({
   checked,
   disabled,
   onChange,
+  detail,
 }: {
   label: string
   checked: boolean
   disabled: boolean
   onChange: (checked: boolean) => void
+  detail?: string
 }) {
   return (
     <div className="flex items-center gap-3 border-t border-line px-4 py-3 first:border-t-0 sm:px-5">
-      <span className="flex-1">{label}</span>
+      <div className="min-w-0 flex-1">
+        <span className="block">{label}</span>
+        {detail ? (
+          <p className="text-[13px] text-fg-3">{detail}</p>
+        ) : null}
+      </div>
       <Switch
         aria-label={label}
         checked={checked}

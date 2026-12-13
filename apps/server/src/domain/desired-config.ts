@@ -58,6 +58,14 @@ export const desiredConfigSchema = z
     networkLength: z.number().int().min(8).max(30).optional(),
     noTun: z.boolean().default(false),
     /**
+     * Forward proxy/exit traffic through the OS network stack instead of the
+     * userspace proxy (`proxy_forward_by_system`). Takes effect only with a
+     * TUN device; with `no_tun` the userspace proxy stays the only path.
+     * Off by default; the device kernel then needs IP forwarding/NAT for the
+     * overlay subnets and exit traffic.
+     */
+    proxyForwardBySystem: z.boolean().default(false),
+    /**
      * Deprecated: MagicDNS is enabled per network (`networks.magic_dns_enabled`)
      * so one switch keeps names and records consistent.
      */
@@ -268,6 +276,7 @@ export function buildNetworkConfig(
     peerUrls,
     listenerUrls: options.listenerUrls ?? options.stored.listenerUrls,
     noTun: options.stored.noTun,
+    proxyForwardBySystem: options.stored.proxyForwardBySystem ?? false,
     enableMagicDns: options.magicDnsEnabled ?? false,
     enableRelayNetworkWhitelist:
       options.stored.relayNetworkWhitelist.length > 0 ? true : undefined,
@@ -388,6 +397,15 @@ export function configMatchesDesired(
   if (remote.hostname !== desired.hostname) return false;
   if (Boolean(remote.dhcp) !== Boolean(desired.dhcp)) return false;
   if (Boolean(remote.noTun) !== Boolean(desired.noTun)) return false;
+  // `proxy_forward_by_system` is an `optional bool` the client echoes back in
+  // `GetNetworkInstanceConfig`; an old client that never knew field 35 reports
+  // it absent, which coerces to the default `false`, so no version gating is
+  // needed (same shape as `noTun`).
+  if (
+    Boolean(remote.proxyForwardBySystem) !== Boolean(desired.proxyForwardBySystem)
+  ) {
+    return false;
+  }
   if (Boolean(remote.enableMagicDns) !== Boolean(desired.enableMagicDns)) {
     return false;
   }
@@ -548,6 +566,11 @@ export function describeConfigMismatch(
   check("hostname", remote.hostname, desired.hostname);
   check("dhcp", Boolean(remote.dhcp), Boolean(desired.dhcp));
   check("noTun", Boolean(remote.noTun), Boolean(desired.noTun));
+  check(
+    "proxyForwardBySystem",
+    Boolean(remote.proxyForwardBySystem),
+    Boolean(desired.proxyForwardBySystem),
+  );
   check("enableMagicDns", Boolean(remote.enableMagicDns), Boolean(desired.enableMagicDns));
   check("enableExitNode", Boolean(remote.enableExitNode), Boolean(desired.enableExitNode));
   if (desired.mtu !== undefined) {

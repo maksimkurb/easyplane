@@ -19,4 +19,5 @@ export type AlignNetworkRendezvousSecret200NetworkSettings = {
   relayData: boolean;
   dataCompressAlgo: AlignNetworkRendezvousSecret200NetworkSettingsDataCompressAlgo;
   noTun: boolean;
+  proxyForwardBySystem: boolean;
 };

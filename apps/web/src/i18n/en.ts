@@ -409,11 +409,14 @@ export const enTranslation = {
       mtu: "MTU",
       compression: "Compression",
       noTun: "No network interface",
+      proxyForwardBySystem: "Forward proxy traffic via the system",
       socks5: "SOCKS5 proxy into the network",
       socksPort: "Port",
     },
     details: {
       noTun: "Proxy and relay only",
+      proxyForwardBySystem:
+        "Exit-node and subnet traffic is forwarded by the device kernel instead of the userspace proxy. Needs a TUN device (off when “No network interface” is on) and IP forwarding/NAT on the device.",
     },
     compression: {
       none: "Off",

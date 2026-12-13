@@ -19,4 +19,5 @@ export type UpdateDeviceNetworkSettingsBodySettings = {
   relayData: boolean;
   dataCompressAlgo: UpdateDeviceNetworkSettingsBodySettingsDataCompressAlgo;
   noTun: boolean;
+  proxyForwardBySystem: boolean;
 };

@@ -19,4 +19,5 @@ export type GetDeviceNetworkSettings200Overrides = {
   relayData?: boolean;
   dataCompressAlgo?: GetDeviceNetworkSettings200OverridesDataCompressAlgo;
   noTun?: boolean;
+  proxyForwardBySystem?: boolean;
 };
