@@ -145,6 +145,7 @@ export function describeNetworkConfig(
   const defaultConfig = normalizeDesiredConfig({
     networkingMethod: methodName(config.networkingMethod),
     noTun: Boolean(config.noTun),
+    proxyForwardBySystem: Boolean(config.proxyForwardBySystem),
     peerUrls,
     publicServerUrl: config.publicServerUrl ?? "",
     relayNetworkWhitelist:

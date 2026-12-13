@@ -397,4 +397,32 @@ network_length = 24
     expect(described.spec.ipv4Cidr).toBe("10.144.0.0/16");
     expect(described.warnings.join(" ")).toContain("DHCP or unset");
   });
+
+  it("imports proxyForwardBySystem from TOML and off by default", () => {
+    const off = describeNetworkConfig(
+      tomlToNetworkConfig(`
+[network_identity]
+network_name = "plain"
+network_secret = "s"
+`).config,
+    );
+    expect(off.spec.defaultConfig.proxyForwardBySystem).toBe(false);
+    const on = describeNetworkConfig(
+      tomlToNetworkConfig(`
+[network_identity]
+network_name = "exit"
+network_secret = "s"
+[flags]
+proxy_forward_by_system = true
+`).config,
+    );
+    expect(on.spec.defaultConfig.proxyForwardBySystem).toBe(true);
+    const toml = networkConfigToToml({
+      ...emptyNetworkConfig(),
+      networkName: "exit",
+      proxyForwardBySystem: true,
+    });
+    expect(toml).toContain("proxy_forward_by_system = true");
+    expect(tomlToNetworkConfig(toml).config.proxyForwardBySystem).toBe(true);
+  });
 });

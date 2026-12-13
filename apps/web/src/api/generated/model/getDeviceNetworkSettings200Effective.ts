@@ -19,4 +19,5 @@ export type GetDeviceNetworkSettings200Effective = {
   relayData: boolean;
   dataCompressAlgo: GetDeviceNetworkSettings200EffectiveDataCompressAlgo;
   noTun: boolean;
+  proxyForwardBySystem: boolean;
 };

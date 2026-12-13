@@ -26,4 +26,6 @@ export type UpdateNetworkBodyNetworkSettings = {
   dataCompressAlgo?: UpdateNetworkBodyNetworkSettingsDataCompressAlgo;
   /** @nullable */
   noTun?: boolean | null;
+  /** @nullable */
+  proxyForwardBySystem?: boolean | null;
 };

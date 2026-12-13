@@ -222,6 +222,7 @@ describe("network and connection settings", () => {
       relayData: true,
       dataCompressAlgo: "none",
       noTun: false,
+      proxyForwardBySystem: false,
     });
     expect(view.effective).toEqual(view.network);
     expect(view.overrides).toEqual({});
@@ -239,6 +240,7 @@ describe("network and connection settings", () => {
         relayData: false,
         dataCompressAlgo: "zstd",
         noTun: false,
+        proxyForwardBySystem: false,
       },
       portForwards: [
         {
@@ -334,6 +336,7 @@ describe("network and connection settings", () => {
         relayData: true,
         dataCompressAlgo: "none",
         noTun: false,
+        proxyForwardBySystem: false,
       },
       portForwards: [],
       socks5: { enabled: false, port: null },
@@ -347,6 +350,47 @@ describe("network and connection settings", () => {
     expect(view.effective).toEqual(view.network);
   });
 
+  it("pushes proxyForwardBySystem as an override and reports drift", async () => {
+    await patch(modernDeviceId, {
+      settings: {
+        mtu: 1300,
+        latencyFirst: false,
+        p2pOnly: false,
+        disableP2p: false,
+        relayData: true,
+        dataCompressAlgo: "none",
+        noTun: false,
+        proxyForwardBySystem: true,
+      },
+    });
+    const pushed = await waitFor(
+      () => modern.lastRun?.config,
+      (config) => config.proxyForwardBySystem === true,
+    );
+    expect(pushed.proxyForwardBySystem).toBe(true);
+    const view = await settings(modernDeviceId);
+    expect(view.overrides).toMatchObject({ proxyForwardBySystem: true });
+    expect(view.effective).toMatchObject({ proxyForwardBySystem: true });
+
+    await patch(modernDeviceId, {
+      settings: {
+        mtu: 1300,
+        latencyFirst: false,
+        p2pOnly: false,
+        disableP2p: false,
+        relayData: true,
+        dataCompressAlgo: "none",
+        noTun: false,
+        proxyForwardBySystem: false,
+      },
+    });
+    await waitFor(
+      () => modern.lastRun?.config,
+      (config) => config.proxyForwardBySystem === false,
+    );
+    expect((await settings(modernDeviceId)).overrides).toEqual({});
+  });
+
   it("does not send or compare compression and relaying to a 2.6.3 client", async () => {
     await patch(legacyDeviceId, {
       settings: {
@@ -357,6 +401,7 @@ describe("network and connection settings", () => {
         relayData: true,
         dataCompressAlgo: "zstd",
         noTun: false,
+        proxyForwardBySystem: false,
       },
     });
     // Give the push time to run, then assert the field never reached the client.
@@ -382,6 +427,7 @@ describe("network and connection settings", () => {
           relayData: true,
           dataCompressAlgo: "none",
           noTun: false,
+          proxyForwardBySystem: false,
         },
       },
     });
@@ -400,6 +446,7 @@ describe("network and connection settings", () => {
           relayData: true,
           dataCompressAlgo: "none",
           noTun: false,
+          proxyForwardBySystem: false,
         },
         socks5: { enabled: true, port: null },
       },

@@ -37,6 +37,8 @@ export interface RevisionSnapshot {
   mtu: number | null;
   disableP2p: boolean | null;
   latencyFirst: boolean | null;
+  /** Forward proxy/exit traffic via the OS stack (`proxy_forward_by_system`). */
+  proxyForwardBySystem: boolean;
   /** Forward other devices' traffic (`disable_relay_data` inverted). */
   relayData: boolean;
   /** `none` or `zstd`. */
@@ -125,6 +127,7 @@ export function buildRevisionSnapshot(
     publicServerUrl: input.config.publicServerUrl,
     dhcp: input.config.dhcp,
     noTun: input.config.noTun,
+    proxyForwardBySystem: input.config.proxyForwardBySystem ?? false,
     mtu: input.config.mtu ?? null,
     disableP2p: input.config.disableP2p ?? null,
     latencyFirst: input.config.latencyFirst ?? null,
@@ -187,6 +190,7 @@ export function withSnapshotDefaults(snapshot: RevisionSnapshot): RevisionSnapsh
     ...snapshot,
     relayData: snapshot.relayData ?? true,
     dataCompressAlgo: snapshot.dataCompressAlgo ?? "none",
+    proxyForwardBySystem: snapshot.proxyForwardBySystem ?? false,
     socks5: snapshot.socks5 ?? null,
     portForwards: snapshot.portForwards ?? [],
   };

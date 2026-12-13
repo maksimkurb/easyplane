@@ -20,6 +20,7 @@ export interface SettingsValues {
   relayData: boolean
   dataCompressAlgo: CompressionAlgo
   noTun: boolean
+  proxyForwardBySystem: boolean
 }
 
 export type SettingField = keyof SettingsValues
@@ -32,6 +33,7 @@ export const SETTING_FIELDS: SettingField[] = [
   "relayData",
   "dataCompressAlgo",
   "noTun",
+  "proxyForwardBySystem",
 ]
 
 export interface PortForwardValue {

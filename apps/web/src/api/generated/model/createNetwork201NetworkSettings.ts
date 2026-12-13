@@ -19,4 +19,5 @@ export type CreateNetwork201NetworkSettings = {
   relayData: boolean;
   dataCompressAlgo: CreateNetwork201NetworkSettingsDataCompressAlgo;
   noTun: boolean;
+  proxyForwardBySystem: boolean;
 };

@@ -37,6 +37,7 @@ const DEFAULTS = {
   relayData: true,
   dataCompressAlgo: "none" as const,
   noTun: false,
+  proxyForwardBySystem: false,
 }
 
 function settings(
@@ -218,6 +219,36 @@ describe("DeviceNetworkForm", () => {
     expect(patch?.body).toMatchObject({
       settings: { p2pOnly: true },
       socks5: { enabled: false, port: null },
+    })
+  })
+
+  it("toggles system forwarding and saves it as an override", async () => {
+    const calls: Array<{ url: string; method: string; body: unknown }> = []
+    stubApi(calls)
+    const user = userEvent.setup()
+    renderWithProviders(
+      <DeviceNetworkForm data={settings()} device={detailDevice} />
+    )
+
+    await user.click(
+      screen.getByRole("switch", {
+        name: "Forward proxy traffic via the system",
+      })
+    )
+    expect(await screen.findByText("1 change")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Save and apply" }))
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (call) =>
+            call.method === "PATCH" &&
+            call.url.endsWith(`/api/devices/${detailDevice.id}/network`)
+        )
+      ).toBe(true)
+    )
+    const patch = calls.find((call) => call.method === "PATCH")
+    expect(patch?.body).toMatchObject({
+      settings: { proxyForwardBySystem: true },
     })
   })
 })

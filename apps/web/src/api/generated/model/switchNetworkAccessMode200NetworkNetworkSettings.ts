@@ -19,4 +19,5 @@ export type SwitchNetworkAccessMode200NetworkNetworkSettings = {
   relayData: boolean;
   dataCompressAlgo: SwitchNetworkAccessMode200NetworkNetworkSettingsDataCompressAlgo;
   noTun: boolean;
+  proxyForwardBySystem: boolean;
 };

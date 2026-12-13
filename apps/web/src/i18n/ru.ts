@@ -409,11 +409,14 @@ export const ruTranslation: Translation = {
       mtu: "MTU",
       compression: "Сжатие",
       noTun: "Без сетевого интерфейса",
+      proxyForwardBySystem: "Пересылать прокси-трафик через систему",
       socks5: "SOCKS5-прокси в сеть",
       socksPort: "Порт",
     },
     details: {
       noTun: "Только прокси и ретрансляция",
+      proxyForwardBySystem:
+        "Трафик exit node и подсетей пересылает ядро устройства, а не userspace-прокси. Работает только с TUN (не действует при включённом «Без сетевого интерфейса»), на устройстве нужны IP forwarding и NAT.",
     },
     compression: {
       none: "Нет",

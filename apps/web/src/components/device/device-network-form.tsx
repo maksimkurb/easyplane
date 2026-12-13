@@ -286,6 +286,11 @@ export function DeviceNetworkForm({
           t("deviceNetwork.fields.noTun"),
           t("deviceNetwork.details.noTun")
         )}
+        {toggle(
+          "proxyForwardBySystem",
+          t("deviceNetwork.fields.proxyForwardBySystem"),
+          t("deviceNetwork.details.proxyForwardBySystem")
+        )}
       </Section>
 
       <Section title={t("deviceNetwork.groups.forwards")}>

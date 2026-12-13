@@ -4,6 +4,7 @@ import {
   UnknownTokenRateLimiter,
   buildNetworkConfig,
   configMatchesDesired,
+  describeConfigMismatch,
   normalizeDesiredConfig,
 } from "@easyplane/server";
 
@@ -170,6 +171,26 @@ describe("config comparison", () => {
       }),
     ).toBe(true);
     expect(configMatchesDesired(remote, wanted)).toBe(false);
+  });
+
+  it("pushes proxyForwardBySystem off by default and detects drift", () => {
+    const off = desired();
+    expect(off.proxyForwardBySystem).toBe(false);
+    expect(configMatchesDesired({ ...off }, off)).toBe(true);
+    // An old client that never knew field 35 reports it absent: absent
+    // coerces to the default, so no repush loop and no version gate.
+    const { proxyForwardBySystem: _dropped, ...withoutFlag } = off;
+    expect(configMatchesDesired(withoutFlag, off)).toBe(true);
+    const on = desired({ proxyForwardBySystem: true });
+    expect(on.proxyForwardBySystem).toBe(true);
+    expect(configMatchesDesired({ ...on }, on)).toBe(true);
+    expect(configMatchesDesired({ ...off }, on)).toBe(false);
+    expect(configMatchesDesired({ ...on }, off)).toBe(false);
+    expect(
+      describeConfigMismatch({ ...off }, on).some((reason) =>
+        reason.includes("proxyForwardBySystem"),
+      ),
+    ).toBe(true);
   });
 });
 

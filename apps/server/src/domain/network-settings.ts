@@ -30,6 +30,11 @@ export interface NetworkSettings {
   dataCompressAlgo: CompressionAlgo;
   /** Run without a TUN interface; proxy and relay only (`no_tun`). */
   noTun: boolean;
+  /**
+   * Forward proxy/exit traffic through the OS stack instead of userspace
+   * (`proxy_forward_by_system`). Only takes effect with a TUN device.
+   */
+  proxyForwardBySystem: boolean;
 }
 
 export const NETWORK_SETTING_FIELDS = [
@@ -40,6 +45,7 @@ export const NETWORK_SETTING_FIELDS = [
   "relayData",
   "dataCompressAlgo",
   "noTun",
+  "proxyForwardBySystem",
 ] as const satisfies ReadonlyArray<keyof NetworkSettings>;
 
 export type NetworkSettingField = (typeof NETWORK_SETTING_FIELDS)[number];
@@ -53,6 +59,7 @@ export const EASYTIER_DEFAULT_SETTINGS: NetworkSettings = {
   relayData: true,
   dataCompressAlgo: "none",
   noTun: false,
+  proxyForwardBySystem: false,
 };
 
 /** A complete set of device settings (the request body of the device page). */
@@ -65,6 +72,7 @@ export const networkSettingsSchema = z
     relayData: z.boolean(),
     dataCompressAlgo: compressionAlgoSchema,
     noTun: z.boolean(),
+    proxyForwardBySystem: z.boolean(),
   })
   .strict()
   .refine(
@@ -94,6 +102,7 @@ export const NETWORK_DEFAULT_FIELDS = [
   "relayData",
   "dataCompressAlgo",
   "noTun",
+  "proxyForwardBySystem",
 ] as const satisfies ReadonlyArray<keyof DesiredConfig>;
 
 export type SanitizedNetworkDefaults = Record<string, unknown> & {
@@ -157,6 +166,7 @@ export const networkSettingsPatchSchema = z
     relayData: z.boolean().nullable().optional(),
     dataCompressAlgo: compressionAlgoSchema.nullable().optional(),
     noTun: z.boolean().nullable().optional(),
+    proxyForwardBySystem: z.boolean().nullable().optional(),
   })
   .strict();
 
@@ -170,6 +180,7 @@ export const networkOverridesSchema = z
     relayData: z.boolean().optional(),
     dataCompressAlgo: compressionAlgoSchema.optional(),
     noTun: z.boolean().optional(),
+    proxyForwardBySystem: z.boolean().optional(),
   })
   .strict();
 
@@ -314,6 +325,11 @@ export function effectiveDesiredConfig(
       explicit.noTun ??
       base.noTun ??
       EASYTIER_DEFAULT_SETTINGS.noTun,
+    proxyForwardBySystem:
+      overrides.proxyForwardBySystem ??
+      explicit.proxyForwardBySystem ??
+      base.proxyForwardBySystem ??
+      EASYTIER_DEFAULT_SETTINGS.proxyForwardBySystem,
   };
 }
 
@@ -340,6 +356,9 @@ export function settingsFromConfig(
     dataCompressAlgo:
       config.dataCompressAlgo ?? EASYTIER_DEFAULT_SETTINGS.dataCompressAlgo,
     noTun: config.noTun ?? EASYTIER_DEFAULT_SETTINGS.noTun,
+    proxyForwardBySystem:
+      config.proxyForwardBySystem ??
+      EASYTIER_DEFAULT_SETTINGS.proxyForwardBySystem,
   };
 }
 
@@ -356,6 +375,7 @@ export function applySettings(
     relayData: settings.relayData,
     dataCompressAlgo: settings.dataCompressAlgo,
     noTun: settings.noTun,
+    proxyForwardBySystem: settings.proxyForwardBySystem,
   };
 }
 

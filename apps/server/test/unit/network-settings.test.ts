@@ -63,6 +63,7 @@ describe("network settings resolution", () => {
         relayData: false,
         dataCompressAlgo: "zstd",
         noTun: true,
+        proxyForwardBySystem: true,
       }),
       {},
     );
@@ -72,6 +73,7 @@ describe("network settings resolution", () => {
       relayData: false,
       dataCompressAlgo: "zstd",
       noTun: true,
+      proxyForwardBySystem: true,
     });
     const overridden = effectiveDesiredConfig(
       stored,
@@ -80,6 +82,39 @@ describe("network settings resolution", () => {
     );
     expect(overridden.relayData).toBe(true);
     expect(overridden.latencyFirst).toBe(true);
+  });
+
+  it("keeps proxyForwardBySystem off unless the network or device opts in", () => {
+    const stored = normalizeDesiredConfig({});
+    expect(effectiveDesiredConfig(stored, network(), {}).proxyForwardBySystem).toBe(
+      false,
+    );
+    expect(
+      effectiveDesiredConfig(stored, network({ proxyForwardBySystem: true }), {})
+        .proxyForwardBySystem,
+    ).toBe(true);
+    expect(
+      effectiveDesiredConfig(stored, network(), { proxyForwardBySystem: true })
+        .proxyForwardBySystem,
+    ).toBe(true);
+    const defaults = networkDefaults(network({ proxyForwardBySystem: true }));
+    expect(defaults.proxyForwardBySystem).toBe(true);
+    expect(
+      overridesFor(
+        { ...defaults, proxyForwardBySystem: true },
+        networkDefaults(network()),
+      ),
+    ).toEqual({ proxyForwardBySystem: true });
+    expect(settingsFromConfig(stored, network(), {}).proxyForwardBySystem).toBe(
+      false,
+    );
+    expect(
+      settingsFromConfig(
+        normalizeDesiredConfig({ proxyForwardBySystem: true }),
+        network(),
+        {},
+      ).proxyForwardBySystem,
+    ).toBe(true);
   });
 
   it("resolves p2p-only from the network column plus the device override", () => {
@@ -112,6 +147,7 @@ describe("network defaults never carry device identity", () => {
       publicServerUrl: "",
       relayNetworkWhitelist: ["net-a"],
       noTun: true,
+      proxyForwardBySystem: true,
       mtu: 1400,
       // Per-device identity and compiled state from an imported config:
       virtualIpv4: "10.144.144.3",
@@ -135,6 +171,7 @@ describe("network defaults never carry device identity", () => {
       publicServerUrl: "",
       relayNetworkWhitelist: ["net-a"],
       noTun: true,
+      proxyForwardBySystem: true,
       mtu: 1400,
       listenerUrls: ["tcp://0.0.0.0:11010"],
     });
