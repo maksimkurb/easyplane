@@ -67,6 +67,18 @@ export function cidrsOverlap(a: string, b: string): boolean {
   return left.start <= right.end && right.start <= left.end;
 }
 
+/** The parts of `cidr` that no entry of `excluded` covers. */
+export function subtractCidrs(cidr: string, excluded: readonly string[]): string[] {
+  const overlapping = excluded.filter((entry) => cidrsOverlap(entry, cidr));
+  if (overlapping.length === 0) return [normalizeCidr(cidr)];
+  if (overlapping.some((entry) => cidrContains(entry, cidr))) return [];
+  const { start } = cidrRange(cidr);
+  const prefix = Number(cidr.split("/")[1]) + 1;
+  return [start, start + 2 ** (32 - prefix)].flatMap((half) =>
+    subtractCidrs(`${formatIpv4(half)}/${prefix}`, overlapping),
+  );
+}
+
 /** `/32` for a single address, used for ACL source/destination entries. */
 export function ipv4ToHostCidr(address: string): string {
   return `${formatIpv4(parseIpv4(address))}/32`;

@@ -189,6 +189,44 @@ function compileRules(
   return compiled
 }
 
+function lastDeny(rules: readonly CompiledRule[]): number {
+  return Math.max(
+    -1,
+    ...rules.filter((rule) => rule.action === "deny").map((rule) => rule.index)
+  )
+}
+
+/** A client port no rule is expected to name (same value as the server). */
+const CLIENT_PORT = 50_000
+
+/**
+ * The deny that drops the answer of an allowed flow on the destination's
+ * Outbound chain, where EasyTier has no "established" match. An allow above
+ * the deny lets its own replies through (`replyRaised`).
+ */
+function replyDeny(
+  srcId: string,
+  dstId: string,
+  flow: Flow,
+  rules: readonly CompiledRule[],
+  replyRaised: (rule: CompiledRule) => boolean
+): CompiledRule | undefined {
+  const answer: Flow =
+    flow.port === undefined ? flow : { ...flow, port: CLIENT_PORT }
+  const first = rules.find((rule) => {
+    const sameDirection = rule.from.has(dstId) && rule.to.has(srcId)
+    if (sameDirection && flowMatchesRule(rule, answer)) return true
+    return (
+      rule.action === "allow" &&
+      rule.from.has(srcId) &&
+      rule.to.has(dstId) &&
+      replyRaised(rule) &&
+      flowMatchesRule(rule, flow)
+    )
+  })
+  return first?.action === "deny" ? first : undefined
+}
+
 type PairEvaluation = {
   allowed: number
   denied: number
@@ -204,18 +242,22 @@ type PairEvaluation = {
  * - The destination's Inbound chain holds an explicit rule for every rule whose
  *   `to` matches the device.
  * - The source's Outbound chain holds explicit denies always and explicit
- *   allows only when egress is default-block; the compiler's low-priority
- *   reply rules (`*-reply-out`) are included too, because the reachability
- *   endpoint sees them.
+ *   allows when egress is default-block or a deny follows them; the compiler's
+ *   low-priority reply rules (`*-reply-out`) are included too, because the
+ *   reachability endpoint sees them.
  * - A missing chain (or a disabled one) allows that direction; otherwise the
- *   chain default decides. A flow is allowed when both directions allow it.
+ *   chain default decides.
+ * - The answer leaves the destination through its Outbound chain (`replyDeny`).
+ *   A flow is allowed when all three allow it.
  */
 function evaluatePair(
   srcId: string,
   dstId: string,
   rules: readonly CompiledRule[],
-  chains: Record<AccessChainName, AccessChain>
+  chains: Record<AccessChainName, AccessChain>,
+  wireguardIds: ReadonlySet<string>
 ): PairEvaluation {
+  const lastDenyIndex = lastDeny(rules)
   const inboundEnabled = chains.inbound.enabled !== false
   const outboundEnabled = chains.outbound.enabled !== false
   const outboundDefaultBlock =
@@ -231,16 +273,21 @@ function evaluatePair(
   for (const rule of rules) {
     if (!rule.from.has(srcId) || !rule.to.has(dstId)) continue
     inbound.push(rule)
-    // Egress is only restricted for allows when its default is block; a deny
-    // is always emitted on the source.
-    if (rule.action === "deny" || outboundDefaultBlock) outbound.push(rule)
+    // A deny is always emitted on the source, so an allow above one is too.
+    if (
+      rule.action === "deny" ||
+      outboundDefaultBlock ||
+      rule.index < lastDenyIndex
+    ) {
+      outbound.push(rule)
+    }
   }
   // `*-reply-out`: the destination of an allow rule may answer the source.
   // The compiler writes these at a priority below every explicit rule.
   if (outboundDefaultBlock) {
     for (const rule of rules) {
       if (rule.action !== "allow") continue
-      if (!rule.to.has(srcId) || rule.from.has(srcId)) continue
+      if (!rule.to.has(srcId)) continue
       if (!rule.from.has(dstId)) continue
       replies.push(rule)
     }
@@ -248,6 +295,12 @@ function evaluatePair(
   const outboundRules = [...outbound, ...replies]
   // Only the rules that can decide this pair shape the flow classes.
   const flows = flowUniverse([...outboundRules, ...inbound])
+  const replyRaised = (rule: CompiledRule) =>
+    rule.index < lastDenyIndex &&
+    ((rule.ranges !== null && rule.protocol !== "icmp") ||
+      (inboundEnabled &&
+        chains.forward.enabled !== false &&
+        !wireguardIds.has(srcId)))
 
   const decisions = new Map<number, "allow" | "deny">()
   let allowed = 0
@@ -270,8 +323,19 @@ function evaluatePair(
     const ingressAllows = ingress
       ? ingress.action === "allow"
       : inboundDefaultAllow
-    if (egressAllows && ingressAllows) allowed += 1
-    else denied += 1
+    if (!egressAllows || !ingressAllows) {
+      denied += 1
+      continue
+    }
+    const cutBy = outboundEnabled
+      ? replyDeny(srcId, dstId, flow, rules, replyRaised)
+      : undefined
+    if (cutBy) {
+      decisions.set(cutBy.index, "deny")
+      denied += 1
+    } else {
+      allowed += 1
+    }
   }
 
   return { allowed, denied, usesDefault, decisions }
@@ -306,6 +370,11 @@ export function computeAccessMatrix(
     })),
   ]
   const compiled = compileRules(rules, subjects)
+  const wireguardIds = new Set(
+    subjects.devices
+      .filter((device) => device.kind === "wireguard")
+      .map((device) => device.id)
+  )
   const defaultAllowed =
     (chains.inbound.enabled === false || chains.inbound.default === "allow") &&
     (chains.outbound.enabled === false || chains.outbound.default === "allow")
@@ -319,7 +388,13 @@ export function computeAccessMatrix(
       for (const srcId of source.deviceIds) {
         for (const dstId of destination.deviceIds) {
           if (srcId === dstId) continue
-          const pair = evaluatePair(srcId, dstId, compiled, chains)
+          const pair = evaluatePair(
+            srcId,
+            dstId,
+            compiled,
+            chains,
+            wireguardIds
+          )
           allowed += pair.allowed
           denied += pair.denied
           usesDefault = usesDefault || pair.usesDefault

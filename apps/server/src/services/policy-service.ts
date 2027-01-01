@@ -3,11 +3,12 @@ import { acl } from "@easyplane/proto";
 import type { DbExecutor } from "../db/repositories.js";
 import {
   addUserGroupMember,
-  approvedRoutesForNetwork,
   deleteTag,
   deleteUserGroup,
   getDeviceById,
   getNetworkById,
+  getLatestRevision,
+  listNetworkRoutes,
   getNetworkPolicyVersion,
   getUserGroup,
   insertNetworkPolicy,
@@ -38,7 +39,7 @@ import {
   PolicyValidationError,
   compilePolicy,
   describePolicy,
-  evaluateChain,
+  evaluateCidrReachability,
   evaluateReachability,
   normalizePolicyDocument,
   normalizePolicyDocumentWithMeta,
@@ -47,10 +48,12 @@ import {
   SubjectResolutionError,
   tagGroupName,
   userGroupName,
+  type AclDecision,
   type CompileResult,
   type PolicyChainName,
   type PolicyDevice,
   type PolicyDocument,
+  type PolicyExitSelection,
   type PolicyMode,
   type PolicyRouteInput,
   type PolicySubnetInput,
@@ -61,7 +64,7 @@ import {
 } from "../domain/policy/index.js";
 import { canonicalAcl } from "../domain/policy/canonical.js";
 import { cidrPrefix } from "../domain/ip.js";
-import { normalizeCidr } from "../domain/routes.js";
+import { cidrContains, normalizeCidr } from "../domain/routes.js";
 import { nextRevisionNumber } from "../domain/revisions.js";
 import type { RevisionService } from "./revision-service.js";
 import type { SecretBox } from "../security/crypto.js";
@@ -322,6 +325,9 @@ interface LoadedInput {
   wireguardRows: WireguardClient[];
   /** Groups a device must declare for its portal clients (`tag:...`). */
   extraDeclaredGroups: Map<string, string[]>;
+  /** Internet exits the panel selected, in each device's priority order. */
+  exitSelections: PolicyExitSelection[];
+  overlayCidr: string;
   /** Tag rows with device links, for the catalog/view. */
   tagRows: Array<{ id: string; name: string; color: string }>;
   tagLinks: Array<{ deviceId: string; tagName: string }>;
@@ -334,7 +340,8 @@ interface LoadedInput {
     color: string;
   }>;
   groupMembers: Array<{ groupId: string; email: string }>;
-  routeRows: Awaited<ReturnType<typeof approvedRoutesForNetwork>>;
+  /** Approved rows only. */
+  routeRows: Awaited<ReturnType<typeof listNetworkRoutes>>;
 }
 
 function shortHash(value: string): string {
@@ -513,7 +520,7 @@ export class PolicyService {
       tagLinks,
       userRows,
       deviceRows,
-      routeRows,
+      allRouteRows,
       groupRows,
       groupMembers,
       wireguardRows,
@@ -522,7 +529,7 @@ export class PolicyService {
       listDeviceTags(this.db, network.orgId),
       listUsers(this.db, network.orgId),
       listDevicesForReconcile(this.db, network.orgId),
-      approvedRoutesForNetwork(this.db, network.id),
+      listNetworkRoutes(this.db, network.id),
       listUserGroups(this.db, network.orgId),
       listUserGroupMembers(this.db, network.orgId),
       listWireguardClients(this.db, network.id),
@@ -536,12 +543,21 @@ export class PolicyService {
     const networkDevices = deviceRows.filter(
       (device) => device.networkId === network.id && device.virtualIpv4,
     );
-    const routes: PolicyRouteInput[] = routeRows.map((row) => ({
-      deviceId: row.deviceId,
-      kind: row.kind,
-      cidr: row.cidr,
-      state: row.state,
-    }));
+    const routeRows = allRouteRows.filter((row) => row.state === "approved");
+    // A pending declaration is already live on the device that made it (the
+    // panel adopts it, POLICY.md §7.1), so its transit must be filtered too.
+    const routes: PolicyRouteInput[] = allRouteRows
+      .filter(
+        (row) =>
+          row.state === "approved" ||
+          (row.state === "pending" && row.source === "device_declared"),
+      )
+      .map((row) => ({
+        deviceId: row.deviceId,
+        kind: row.kind,
+        cidr: row.cidr,
+        state: row.state,
+      }));
     const users: PolicyUser[] = userRows.map((user) => ({
       id: user.id,
       email: user.email,
@@ -594,6 +610,19 @@ export class PolicyService {
         }
       }
     }
+    // The revision is the source of truth for the exits of a device; the mirror
+    // column only says whether there is anything to read. A value the client
+    // set by itself (a deviation) is deliberately not an authorisation.
+    const exitSelections = (
+      await Promise.all(
+        networkDevices
+          .filter((device) => device.exitDeviceId)
+          .map(async (device) => {
+            const latest = await getLatestRevision(this.db, device.id);
+            return exitSelectionsFrom(device.id, latest?.config.exitNodes);
+          }),
+      )
+    ).flat();
     const { subnets, userGroups } = this.collectionsFor(
       network,
       document,
@@ -614,6 +643,8 @@ export class PolicyService {
       deviceRows: networkDevices,
       wireguardRows,
       extraDeclaredGroups,
+      exitSelections,
+      overlayCidr: network.ipv4Cidr,
       tagRows: tagRows.map((row) => ({
         id: row.id,
         name: row.name,
@@ -724,6 +755,8 @@ export class PolicyService {
       subnets: loaded.subnets,
       userGroups: loaded.userGroups,
       extraDeclaredGroups: loaded.extraDeclaredGroups,
+      exitSelections: loaded.exitSelections,
+      overlayCidr: loaded.overlayCidr,
     };
   }
 
@@ -843,11 +876,14 @@ export class PolicyService {
    * Compiles one stored policy version for a device. Push and revision
    * snapshots call it with the network's active version only
    * (`activePolicyVersion`); a rollback never restores an older ACL.
+   * `exitNodes` replaces the device's stored exit selection: a revision
+   * snapshot is compiled before the revision that carries it is written.
    */
   async compileForVersion(
     network: Network,
     deviceId: string,
     policyVersion: number,
+    exitNodes?: readonly string[],
   ): Promise<acl.Acl | undefined> {
     if (policyVersion === 0) return undefined;
     // Open mode is an explicit "no ACL" state; a pinned revision must not
@@ -860,6 +896,12 @@ export class PolicyService {
       );
     }
     const loaded = await this.loadInput(network);
+    if (exitNodes) {
+      loaded.exitSelections = [
+        ...loaded.exitSelections.filter((entry) => entry.deviceId !== deviceId),
+        ...exitSelectionsFrom(deviceId, exitNodes),
+      ];
+    }
     const document = normalizePolicyDocument(row.document);
     return this.compileWith(network, loaded, document).byDevice.get(deviceId)?.acl;
   }
@@ -1353,115 +1395,95 @@ export class PolicyService {
     }
     if (!dstDevice && !dstCidr) invalid("provide a destination device or CIDR");
 
-    const srcAcl = (input.srcDeviceId && compiled.byDevice.get(input.srcDeviceId)?.acl) || {
-      aclV1: undefined,
-    };
+    const servedBy = (cidr: string) =>
+      devices.find((device) =>
+        merged.routes.some(
+          (route) =>
+            route.deviceId === device.id &&
+            route.kind === "subnet" &&
+            route.state === "approved" &&
+            cidrCovers(route.cidr, cidr),
+        ),
+      );
+    const noAcl: acl.Acl = { aclV1: undefined };
+    const aclFor = (device: PolicyDevice | undefined) =>
+      (device && compiled.byDevice.get(device.id)?.acl) || noAcl;
+    // What a peer really advertises: its tags and its owner's groups.
+    const groupsFor = (device: PolicyDevice | undefined) =>
+      aclFor(device).aclV1?.group?.members ?? [];
 
-    if (dstDevice) {
-      const dstAcl = compiled.byDevice.get(dstDevice.id)?.acl ?? { aclV1: undefined };
-      const result = evaluateReachability({
-        srcAcl,
-        dstAcl,
-        srcIp: srcIp.split("/")[0]!,
-        dstIp: dstDevice.virtualIpv4,
-        protocol: input.protocol,
-        ...(input.port !== undefined ? { port: input.port } : {}),
-        ...(srcDevice ? { srcTags: srcDevice.tags } : {}),
-        dstTags: dstDevice.tags,
-      });
-      return {
-        warnings: compiled.warnings,
-        devices: summaries,
-        reachability: this.toReachability(result, {
-          trace: [
-            ...(input.srcDeviceId
-              ? [
-                  {
-                    deviceId: input.srcDeviceId,
-                    hostname: srcDevice?.hostname ?? "",
-                    chain: result.egress.chain,
-                    action: result.egress.action,
-                    matchedRule: result.egress.matchedRule,
-                    byDefault: result.egress.byDefault,
-                  },
-                ]
-              : []),
-            {
-              deviceId: dstDevice.id,
-              hostname: dstDevice.hostname,
-              chain: result.ingress.chain,
-              action: result.ingress.action,
-              matchedRule: result.ingress.matchedRule,
-              byDefault: result.ingress.byDefault,
-            },
-          ],
-          srcIp,
-          dstIp: dstDevice.virtualIpv4,
-        }),
-      };
-    }
-
-    const cidr = dstCidr!;
-    const router = devices.find((device) =>
-      merged.routes.some(
-        (route) =>
-          route.deviceId === device.id &&
-          route.kind === "subnet" &&
-          route.state === "approved" &&
-          (route.cidr === cidr || route.cidr === normalizeSafe(cidr)),
-      ),
-    );
-    if (!router) {
-      throw new AppError(400, `no approved subnet route serves ${cidr}`, "no_route");
-    }
-    const routerAcl = compiled.byDevice.get(router.id)?.acl ?? { aclV1: undefined };
+    // A LAN host's packets leave through its router, so that router's Outbound
+    // chain decides them, unless the router itself is the destination.
+    const lanRouter = srcDevice ? undefined : servedBy(srcIp);
+    const sender = srcDevice ?? (lanRouter?.id === dstDevice?.id ? undefined : lanRouter);
     const packet = {
+      srcAcl: aclFor(sender),
       srcIp: srcIp.split("/")[0]!,
-      dstIp: cidr.split("/")[0]!,
       protocol: input.protocol,
-      ...(input.port !== undefined ? { dstPort: input.port } : {}),
-      ...(srcDevice ? { srcGroups: srcDevice.tags } : {}),
+      ...(input.port !== undefined ? { port: input.port } : {}),
+      srcTags: groupsFor(sender),
     };
-    const egress = evaluateChain(srcAcl, "Outbound", packet);
-    const forward = evaluateChain(routerAcl, "Forward", packet);
-    const allowed = egress.action === "allow" && forward.action === "allow";
-    const result: ReachabilityResult = {
-      allowed,
-      egress,
-      ingress: forward,
-      explanation: [
-        `source outbound: ${egress.action}${egress.matchedRule ? ` (rule ${egress.matchedRule})` : " (default action)"}`,
-        `subnet router ${router.hostname} forward: ${forward.action}${forward.matchedRule ? ` (rule ${forward.matchedRule})` : " (default action)"}`,
-      ],
-    };
+
+    let receiver: PolicyDevice;
+    let result: ReachabilityResult;
+    if (dstDevice) {
+      receiver = dstDevice;
+      result = evaluateReachability({
+        ...packet,
+        dstAcl: aclFor(receiver),
+        dstIp: receiver.virtualIpv4,
+        dstTags: groupsFor(receiver),
+      });
+    } else {
+      // Behind a subnet router, or through the exit the sender selected.
+      const exitId = merged.exitSelections.find(
+        (selection) =>
+          selection.deviceId === sender?.id &&
+          merged.routes.some(
+            (route) =>
+              route.kind === "exit_node" &&
+              route.state === "approved" &&
+              route.deviceId === selection.exitDeviceId,
+          ),
+      )?.exitDeviceId;
+      const router =
+        servedBy(dstCidr!) ?? devices.find((device) => device.id === exitId);
+      if (!router) {
+        throw new AppError(
+          400,
+          `no approved subnet route serves ${dstCidr} and the source has no internet exit`,
+          "no_route",
+        );
+      }
+      receiver = router;
+      result = evaluateCidrReachability({
+        ...packet,
+        routerAcl: aclFor(receiver),
+        routerIp: receiver.virtualIpv4,
+        // "The internet" as a whole is judged by one public address.
+        cidr: dstCidr === "0.0.0.0/0" ? "1.1.1.1/32" : dstCidr!,
+      });
+    }
+    const hop = (device: PolicyDevice, decision: AclDecision) => ({
+      deviceId: device.id,
+      hostname: device.hostname,
+      chain: decision.chain,
+      action: decision.action,
+      matchedRule: decision.matchedRule,
+      byDefault: decision.byDefault,
+    });
     return {
       warnings: compiled.warnings,
       devices: summaries,
       reachability: this.toReachability(result, {
         trace: [
-          ...(input.srcDeviceId
-            ? [
-                {
-                  deviceId: input.srcDeviceId,
-                  hostname: srcDevice?.hostname ?? "",
-                  chain: "Outbound" as const,
-                  action: egress.action,
-                  matchedRule: egress.matchedRule,
-                  byDefault: egress.byDefault,
-                },
-              ]
-            : []),
-          {
-            deviceId: router.id,
-            hostname: router.hostname,
-            chain: "Forward" as const,
-            action: forward.action,
-            matchedRule: forward.matchedRule,
-            byDefault: forward.byDefault,
-          },
+          ...(sender ? [hop(sender, result.egress)] : []),
+          hop(receiver, result.ingress),
+          // Shown only when it decides: the replies of an allowed flow are cut.
+          ...(result.reply?.action === "drop" ? [hop(receiver, result.reply)] : []),
         ],
         srcIp,
-        dstIp: cidr,
+        dstIp: dstDevice ? dstDevice.virtualIpv4 : dstCidr!,
       }),
     };
   }
@@ -2336,11 +2358,20 @@ export class PolicyService {
   }
 }
 
-function normalizeSafe(value: string): string {
+function exitSelectionsFrom(deviceId: string, exitNodes: unknown): PolicyExitSelection[] {
+  return Array.isArray(exitNodes)
+    ? exitNodes
+        .filter((entry): entry is string => typeof entry === "string")
+        .map((exitDeviceId) => ({ deviceId, exitDeviceId }))
+    : [];
+}
+
+/** True when `outer` covers an address or CIDR; false for IPv6. */
+function cidrCovers(outer: string, inner: string): boolean {
   try {
-    return normalizeCidr(value);
+    return cidrContains(outer, inner.includes("/") ? inner : `${inner}/32`);
   } catch {
-    return value;
+    return false;
   }
 }
 

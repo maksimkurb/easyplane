@@ -40,6 +40,7 @@ export {
   type CompileInput,
   type CompileResult,
   type CompiledDeviceAcl,
+  type PolicyExitSelection,
 } from "./compile.js";
 export {
   SubjectResolutionError,

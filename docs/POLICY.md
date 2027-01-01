@@ -137,13 +137,13 @@ Deliberately **not** in the document: `description` (derived), `priority`
 
 | subject | matches |
 | --- | --- |
-| `*`, `anyone`, `anywhere`, `autogroup:all` | every approved device |
+| `*`, `anyone`, `anywhere`, `autogroup:all` | in `from`: every approved device. In `to`: every approved device **and every approved subnet route**. Never the internet (see §3.3) |
 | `tag:<name>` | devices carrying that label |
 | `group:<name>` | devices owned by the people in that user group |
 | `subnet:<alias>` | the CIDR of `subnets[alias]` (an approved route); covers hosts behind the router, e.g. `192.168.55.16` |
 | `device:<dns-name>` / bare `<dns-name>` | one device by its unique DNS name |
 | `host:<alias>` | `hosts[alias]` (IPv4/IPv6 address or CIDR), not a device |
-| `cidr:<IPv4/IPv6 CIDR>` | a raw CIDR (destinations and forward sources; IPv6 passes through) |
+| `cidr:<IPv4/IPv6 CIDR>` | a raw CIDR (destinations and forward sources; IPv6 passes through). `cidr:0.0.0.0/0` is every address, the overlay included; what it does on an internet exit is in §3.3 |
 
 Tags and user groups are **distinct concepts**: tags label devices, user groups
 contain people. They are separate collections, separate subject kinds and
@@ -204,14 +204,65 @@ case that saves a v2 policy through the API and asserts both directions work.
 | chain | what the compiler emits |
 | --- | --- |
 | **Inbound** (default block) | every enabled `allow`/`deny` whose destination resolves to `D`: `source_ips` = source device `/32`s + `cidr:`/`host:` + `subnet:` CIDRs; `ports`/`source_ports`/`protocol`; `source_groups`/`destination_groups` only with `options.strictTags`/`strictGroups`; `rate_limit`/`burst_limit`/`stateful` |
-| **Outbound** (default allow) | for `allow`: an egress rule when the outbound default is **block** (or for a source subnet, on its router) so the flow leaves and creates the reply record. For `deny`: always, so a deny is explicit even in a default-allow chain. Plus **reverse** rules: the destination's replies (`*-reply-out`, `source_ports` = service ports) and the router's proxy return path (`*-proxy-out`) |
-| **Forward** (default block, emitted for subnets) | destination subnet/CIDR covered by `D`'s approved routes: `destination_ips` = CIDR, `source_ips` = sources (main direction); plus `*-reply-fwd` for the return of a LAN-initiated flow (source = remote, destination = CIDR, `source_ports` = service ports) |
+| **Outbound** (default allow) | for `allow`: an egress rule when the outbound default is **block**, or when any `deny` stands below it in the document (for a source subnet, on its router), so the flow leaves and creates the reply record. For `deny`: always, so a deny is explicit even in a default-allow chain. Plus **reverse** rules: the destination's replies (`*-reply-out`, `source_ports` = service ports) and the router's proxy return path (`*-proxy-out`) |
+| **Forward** (default block, emitted for subnets and for approved internet exits) | destination subnet/CIDR covered by `D`'s approved routes: `destination_ips` = CIDR, `source_ips` = sources (main direction); plus `*-reply-fwd` for the return of a LAN-initiated flow (source = remote, destination = CIDR, `source_ports` = service ports) |
 
 Priorities: explicit rules use `65535 - ruleIndex`, so document order is match
 order (highest first, first match wins — `processor.rs` sorts by
 `Reverse(priority)`). Reverse/convenience rules use a low band
-(`1000 - index % 1000`), so an explicit `deny` anywhere in the document always
-outranks a reply rule.
+(`1000 - index % 1000`), below every explicit `deny`.
+
+Order holds in every chain. A `deny` is also enforced at its source, so an
+`allow` above it is written to the same chains. The replies of that `allow` are
+added to the responder's Outbound chain at the **allow's own priority**, because
+that chain has no "established" match and a wider deny (`* -> *`) would drop
+them. Two limits:
+
+- a `deny` that stands **above** the allow still cuts its replies when it covers
+  the opposite direction (`deny nas -> laptop`, then `allow laptop -> nas`);
+- replies to a receiver that runs no ACL of its own (a WireGuard client, a raw
+  `cidr:`/`host:` source, or any device while the document disables the inbound
+  or forward chain) are raised only for a TCP/UDP or any-protocol rule with
+  explicit service ports. Without a port the reply rule would also let the
+  responder open connections the deny forbids.
+
+"Can A reach B" checks the reply too and names the responder's Outbound chain
+when it is the one that drops.
+
+### 3.3 Internet exits
+
+EasyTier classifies a packet for the internet as **Forward** on the exit
+(`filter.rs` `classify_chain_type`), and a missing chain means allow. In
+`rules`/`json` mode, with the forward chain enabled and default-block:
+
+- an approved exit always gets a Forward chain, whether or not it shares a LAN.
+  So does a device whose own exit or subnet declaration is still pending: the
+  panel keeps a pending declaration running on the device (§7.1), and until it
+  is approved nobody may use it;
+- it admits exactly the devices whose panel revision selects this exit, and the
+  approved LANs behind them. No rule is needed (`internet-exit-fwd`, priority 0,
+  so every explicit rule outranks it), and `deny * -> *` does not stop it: `*`
+  is not the internet;
+- it opens public IPv4 addresses only. Private, CGNAT, loopback, link-local,
+  multicast and reserved ranges, the overlay, and every subnet route of the
+  network are left out. To reach a LAN behind the exit, share it as a subnet;
+- an `allow` to `cidr:`/`host:` addresses on the internet never admits a device
+  that did not select the exit, and never opens a private range. A `deny` is
+  applied as written. So `allow * -> cidr:0.0.0.0/0 tcp 443` above
+  `deny * -> cidr:0.0.0.0/0` limits the exit's users to HTTPS. Note that
+  `cidr:0.0.0.0/0` also matches overlay and LAN addresses, so such a deny needs
+  the device rules above it;
+- an exit a client configured **locally** (a deviation, §7.1) is not a
+  permission: the exit drops it until an admin selects the exit in the panel;
+- broadcast and multicast, which EasyTier also classifies as Forward, keep
+  arriving at a device that shares only the internet;
+- with a default-block outbound chain the user also gets `internet-exit-out`,
+  and the exit gets `internet-exit-proxy-out` for its TCP proxy's answers.
+
+Selecting, clearing or rolling back an exit re-pushes the exits the device left
+and entered as well as the device. With the forward chain disabled or
+default-allow nothing is filtered on the exit, as the document says. [source;
+unit tests in `policy-exit-order.test.ts`, not yet exercised on real clients]
 
 Group names are namespaced: `tag:<name>` for device labels, `group:<name>` for
 user groups. Each device advertises its own memberships (its tags plus the user
@@ -239,7 +290,7 @@ what the panel guarantees.
 | `tagOwners` | Stored in the document, enforced by panel permissions when tags are assigned | clean (UI-level) |
 | `group:name` of users | EasyTier group `group:name`; devices owned by the people in the group declare the membership; rule matching uses enumerated source IPs, optionally plus `source_groups` | **approximated** (EasyTier has no user identity on the wire; only devices are subjects) |
 | subnet routes as subjects | named `subnet:` subject → the CIDR, plus the router Forward/reply rules that make both directions work | clean (approval workflow; no auto-approvers) |
-| `autogroup:all`, `*` | every approved device | clean |
+| `autogroup:all`, `*` | every approved device; as a destination also every approved subnet | clean |
 | `hosts` aliases | `cidr:` in the compiled rules | clean |
 | ACL statement order / first match | rule `priority` = document order, first match wins | clean |
 | `dst` ports and ranges | `ports` string list | clean |
@@ -250,8 +301,8 @@ what the panel guarantees.
 | connection tracking / `stateful` | `stateful` flags a rule and records the flow in `conn_track`; it does **not** implement "established/related" matching | **approximated**: replies rely on `outbound_allow_records` (30 s) or the compiler's explicit reverse rules |
 | chain defaults / per-chain switch | document `chains.*` compiled into `Chain.default_action`; a disabled chain is omitted | clean |
 | rule order | `priority = 65535 - index`; reverse rules in a low band | clean |
-| `dst` = `0.0.0.0/0` (exit node egress) | `enable_exit_node` on the exit node; `exit_nodes` on clients; ACL filtering would have to happen in the exit node's `Forward` chain | **approximated** (panel manages the approval, not a per-client egress matrix) |
-| subnet routes (`--advertise-routes`) | approved `device_routes` -> `proxy_cidrs` on the router; `routes` + `enable_manual_routes` on clients that accept routes; `Forward` chain | **approximated** (explicit approval instead of Tailscale's auto-approvers; forward chain is default-drop, so a `cidr:` statement is required to use the route) |
+| `dst` = `0.0.0.0/0` (exit node egress) | `enable_exit_node` on the exit node; `exit_nodes` on clients; the exit's `Forward` chain admits the devices that selected it (§3.3) | **approximated** (IP-based, IPv4 only) |
+| subnet routes (`--advertise-routes`) | approved `device_routes` -> `proxy_cidrs` on the router; `routes` + `enable_manual_routes` on clients that accept routes; `Forward` chain | **approximated** (explicit approval instead of Tailscale's auto-approvers; forward chain is default-drop, so a rule that covers the subnet, `*` included, is required to use the route) |
 | device posture, app connectors, tailnet lock, node attributes, SSH, auto-approvers, `grant` | — | **unsupported** (no equivalent primitive) |
 | ACL tests / "can A reach B" | evaluator over the compiled ACL (same matcher), plus an unsaved-document preview | clean (M2) |
 | MagicDNS zones/records | per-network switch + names; zone is a client-side flag (see §5) | **partially unsupported** (zone cannot be pushed) |
@@ -494,7 +545,8 @@ Implemented semantics:
    `enable_exit_node` on an advertiser for a *declared* exit node (it is already
    local). The badge distinguishes "proposed" from "approved". An admin can
    point a client at an approved exit with **Exit to internet via**; that writes
-   the client's `exit_nodes` as a revision and pushes it. A client that changes
+   the client's `exit_nodes` as a revision and pushes it; in rules mode this
+   selection is also what admits the client on the exit (§3.3). A client that changes
    `exit_nodes` itself is not overwritten: the value is stored as a deviation
    (`device_deviations`), applied to every later push, never turned into a
    revision, and can be reverted from the device page. Actual egress still
@@ -570,8 +622,9 @@ the `policy`/`devices` query topics.
   (`*-proxy-out`): it admits the router's proxy traffic to the original client
   on any port. It is scoped to that peer pair but broader than the service port.
 - The synthetic `/api/…/policy/test` trace is best effort: it evaluates the
-  compiled ACL chain by chain (source Outbound, destination Inbound, or the
-  router's Forward for a CIDR) and cannot model the 30 s outbound records, the
+  compiled ACL chain by chain (Outbound of the source or of the router a LAN
+  source sits behind; destination Inbound, or Forward of the router or selected
+  exit for a CIDR; then the responder's Outbound for the reply) and cannot model the 30 s outbound records, the
   subnet proxy's internal sockets or routing failures. "Allowed" means "no ACL
   rule drops it", not "the OS routes it".
 - Policy compilation is O(devices × statements) per push and each push is one
@@ -670,7 +723,8 @@ are derived and shown as placeholders:
 Outbound chain because that chain is default-block. With `options.strictTags`
 the inbound rule also gets `"sourceGroups": ["tag:web"]` and `db` declares
 `tag:web` too, so it can verify the proof. The reverse rule's low priority
-(1000) is what lets an explicit deny anywhere in the document outrank it.
+(1000) keeps it below every explicit deny; an allow above a deny gets its
+replies raised as described in §3.2.
 
 Golden tests for these shapes live in
 `apps/server/test/unit/policy-compiler.test.ts`; the real-client evidence is in

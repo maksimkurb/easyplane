@@ -97,6 +97,8 @@ export type ResolvedDst =
       viaDeviceId: string | null;
       alias: string;
       ports: string[];
+      /** Comes from `*`, not from a `subnet:` subject the operator typed. */
+      fromAll?: boolean;
     };
 
 export interface ResolvedStatement {
@@ -353,7 +355,21 @@ export function resolvePolicy(
     const kind = subjectKind(subject);
     switch (kind) {
       case "all":
-        return approved.map((device) => ({ kind: "device" as const, device, ports }));
+        // Every device and every approved LAN. Not the internet: that is the
+        // exit selection of a device, never a side effect of a rule.
+        return [
+          ...approved.map((device) => ({ kind: "device" as const, device, ports })),
+          ...input.routes
+            .filter((route) => route.kind === "subnet" && route.state === "approved")
+            .map((route) => ({
+              kind: "subnet" as const,
+              cidr: normalizeCidrOrKeep(route.cidr),
+              viaDeviceId: route.deviceId,
+              alias: route.cidr,
+              ports,
+              fromAll: true,
+            })),
+        ];
       case "tag": {
         if (!knownTags.has(tagGroupName(subject))) {
           if (options.strict) issues.push(`${label}: tag "${subject}" does not exist`);
@@ -558,14 +574,15 @@ export function destinationIpsOf(
 }
 
 /**
- * IPv4 CIDRs are canonicalised with the existing helper; IPv6 passes through
+ * IPv4 is canonicalised to a CIDR (a bare address becomes a /32, so it can be
+ * matched against the routes and by the evaluator); IPv6 passes through
  * (EasyTier accepts the standard textual form).
  */
 export function normalizeCidrOrKeep(value: string): string {
   const trimmed = value.trim();
-  if (trimmed.includes(":") || !trimmed.includes("/")) return trimmed;
+  if (trimmed.includes(":")) return trimmed;
   try {
-    return normalizeCidr(trimmed);
+    return trimmed.includes("/") ? normalizeCidr(trimmed) : ipv4ToHostCidr(trimmed);
   } catch {
     return trimmed;
   }

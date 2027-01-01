@@ -129,9 +129,21 @@ export interface ReachabilityResult {
   allowed: boolean;
   egress: AclDecision;
   ingress: AclDecision;
+  /**
+   * Outbound decision on the receiving side for the answer. EasyTier has no
+   * "established" match there, so a deny can cut the replies of an allowed flow.
+   * Null when the answer does not pass the ACL.
+   */
+  reply: AclDecision | null;
   /** Human-readable explanation lines for the UI. */
   explanation: string[];
 }
+
+/** A client port no rule is expected to name, for the destination of a reply. */
+const CLIENT_PORT = 50_000;
+
+const verdict = (decision: AclDecision) =>
+  `${decision.action}${decision.matchedRule ? ` (rule ${decision.matchedRule})` : " (default action)"}`;
 
 export function evaluateReachability(input: {
   srcAcl: acl.Acl;
@@ -153,25 +165,39 @@ export function evaluateReachability(input: {
   };
   const egress = evaluateChain(input.srcAcl, "Outbound", packet);
   const ingress = evaluateChain(input.dstAcl, "Inbound", packet);
-  const allowed = egress.action === "allow" && ingress.action === "allow";
+  const reply = evaluateChain(input.dstAcl, "Outbound", {
+    srcIp: input.dstIp,
+    dstIp: input.srcIp,
+    protocol: input.protocol,
+    dstPort: CLIENT_PORT,
+    ...(input.port !== undefined ? { srcPort: input.port } : {}),
+    ...(input.dstTags ? { srcGroups: input.dstTags } : {}),
+    ...(input.srcTags ? { dstGroups: input.srcTags } : {}),
+  });
+  const allowed = [egress, ingress, reply].every((hop) => hop.action === "allow");
   const explanation = [
-    `source outbound: ${egress.action}${egress.matchedRule ? ` (rule ${egress.matchedRule})` : " (default action)"}`,
-    `destination inbound: ${ingress.action}${ingress.matchedRule ? ` (rule ${ingress.matchedRule})` : " (default action)"}`,
+    `source outbound: ${verdict(egress)}`,
+    `destination inbound: ${verdict(ingress)}`,
+    `destination reply: ${verdict(reply)}`,
   ];
   if (!allowed) {
     explanation.push(
       egress.action === "drop"
         ? "an explicit deny rule on the source matches this flow"
-        : "the destination policy does not allow this flow",
+        : ingress.action === "drop"
+          ? "the destination policy does not allow this flow"
+          : "the flow is allowed, but a deny on the destination cuts its replies",
     );
   }
-  return { allowed, egress, ingress, explanation };
+  return { allowed, egress, ingress, reply, explanation };
 }
 
-/** Reachability of a CIDR behind a subnet router (forward chain). */
+/** Reachability of an address behind a subnet router or an internet exit. */
 export function evaluateCidrReachability(input: {
   srcAcl: acl.Acl;
   routerAcl: acl.Acl;
+  /** Overlay address of the router; its TCP proxy answers from it. */
+  routerIp: string;
   srcIp: string;
   cidr: string;
   protocol: "tcp" | "udp" | "icmp" | "icmpv6";
@@ -187,14 +213,28 @@ export function evaluateCidrReachability(input: {
   };
   const egress = evaluateChain(input.srcAcl, "Outbound", packet);
   const ingress = evaluateChain(input.routerAcl, "Forward", packet);
-  const allowed = egress.action === "allow" && ingress.action === "allow";
+  // Only the TCP proxy answers through the ACL (tcp_proxy_service.rs); the UDP
+  // and ICMP proxies send past it (`send_msg_for_proxy`).
+  const reply =
+    input.protocol === "tcp"
+      ? evaluateChain(input.routerAcl, "Outbound", {
+          srcIp: input.routerIp,
+          dstIp: input.srcIp,
+          protocol: "tcp",
+          srcPort: CLIENT_PORT,
+          dstPort: CLIENT_PORT,
+          ...(input.srcTags ? { dstGroups: input.srcTags } : {}),
+        })
+      : null;
   return {
-    allowed,
+    allowed: [egress, ingress, reply].every((hop) => hop === null || hop.action === "allow"),
     egress,
     ingress,
+    reply,
     explanation: [
-      `source outbound: ${egress.action}`,
-      `subnet router forward: ${ingress.action}${ingress.matchedRule ? ` (rule ${ingress.matchedRule})` : " (default action)"}`,
+      `source outbound: ${verdict(egress)}`,
+      `router forward: ${verdict(ingress)}`,
+      ...(reply ? [`router reply: ${verdict(reply)}`] : []),
     ],
   };
 }

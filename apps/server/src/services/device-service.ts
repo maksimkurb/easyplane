@@ -1595,6 +1595,11 @@ export class DeviceService {
       },
     });
     this.options.push.schedule(deviceId, "exit node updated");
+    await this.repushExitProviders(
+      network,
+      [...exitTargetIdsFromRevision(latest?.config), ...config.exitNodes],
+      actor,
+    );
     this.publishDevice(updated, "exit-node-updated");
     const tags = await this.tagsByDevice(actor.orgId, deviceId);
     return this.dto(updated, network, tags.get(deviceId) ?? []);
@@ -1880,6 +1885,9 @@ export class DeviceService {
       },
     });
     this.options.push.schedule(deviceId, "revision created");
+    if (exitChanged || addressChanged) {
+      await this.repushExitProviders(network, [...currentExitIds, ...requestedExitIds], actor);
+    }
     this.publishDevice(updated, "revision-created");
     const tags = await this.tagsByDevice(actor.orgId, deviceId);
     return {
@@ -1987,6 +1995,9 @@ export class DeviceService {
       },
     });
     if (recorded.created) this.options.push.schedule(deviceId, "rollback");
+    if (exitChanged || addressChanged) {
+      await this.repushExitProviders(network, [...currentExitIds, ...restoredExitIds], actor);
+    }
     this.publishDevice(updated, "rollback");
     const tags = await this.tagsByDevice(actor.orgId, deviceId);
     return {
@@ -2485,6 +2496,35 @@ export class DeviceService {
       },
     );
     for (const deviceId of created) this.options.push.schedule(deviceId, reason);
+  }
+
+  /**
+   * An exit's ACL names the devices that may use it, so the exits a device
+   * left and selected need a new config too. Without an active policy there is
+   * no ACL and nothing to change.
+   */
+  private async repushExitProviders(
+    network: Network,
+    exitDeviceIds: readonly string[],
+    actor: RequestActor,
+  ): Promise<void> {
+    if (activePolicyVersion(network) <= 0) return;
+    for (const exitDeviceId of new Set(exitDeviceIds)) {
+      const provider = await getDevice(this.options.db, actor.orgId, exitDeviceId);
+      if (!provider || provider.networkId !== network.id || provider.state !== "approved") continue;
+      await this.options.revisions?.record({
+        actor: {
+          orgId: actor.orgId,
+          userId: actor.userId,
+          source: "system",
+          note: "exit node users changed",
+        },
+        device: provider,
+        network,
+        backfillLegacy: true,
+      });
+      this.options.push.schedule(exitDeviceId, "exit node users changed");
+    }
   }
 
   /**
