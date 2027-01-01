@@ -114,17 +114,18 @@ function stubApi(options: { clients?: ListWireguardClients200Item[] } = {}) {
 }
 
 describe("WireGuard clients in the panel", () => {
-  it("marks portal clients as a separate kind in the device list", async () => {
+  it("lists a QR phone among the devices and links to its page", async () => {
     stubApi({ clients: [CLIENT] })
     renderWithProviders(<NetworkDevicesPage networkId={NETWORK_ID} />)
 
-    expect(await screen.findByText("WireGuard")).toBeInTheDocument()
-    expect(await screen.findByText("phone")).toBeInTheDocument()
-    // No per-row badge: the section heading already says what these are.
-    expect(screen.queryAllByTitle("WireGuard")).toHaveLength(0)
-    expect(screen.getByText("10.144.144.9")).toBeInTheDocument()
-    expect(screen.getAllByText("Connected").length).toBeGreaterThan(0)
-    expect(screen.getByText(/through hub-01/)).toBeInTheDocument()
+    // A phone is one of the devices: same list, its own page.
+    expect(
+      await screen.findByRole("link", { name: "Open phone" })
+    ).toHaveAttribute("href", `/devices/wg/${CLIENT.id}`)
+    expect(
+      screen.getByText("Joined with a QR code, through hub-01")
+    ).toBeInTheDocument()
+    expect(screen.queryByText("WireGuard")).toBeNull()
   })
 
   it("renders the offline and unknown states without pretending they are errors", () => {
@@ -175,7 +176,7 @@ describe("WireGuard clients in the panel", () => {
     // The only tag in the stub becomes selectable.
     expect(await screen.findByText("mobile")).toBeInTheDocument()
     await user.click(screen.getByRole("checkbox"))
-    await user.click(screen.getByRole("button", { name: "Create client" }))
+    await user.click(screen.getByRole("button", { name: "Get the QR code" }))
 
     await waitFor(() => expect(onCreated).toHaveBeenCalled())
     const post = calls.find(
@@ -200,7 +201,7 @@ describe("WireGuard clients in the panel", () => {
       />
     )
     expect(
-      await screen.findByRole("button", { name: "Create client" })
+      await screen.findByRole("button", { name: "Get the QR code" })
     ).toBeDisabled()
   })
 })

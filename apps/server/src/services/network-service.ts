@@ -513,6 +513,7 @@ export class NetworkService {
     if (duplicate) {
       conflict(
         `a network with network_name "${networkName}" already exists in this deployment`,
+        "network_name_taken",
       );
     }
     const network = await insertNetwork(this.db, {
@@ -619,6 +620,7 @@ export class NetworkService {
       conflict(
         "this network uses DERP, which needs EasyTier 2.7.2 on every node; " +
           "the version of an external peer is unknown. Switch DERP off first",
+        "peer_blocked_by_derp",
       );
     }
     if ((input.url === undefined) === (input.deviceId === undefined)) {
@@ -636,7 +638,12 @@ export class NetworkService {
       const duplicate = records.find(
         ({ peer }) => peer.url !== null && peerUrlKey(peer.url) === peerUrlKey(url),
       );
-      if (duplicate) conflict("this peer URL is already in the network peer list");
+      if (duplicate) {
+        conflict(
+          "this peer URL is already in the network peer list",
+          "peer_duplicate",
+        );
+      }
       const peer = await insertNetworkPeer(this.db, {
         orgId,
         networkId,
@@ -669,7 +676,10 @@ export class NetworkService {
         ({ peer }) => peer.url === null && peer.deviceId === device.id,
       );
       if (duplicate) {
-        conflict("this device is already a network peer; edit it instead");
+        conflict(
+          "this device is already a network peer; edit it instead",
+          "peer_duplicate",
+        );
       }
       const peer = await insertNetworkPeer(this.db, {
         orgId,
@@ -907,6 +917,7 @@ export class NetworkService {
     if (values.useRendezvous === true && !this.rendezvous.configured) {
       conflict(
         "no bundled rendezvous node is configured; set EASYPLANE_RENDEZVOUS_ENDPOINTS first",
+        "rendezvous_not_configured",
       );
     }
     if (
@@ -921,6 +932,7 @@ export class NetworkService {
       conflict(
         "this network's secret does not match the bundled rendezvous node's secret; " +
           "align the secret first or run a node with this network's secret",
+        "rendezvous_secret_mismatch",
       );
     }
     const derp = {
@@ -931,12 +943,18 @@ export class NetworkService {
       try {
         derp.urls = normalizeDerpUrls(values.derp.urls);
       } catch (error) {
-        invalid(error instanceof Error ? error.message : "invalid DERP server");
+        invalid(
+          error instanceof Error ? error.message : "invalid DERP server",
+          "derp_url_invalid",
+        );
       }
     }
     if (values.derp?.enabled && derp.urls.length === 0) derp.urls = [...this.derpUrls];
     if (derp.enabled && derp.urls.length === 0) {
-      invalid("DERP needs at least one server, e.g. derp://derp.example.com");
+      invalid(
+        "DERP needs at least one server, e.g. derp://derp.example.com",
+        "derp_url_required",
+      );
     }
     if (derp.enabled && !network.derpEnabled) {
       await this.assertDerpAllowed({
@@ -946,7 +964,10 @@ export class NetworkService {
         useRendezvous: values.useRendezvous ?? network.useRendezvous,
       });
     } else if (derp.enabled && values.useRendezvous) {
-      conflict("DERP and the bundled rendezvous node cannot be used together");
+      conflict(
+        "DERP and the bundled rendezvous node cannot be used together",
+        "derp_rendezvous_conflict",
+      );
     }
     const derpChanged =
       derp.enabled !== network.derpEnabled ||
@@ -963,6 +984,7 @@ export class NetworkService {
         if (value < base || value >= base + BigInt(cidr.size)) {
           conflict(
             "the new CIDR does not contain every address already allocated in this network",
+            "network_range_in_use",
           );
         }
       }
@@ -1105,11 +1127,15 @@ export class NetworkService {
   ): Promise<NetworkDto> {
     const network = await this.requireNetwork(orgId, id);
     if (network.derpEnabled) {
-      conflict("DERP and the bundled rendezvous node cannot be used together");
+      conflict(
+        "DERP and the bundled rendezvous node cannot be used together",
+        "derp_rendezvous_conflict",
+      );
     }
     if (this.rendezvous.secret === null) {
       conflict(
         "EASYPLANE_RENDEZVOUS_SECRET is not set, so the panel cannot align the secret",
+        "rendezvous_secret_missing",
       );
     }
     const updated = await updateNetwork(this.db, id, {
@@ -1157,7 +1183,10 @@ export class NetworkService {
   }): Promise<CredentialMigrationPlan> {
     const network = await this.requireNetwork(input.orgId, input.networkId);
     if (!this.credentials) {
-      conflict("credential support is not available in this deployment");
+      conflict(
+        "credential support is not available in this deployment",
+        "credentials_unavailable",
+      );
     }
     return this.credentials.previewMigration({
       network,
@@ -1176,10 +1205,16 @@ export class NetworkService {
   }): Promise<{ network: NetworkDto; plan: CredentialMigrationPlan }> {
     const network = await this.requireNetwork(input.orgId, input.networkId);
     if (!this.credentials) {
-      conflict("credential support is not available in this deployment");
+      conflict(
+        "credential support is not available in this deployment",
+        "credentials_unavailable",
+      );
     }
     if (network.derpEnabled && input.targetMode === "credentials") {
-      conflict("DERP does not work with device credentials; switch DERP off first");
+      conflict(
+        "DERP does not work with device credentials; switch DERP off first",
+        "derp_credentials_conflict",
+      );
     }
     if (network.accessMode === input.targetMode) {
       // Re-running the switch is the documented repair path: a previous run
@@ -1223,6 +1258,7 @@ export class NetworkService {
       conflict(
         "switching back to a shared secret gives every device the network secret. " +
           "Repeat with acknowledge=true to confirm.",
+        "acknowledgement_required",
       );
     }
     const updated = await updateNetwork(this.db, network.id, {
@@ -1321,7 +1357,10 @@ export class NetworkService {
   }): Promise<{ device: Device; needsSecretRotation: boolean }> {
     const network = await this.requireNetwork(input.orgId, input.networkId);
     if (!this.credentials) {
-      conflict("credential support is not available in this deployment");
+      conflict(
+        "credential support is not available in this deployment",
+        "credentials_unavailable",
+      );
     }
     const device = await getDeviceById(this.db, input.deviceId);
     if (!device || device.networkId !== network.id) notFound("device not found");
@@ -1430,6 +1469,7 @@ export class NetworkService {
       conflict(
         "this network uses the bundled rendezvous node and the node only admits its own secret. " +
           "Turn 'Use bundled rendezvous node' off (or rotate the node secret and re-align) before rotating this network's secret.",
+        "secret_locked_by_rendezvous",
       );
     }
     const secret = generateNetworkSecret();

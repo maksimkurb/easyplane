@@ -70,75 +70,51 @@ describe("NewNetworkDialog", () => {
     await i18n.changeLanguage("en")
   })
 
-  it("suggests a name and a free private range, with advanced options collapsed", async () => {
-    stubApi()
-    renderWithProviders(
-      <NewNetworkDialog onOpenChange={() => undefined} open />
-    )
-
-    expect(await screen.findByDisplayValue("Acme network")).toBeInTheDocument()
-    // 10.144.144.0/24 is taken, so the next free /24 is suggested.
-    expect(
-      await screen.findByDisplayValue("10.145.144.0/24")
-    ).toBeInTheDocument()
-    expect(
-      screen.queryByText("Generated automatically after creation")
-    ).not.toBeInTheDocument()
-
-    await userEvent
-      .setup()
-      .click(screen.getByRole("button", { name: /Advanced options/ }))
-    expect(
-      screen.getAllByText("Generated automatically after creation").length
-    ).toBeGreaterThan(0)
-  })
-
-  it("explains an invalid range in plain words and blocks Continue", async () => {
-    stubApi()
-    const user = userEvent.setup()
-    renderWithProviders(
-      <NewNetworkDialog onOpenChange={() => undefined} open />
-    )
-
-    const range = await screen.findByLabelText("Address range")
-    await user.clear(range)
-    await user.type(range, "8.8.8.0/24")
-
-    expect(await screen.findByText(/Use a private range/)).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled()
-  })
-
-  it("reviews and creates the network with the chosen values", async () => {
+  it("asks only for a name and creates the network in one step", async () => {
     const calls = stubApi()
     const user = userEvent.setup()
     renderWithProviders(
       <NewNetworkDialog onOpenChange={() => undefined} open />
     )
 
-    const name = await screen.findByLabelText("Network name")
-    await waitFor(() =>
-      expect(screen.getByDisplayValue("10.145.144.0/24")).toBeInTheDocument()
-    )
+    expect(await screen.findByDisplayValue("Acme network")).toBeInTheDocument()
+    expect(screen.queryByLabelText("Address range")).toBeNull()
+
+    const name = screen.getByLabelText("Name")
     await user.clear(name)
+    expect(screen.getByRole("button", { name: "Create network" })).toBeDisabled()
     await user.type(name, "Family mesh")
-
-    await user.click(screen.getByRole("button", { name: "Continue" }))
-    expect(
-      await screen.findByRole("heading", { name: "Check before you create" })
-    ).toBeInTheDocument()
-    expect(screen.getByText("Family mesh")).toBeInTheDocument()
-
+    await waitFor(() =>
+      expect(calls.some((entry) => entry.url.endsWith("/api/networks"))).toBe(true)
+    )
     await user.click(screen.getByRole("button", { name: "Create network" }))
+
     await waitFor(() => {
       const call = calls.find(
         (entry) =>
           entry.url.endsWith("/api/networks") && entry.init?.method === "POST"
       )
-      expect(call).toBeDefined()
+      // 10.144.144.0/24 is taken, so the next free /24 is used.
       expect(JSON.parse(String(call?.init?.body))).toMatchObject({
         name: "Family mesh",
         ipv4Cidr: "10.145.144.0/24",
       })
     })
+  })
+
+  it("explains an invalid range in plain words and blocks the button", async () => {
+    stubApi()
+    const user = userEvent.setup()
+    renderWithProviders(
+      <NewNetworkDialog onOpenChange={() => undefined} open />
+    )
+
+    await user.click(await screen.findByRole("button", { name: "Change" }))
+    const range = screen.getByLabelText("Address range")
+    await user.clear(range)
+    await user.type(range, "8.8.8.0/24")
+
+    expect(await screen.findByText(/Use a private range/)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Create network" })).toBeDisabled()
   })
 })

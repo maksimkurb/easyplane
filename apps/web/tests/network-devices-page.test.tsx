@@ -28,7 +28,15 @@ const ADMIN = {
   providers: [],
 }
 
-const network: Network = makeNetwork({ id: NETWORK_ID })
+const network: Network = makeNetwork({
+  id: NETWORK_ID,
+  peerPlan: {
+    hubEndpoints: 1,
+    rawPeers: 0,
+    rendezvousEndpoints: 0,
+    hasPeerEndpoint: true,
+  },
+})
 const devices: Device[] = [
   makeDevice({
     id: "d-nas",
@@ -69,7 +77,19 @@ const devices: Device[] = [
   }),
 ]
 
-function stubApi({ failDevices = false }: { failDevices?: boolean } = {}) {
+// The search field appears once the list is long enough to need it.
+const filler = Array.from({ length: 6 }, (_, index) =>
+  makeDevice({
+    id: `d-extra-${index}`,
+    hostname: `extra-${index}`,
+    dnsName: `extra-${index}`,
+  })
+)
+
+function stubApi({
+  failDevices = false,
+  network: shown = network,
+}: { failDevices?: boolean; network?: Network } = {}) {
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = String(input)
     if (failDevices && url.startsWith("/api/devices")) {
@@ -114,9 +134,9 @@ function stubApi({ failDevices = false }: { failDevices?: boolean } = {}) {
             : url.startsWith(`/api/networks/${NETWORK_ID}/deviations`)
               ? []
               : url.startsWith("/api/devices")
-              ? devices
+              ? [...devices, ...filler]
               : url.startsWith(`/api/networks/${NETWORK_ID}`)
-                ? network
+                ? shown
                 : []
     return new Response(JSON.stringify(body), {
       status: 200,
@@ -137,7 +157,7 @@ describe("NetworkDevicesPage", () => {
     expect(screen.queryByText(/No devices/)).not.toBeInTheDocument()
   })
 
-  it("searches by name and groups devices by kind", async () => {
+  it("lists the devices with what they do and searches by name", async () => {
     stubApi()
     const user = userEvent.setup()
     renderWithProviders(<NetworkDevicesPage networkId={NETWORK_ID} />)
@@ -151,20 +171,19 @@ describe("NetworkDevicesPage", () => {
     expect(
       screen.getByRole("link", { name: "Open laptop-maxim" })
     ).toBeInTheDocument()
-    expect(screen.getByText("Routers and servers")).toBeInTheDocument()
     expect(
-      screen.getByText("Server · shares 1 subnet · accepts connections")
+      screen.getByText("Server. Opens the home network")
     ).toBeInTheDocument()
 
     // One derived status per row, in words.
     expect(screen.getAllByText("Online").length).toBeGreaterThan(0)
-    expect(screen.getAllByText("Couldn't apply the settings")).toHaveLength(1)
+    expect(screen.getByText(/Settings not applied/)).toBeInTheDocument()
     expect(screen.queryByText("tag:server")).not.toBeInTheDocument()
     // The OS string is not a row field any more.
     expect(screen.queryByText("Debian 12")).not.toBeInTheDocument()
 
     // Pending devices live in the approvals block, not in the list.
-    expect(screen.getByText("Needs attention")).toBeInTheDocument()
+    expect(screen.getByText("Waiting for you: 1")).toBeInTheDocument()
 
     const search = screen.getByRole("searchbox", { name: "Search devices" })
     await user.type(search, "relay")
@@ -176,5 +195,25 @@ describe("NetworkDevicesPage", () => {
     expect(
       screen.getByRole("link", { name: "Open relay-fra" })
     ).toBeInTheDocument()
+  })
+
+  it("offers the EasyPlane server when online devices have nowhere to meet", async () => {
+    stubApi({
+      network: makeNetwork({
+        id: NETWORK_ID,
+        rendezvous: { ...network.rendezvous, configured: true },
+      }),
+    })
+    renderWithProviders(<NetworkDevicesPage networkId={NETWORK_ID} />)
+    expect(
+      await screen.findByText("Devices can't find each other yet")
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Turn on the EasyPlane server" })
+    ).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Other ways" })).toHaveAttribute(
+      "href",
+      `/networks/${NETWORK_ID}/settings/connection`
+    )
   })
 })

@@ -293,14 +293,17 @@ function SidebarNav({
         </ul>
       )}
 
-      <NavItem
-        active={isActiveHref(location, "/devices")}
-        collapsed={collapsed}
-        href="/devices"
-        icon={MonitorSmartphoneIcon}
-        label={t("nav.items.devices")}
-        onNavigate={onNavigate}
-      />
+      {/* With one network this would repeat the network's own list. */}
+      {networks.length > 1 ? (
+        <NavItem
+          active={isActiveHref(location, "/devices")}
+          collapsed={collapsed}
+          href="/devices"
+          icon={MonitorSmartphoneIcon}
+          label={t("nav.items.devices")}
+          onNavigate={onNavigate}
+        />
+      ) : null}
       <NavItem
         active={isActiveHref(location, "/pending")}
         badge={pendingCount}

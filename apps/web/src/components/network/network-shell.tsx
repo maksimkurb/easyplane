@@ -14,14 +14,16 @@ import type {
   ListInvites200Item,
   ListNetworkRoutes200RoutesItem,
 } from "@/api/generated/model"
-import { useAuth } from "@/auth/auth-context"
-import { AddDeviceDialog } from "@/components/invites/add-device-dialog"
+import {
+  AddDeviceDialog,
+  type AddDeviceStart,
+} from "@/components/invites/add-device-dialog"
 import { NetworkHero, type NetworkTab } from "@/components/network/network-hero"
-import { SetupChecklist } from "@/components/network/setup-checklist"
 import { PageContainer } from "@/components/layout/page-container"
 import { LoadError } from "@/components/shared/load-error"
 import { NotFound } from "@/components/shared/not-found"
 import { Skeleton } from "@/components/ui/skeleton"
+import { hasNoMeetingPoint } from "@/lib/network-health"
 import { pendingDecisionCount } from "@/lib/pending"
 
 export type NetworkShellData = {
@@ -34,11 +36,14 @@ export type NetworkShellData = {
   online: number
   /** Pending devices plus pending routes (see lib/pending). */
   waiting: number
+  /** Devices reach the panel but have nowhere to meet each other. */
+  isolated: boolean
+  devicesLoading: boolean
   /** The device list failed to load; lists show an error, not "empty". */
   devicesFailed: boolean
   retryDevices: () => void
   /** Opens the Add device invite dialog (it lives in the shell). */
-  openAddDevice: () => void
+  openAddDevice: (start?: AddDeviceStart) => void
 }
 
 /**
@@ -56,12 +61,11 @@ export function NetworkShell({
   children: (data: NetworkShellData) => ReactNode
 }) {
   const { t } = useTranslation()
-  const { canManage } = useAuth()
   const networkQuery = useGetNetwork(networkId)
   const devicesQuery = useListDevices({ networkId })
   const routesQuery = useListNetworkRoutes(networkId)
   const invitesQuery = useListInvites(networkId)
-  const [addOpen, setAddOpen] = useState(false)
+  const [addOpen, setAddOpen] = useState<AddDeviceStart | null>(null)
   const search = useSearch()
   const [location, navigate] = useLocation()
 
@@ -69,7 +73,7 @@ export function NetworkShell({
   // opens straight away. Closing it removes the flag, so the back button and
   // a reload do not reopen the dialog.
   const addFromLink = new URLSearchParams(search ?? "").get("addDevice") === "1"
-  const addVisible = addOpen || addFromLink
+  const addVisible = addOpen !== null || addFromLink
 
   const network = networkQuery.data?.data
   const devices = devicesQuery.data?.data ?? []
@@ -112,6 +116,7 @@ export function NetworkShell({
   const approved = devices.filter((device) => device.state === "approved")
   const online = approved.filter((device) => device.online === "online").length
   const waiting = pendingDecisionCount(network.deviceCounts)
+  const isolated = hasNoMeetingPoint(network, devices)
   const retryDevices = () => void devicesQuery.refetch()
 
   return (
@@ -123,22 +128,14 @@ export function NetworkShell({
         }
         devicesFailed={devicesFailed}
         devicesLoading={devicesQuery.isLoading}
+        isolated={isolated}
         network={network}
-        onAddDevice={() => setAddOpen(true)}
+        onAddDevice={() => setAddOpen("pick")}
         online={online}
         total={approved.length}
         waiting={waiting}
       />
       <PageContainer className="pt-5 pb-10">
-        {/* The checklist is the network's overview; on the Map, Access and
-            Settings tabs it would push the content the user came for down. */}
-        {canManage && tab === "devices" && !devicesFailed ? (
-          <SetupChecklist
-            devices={devices}
-            network={network}
-            openAddDevice={() => setAddOpen(true)}
-          />
-        ) : null}
         {children({
           network,
           devices,
@@ -147,19 +144,25 @@ export function NetworkShell({
           total: approved.length,
           online,
           waiting,
+          isolated,
+          devicesLoading: devicesQuery.isLoading,
           devicesFailed,
           retryDevices,
-          openAddDevice: () => setAddOpen(true),
+          openAddDevice: (start = "pick") => setAddOpen(start),
         })}
       </PageContainer>
-      <AddDeviceDialog
-        network={network}
-        onOpenChange={(next) => {
-          setAddOpen(next)
-          if (!next && addFromLink) navigate(location, { replace: true })
-        }}
-        open={addVisible}
-      />
+      {/* Mounted only while open: every opening starts from a clean state. */}
+      {addVisible ? (
+        <AddDeviceDialog
+          devices={devices}
+          network={network}
+          onClose={() => {
+            setAddOpen(null)
+            if (addFromLink) navigate(location, { replace: true })
+          }}
+          start={addOpen ?? "pick"}
+        />
+      ) : null}
     </>
   )
 }

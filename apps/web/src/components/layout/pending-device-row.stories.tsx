@@ -8,7 +8,7 @@ const meta = {
   component: PendingDeviceRow,
   args: {
     device: deviceById.get("dev-iphone-anna")!,
-    networkName: "home-lab",
+    inviteLabel: "Family phones",
   },
   render: (args) => (
     <div className="max-w-3xl overflow-hidden rounded-xl bg-card ring-1 ring-line">
@@ -23,7 +23,7 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 
 export const FedoraServer: Story = {
-  args: { device: deviceById.get("dev-fedora-ci")!, networkName: "office-mesh" },
+  args: { device: deviceById.get("dev-fedora-ci")! },
 }
 
 export const LongName: Story = {

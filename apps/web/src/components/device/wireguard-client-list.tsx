@@ -45,6 +45,7 @@ import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { useWireguardConfigDialogState as useWireguardConfigDialogStateType } from "@/hooks/use-wireguard"
 import { tagLabel } from "@/lib/device-status"
+import { errorText } from "@/lib/error-text"
 
 export function WireguardStatus({
   client,
@@ -76,7 +77,7 @@ export function WireguardStatus({
 }
 
 /** Rename dialog shared by the network list and the hub card. */
-function RenameDialog({
+export function RenameDialog({
   client,
   open,
   onOpenChange,
@@ -97,7 +98,7 @@ function RenameDialog({
         onOpenChange(false)
       },
       onError: (error) =>
-        toast.error(error instanceof Error ? error.message : t("common.error")),
+        toast.error(errorText(t, error)),
     },
   })
   return (
@@ -150,7 +151,7 @@ function RenameDialog({
 }
 
 /** Tag picker for a WireGuard client (same tags as devices, same policy). */
-function TagsDialog({
+export function TagsDialog({
   client,
   open,
   onOpenChange,
@@ -172,7 +173,7 @@ function TagsDialog({
         onOpenChange(false)
       },
       onError: (error) =>
-        toast.error(error instanceof Error ? error.message : t("common.error")),
+        toast.error(errorText(t, error)),
     },
   })
   return (
@@ -263,7 +264,7 @@ export function WireguardClientRow({
         setDeleteOpen(false)
       },
       onError: (error) =>
-        toast.error(error instanceof Error ? error.message : t("common.error")),
+        toast.error(errorText(t, error)),
     },
   })
 

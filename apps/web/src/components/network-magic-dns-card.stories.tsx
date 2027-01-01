@@ -5,7 +5,7 @@ import { NetworkMagicDnsCard } from "@/components/network-magic-dns-card"
 const meta = {
   title: "Components/NetworkMagicDnsCard",
   component: NetworkMagicDnsCard,
-  args: { networkId: "net-home-lab", embedded: false },
+  args: { networkId: "net-home-lab" },
   render: (args) => (
     <div className="max-w-2xl">
       <NetworkMagicDnsCard {...args} />
@@ -17,7 +17,5 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
-
-export const Embedded: Story = { args: { embedded: true } }
 
 export const Disabled: Story = { args: { networkId: "net-office-mesh" } }

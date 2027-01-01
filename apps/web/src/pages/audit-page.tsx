@@ -166,7 +166,7 @@ export function AuditPage() {
             ? t("audit.target.inviteLabel", { label })
             : t("audit.target.inviteId", { id: shortId(entry.targetId) })
           const networkId = metadataString(entry, "networkId")
-          if (networkId) href = `/networks/${networkId}/settings`
+          if (networkId) href = `/networks/${networkId}/settings/security`
           break
         }
         case "tag":

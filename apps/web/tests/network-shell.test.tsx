@@ -51,6 +51,8 @@ const NETWORK = {
     privateMode: false,
     networkName: null,
   },
+  derp: { enabled: false, urls: [], suggestedUrls: [], blockers: [] },
+  capabilities: [],
   peerPlan: {
     hubEndpoints: 0,
     rawPeers: 0,
@@ -95,7 +97,7 @@ describe("NetworkShell", () => {
     window.localStorage.clear()
   })
 
-  it("shows the setup checklist and opens Add device from ?addDevice=1", async () => {
+  it("opens Add device from ?addDevice=1", async () => {
     stubApi()
     window.history.replaceState({}, "", `/networks/${NETWORK_ID}?addDevice=1`)
     const user = userEvent.setup()
@@ -105,15 +107,14 @@ describe("NetworkShell", () => {
       </NetworkShell>
     )
 
-    expect(await screen.findByText("Set up your network")).toBeInTheDocument()
     expect(
-      await screen.findByText("Add a device to Home lab")
+      await screen.findByText("What are you adding?")
     ).toBeInTheDocument()
 
     await user.keyboard("{Escape}")
     await waitFor(() =>
       expect(
-        screen.queryByText("Add a device to Home lab")
+        screen.queryByText("What are you adding?")
       ).not.toBeInTheDocument()
     )
     expect(window.location.search).toBe("")

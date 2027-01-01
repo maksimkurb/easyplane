@@ -218,7 +218,7 @@ describe("bundled rendezvous node: env, secret alignment and per-network toggle"
       payload: { useRendezvous: true },
     });
     expect(refused.statusCode).toBe(409);
-    expect(refused.json()).toMatchObject({ code: "conflict" });
+    expect(refused.json()).toMatchObject({ code: "rendezvous_secret_mismatch" });
 
     const memberAligned = await test.app.inject({
       method: "POST",
@@ -310,7 +310,7 @@ describe("bundled rendezvous node: env, secret alignment and per-network toggle"
       headers: headers(),
     });
     expect(rotation.statusCode).toBe(409);
-    expect(rotation.json()).toMatchObject({ code: "conflict" });
+    expect(rotation.json()).toMatchObject({ code: "secret_locked_by_rendezvous" });
   });
 
   it("rejects enabling without endpoints and lets members read the card", async () => {
@@ -373,7 +373,7 @@ describe("bundled rendezvous node: disabled deployment", () => {
       payload: { useRendezvous: true },
     });
     expect(refused.statusCode).toBe(409);
-    expect(refused.json()).toMatchObject({ code: "conflict" });
+    expect(refused.json()).toMatchObject({ code: "rendezvous_not_configured" });
 
     const align = await test.app.inject({
       method: "POST",

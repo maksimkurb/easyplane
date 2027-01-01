@@ -136,7 +136,7 @@ describe("AuditPage", () => {
       ).toBe(true)
     })
     expect(
-      rowTexts().some((row) => row.includes("Admin approved owrt-h1"))
+      rowTexts().some((row) => row.includes("Admin accepted owrt-h1"))
     ).toBe(true)
     expect(rowTexts().some((row) => row.includes("Admin signed in"))).toBe(true)
 
@@ -179,7 +179,7 @@ describe("AuditPage", () => {
       )
     })
     expect(
-      rowTexts().some((row) => row.includes("Admin approved owrt-h1"))
+      rowTexts().some((row) => row.includes("Admin accepted owrt-h1"))
     ).toBe(true)
   })
 
@@ -236,7 +236,7 @@ describe("AuditPage", () => {
     expect(screen.getByText("Today")).toBeInTheDocument()
     expect(screen.getByText("Yesterday")).toBeInTheDocument()
     const reports = rowTexts().filter((row) =>
-      row.includes("reported a route that is not approved")
+      row.includes("reported a route that is not accepted")
     )
     expect(reports).toHaveLength(1)
   })

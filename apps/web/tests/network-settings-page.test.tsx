@@ -53,6 +53,8 @@ const NETWORK = {
     privateMode: false,
     networkName: null,
   },
+  derp: { enabled: false, urls: [], suggestedUrls: [], blockers: [] },
+  capabilities: [],
   peerPlan: {
     hubEndpoints: 0,
     rawPeers: 0,
@@ -141,114 +143,122 @@ function stubApi() {
   return calls
 }
 
+const patches = (calls: { url: string; init?: RequestInit }[]) =>
+  calls
+    .filter((entry) => entry.init?.method === "PATCH")
+    .map((entry) => JSON.parse(String(entry.init?.body)) as unknown)
+
 describe("NetworkSettingsPage", () => {
   afterEach(async () => {
     window.localStorage.clear()
+    window.history.replaceState({}, "", "/")
     await i18n.changeLanguage("en")
   })
 
-  it("uses one section nav and a single save model for text fields", async () => {
+  it("gives every section its own address", async () => {
+    stubApi()
+    renderWithProviders(
+      <NetworkSettingsPage networkId={NETWORK_ID} section="security" />
+    )
+    const nav = await screen.findByRole("navigation", {
+      name: "Settings sections",
+    })
+    expect(
+      within(nav)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href"))
+    ).toEqual(
+      ["general", "connection", "names", "security", "experts"].map(
+        (id) => `/networks/${NETWORK_ID}/settings/${id}`
+      )
+    )
+    expect(within(nav).getByRole("link", { name: "Security" })).toHaveAttribute(
+      "aria-current",
+      "page"
+    )
+    expect(
+      screen.getByRole("region", { name: "Security" })
+    ).toBeInTheDocument()
+  })
+
+  it("shows the first section for an unknown address", async () => {
+    stubApi()
+    renderWithProviders(
+      <NetworkSettingsPage networkId={NETWORK_ID} section="nope" />
+    )
+    expect(
+      await screen.findByRole("region", { name: "General" })
+    ).toBeInTheDocument()
+  })
+
+  it("saves the name only when asked to", async () => {
     const calls = stubApi()
     const user = userEvent.setup()
     renderWithProviders(<NetworkSettingsPage networkId={NETWORK_ID} />)
 
-    const nav = await screen.findByRole("navigation", {
-      name: "Settings sections",
-    })
-    expect(
-      within(nav).getByRole("button", { name: "General" })
-    ).toHaveAttribute("aria-current", "page")
-    expect(screen.getAllByText("homelab-7f3a91").length).toBeGreaterThan(0)
-
-    const name = await screen.findByLabelText("Display name")
+    const name = await screen.findByLabelText("Name")
     await user.clear(name)
     await user.type(name, "Home network")
-
     expect(screen.getByText("Unsaved changes")).toBeInTheDocument()
+    expect(patches(calls)).toEqual([])
     await user.click(screen.getByRole("button", { name: "Save changes" }))
-
-    await waitFor(() => {
-      const patch = calls.find((entry) => entry.init?.method === "PATCH")
-      expect(patch).toBeDefined()
-      expect(JSON.parse(String(patch?.init?.body))).toMatchObject({
-        name: "Home network",
-      })
-    })
+    await waitFor(() =>
+      expect(patches(calls)).toEqual([{ name: "Home network" }])
+    )
   })
 
-  it("shows invite status without the one-time token warning", async () => {
+  it("lists working links and only counts the ones that ended", async () => {
     stubApi()
-    const user = userEvent.setup()
-    renderWithProviders(<NetworkSettingsPage networkId={NETWORK_ID} />)
-
-    const nav = await screen.findByRole("navigation", {
-      name: "Settings sections",
-    })
-    await user.click(within(nav).getByRole("button", { name: "Invites" }))
-
+    renderWithProviders(
+      <NetworkSettingsPage networkId={NETWORK_ID} section="security" />
+    )
     expect(await screen.findByText("Family phones")).toBeInTheDocument()
-    expect(screen.getByText(/1 of 5 used/)).toBeInTheDocument()
-    expect(screen.queryByText(/New devices need approval/)).toBeNull()
-    // An exhausted link shows its status instead of a misleading expiry date.
-    expect(screen.getByText("Old tablet")).toBeInTheDocument()
-    expect(screen.getByText(/This link no longer works/)).toBeInTheDocument()
-    expect(screen.queryByText(/Copy the token now/i)).not.toBeInTheDocument()
+    expect(screen.getByText(/Shared, 1 of 5 joined/)).toBeInTheDocument()
+    expect(screen.queryByText("Old tablet")).toBeNull()
     expect(
-      screen.getByRole("button", { name: "Create invite with Add device" })
+      screen.getByText("1 more link no longer works")
     ).toBeInTheDocument()
   })
 
-  it("requires the network name before deleting and keeps Cancel as the default", async () => {
+  it("opens the delete dialog from its address and asks for the name", async () => {
     stubApi()
+    window.history.replaceState(
+      {},
+      "",
+      `/networks/${NETWORK_ID}/settings/general?delete=1`
+    )
     const user = userEvent.setup()
-    renderWithProviders(<NetworkSettingsPage networkId={NETWORK_ID} />)
+    renderWithProviders(
+      <NetworkSettingsPage networkId={NETWORK_ID} section="general" />
+    )
 
-    const nav = await screen.findByRole("navigation", {
-      name: "Settings sections",
+    const dialog = await screen.findByRole("dialog", {
+      name: "Delete network “Home lab”?",
     })
-    await user.click(within(nav).getByRole("button", { name: "Danger zone" }))
-    await user.click(screen.getByRole("button", { name: "Delete network" }))
-
-    expect(await screen.findByText("Delete this network?")).toBeInTheDocument()
-    const dialog = screen.getByRole("dialog")
-    expect(
-      within(dialog).getByText(/disconnects all 1 devices/i)
-    ).toBeInTheDocument()
-
     const confirm = within(dialog).getByRole("button", {
       name: "Delete network",
     })
     expect(confirm).toBeDisabled()
-
-    const field = within(dialog).getByPlaceholderText("Home lab")
-    await user.type(field, "Home lab")
+    await user.type(
+      within(dialog).getByLabelText(/type the network name/),
+      "Home lab"
+    )
     expect(confirm).toBeEnabled()
-    expect(
-      within(dialog).getByRole("button", { name: "Cancel" })
-    ).toBeInTheDocument()
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }))
+    await waitFor(() => expect(window.location.search).toBe(""))
   })
 
-  it("keeps jargon out of the connectivity and DNS sections", async () => {
+  it("keeps jargon out of everything but the expert section", async () => {
     stubApi()
-    const user = userEvent.setup()
-    renderWithProviders(<NetworkSettingsPage networkId={NETWORK_ID} />)
-
-    const nav = await screen.findByRole("navigation", {
-      name: "Settings sections",
-    })
-    await user.click(within(nav).getByRole("button", { name: "Connectivity" }))
-
-    expect(
-      await screen.findByText("Direct connections only")
-    ).toBeInTheDocument()
-    expect(screen.queryByText(/p2p_only/)).not.toBeInTheDocument()
-    expect(
-      screen.queryByText(/never sent back to that device/)
-    ).not.toBeInTheDocument()
-    expect(screen.queryByText(/turned on from any device page/i)).toBeNull()
-
-    await user.click(within(nav).getByRole("button", { name: "DNS" }))
-    expect(await screen.findByText(/Device names/)).toBeInTheDocument()
-    expect(screen.queryByText(/database index/)).not.toBeInTheDocument()
+    for (const section of ["general", "connection", "names", "security"]) {
+      const view = renderWithProviders(
+        <NetworkSettingsPage networkId={NETWORK_ID} section={section} />
+      )
+      const region = await screen.findByRole("region")
+      expect(region.textContent).not.toMatch(
+        /p2p|rendezvous|DERP|anchor|credential|secret|CIDR|hub\b/i
+      )
+      view.unmount()
+    }
   })
 })

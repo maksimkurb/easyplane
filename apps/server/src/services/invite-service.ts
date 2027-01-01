@@ -106,6 +106,7 @@ export class InviteService {
         conflict(
           "this credentials network has no anchor yet: the first device must be an anchor " +
             "(it holds the network secret and publishes the trusted credential list)",
+          "invite_anchor_required",
         );
       }
     }

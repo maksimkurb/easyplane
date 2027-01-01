@@ -159,9 +159,8 @@ panel's white/60 text.
 
 - **Devices / Pending approvals** share `DevicesPage`; the pending variant sets
   `pendingOnly`.
-- **Invites** has no standalone route in the app. The `Pages/Invites` story
-  mounts `AddDeviceDialog` inside `AppShell`, because invites are created from
-  the network header and the setup checklist.
+- **Network states** (`Pages/NetworkStates`) override the fixtures per story:
+  no meeting point, backup path blockers, a device that asks to join, QR phones.
 - **Device detail** needs the `<Route>` wrapper described above.
 - **Login** is shown inside the shell decorator only for convenience; it is
   normally rendered outside `AppShell`, which the story mirrors.

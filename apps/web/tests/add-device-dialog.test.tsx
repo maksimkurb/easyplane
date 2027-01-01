@@ -1,8 +1,9 @@
+import { useState } from "react"
 import { describe, expect, it } from "vitest"
-import { screen, waitFor, within } from "@testing-library/react"
+import { act, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
-import type { GetNetwork200 } from "@/api/generated/model"
+import type { GetNetwork200, ListDevices200Item } from "@/api/generated/model"
 import { AddDeviceDialog } from "@/components/invites/add-device-dialog"
 import { renderWithProviders } from "./test-utils"
 
@@ -52,6 +53,8 @@ const NETWORK = {
     privateMode: false,
     networkName: null,
   },
+  derp: { enabled: false, urls: [], suggestedUrls: [], blockers: [] },
+  capabilities: [],
   peerPlan: {
     hubEndpoints: 0,
     rawPeers: 0,
@@ -74,6 +77,13 @@ const PENDING_DEVICE = {
   advertisedEndpoints: [],
   isHub: false,
   inviteId: "invite-1",
+  os: { type: "android", distribution: "Android", version: "15" },
+  easytierVersion: "2.7.2",
+  sourceIp: "198.51.100.7",
+  ownerUserId: null,
+  effectiveRole: "member",
+  tags: [],
+  capabilities: [],
   createdAt: new Date().toISOString(),
 }
 
@@ -87,11 +97,16 @@ const UNRELATED_PENDING = {
   inviteId: "invite-old",
 }
 
-function stubApi({ devices = [] }: { devices?: unknown[] } = {}) {
+function stubApi() {
+  let maxUses: number | null = 1
   const calls: { url: string; init?: RequestInit }[] = []
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
     calls.push({ url, init })
+    if (url.endsWith("/invites") && init?.method === "POST") {
+      maxUses = (JSON.parse(String(init.body)) as { maxUses: number | null })
+        .maxUses
+    }
     const body = url.endsWith("/api/auth/me")
       ? ADMIN
       : url.endsWith("/api/config")
@@ -102,10 +117,10 @@ function stubApi({ devices = [] }: { devices?: unknown[] } = {}) {
             bootstrapAvailable: false,
             providers: [],
           }
-        : url.includes("/api/devices/") && url.endsWith("/approve")
+        : url.includes("/api/devices/") && /\/(approve|block)$/.test(url)
           ? {}
           : url.startsWith("/api/devices")
-            ? devices
+            ? []
             : url.endsWith(`/api/networks/${NETWORK_ID}/invites`)
               ? {
                   invite: {
@@ -115,7 +130,7 @@ function stubApi({ devices = [] }: { devices?: unknown[] } = {}) {
                     role: "member",
                     createdAt: "2026-01-01T00:00:00.000Z",
                     expiresAt: null,
-                    maxUses: 25,
+                    maxUses,
                     uses: 0,
                     reusable: true,
                     remainingUses: 25,
@@ -134,136 +149,172 @@ function stubApi({ devices = [] }: { devices?: unknown[] } = {}) {
   return calls
 }
 
+const device = (overrides: object = {}) =>
+  ({ ...PENDING_DEVICE, ...overrides }) as unknown as ListDevices200Item
+
+/** The dialog inside a parent whose device list a test can change. */
+function open(network = NETWORK) {
+  let setDevices: (devices: ListDevices200Item[]) => void = () => undefined
+  function Parent() {
+    const [devices, set] = useState<ListDevices200Item[]>([])
+    setDevices = set
+    return (
+      <AddDeviceDialog
+        devices={devices}
+        network={network}
+        onClose={() => undefined}
+      />
+    )
+  }
+  renderWithProviders(<Parent />)
+  return (devices: ListDevices200Item[]) => act(() => setDevices(devices))
+}
+
+const posts = (calls: { url: string; init?: RequestInit }[], end: string) =>
+  calls.filter(
+    (entry) => entry.init?.method === "POST" && entry.url.endsWith(end)
+  )
+
 describe("AddDeviceDialog", () => {
+  it("creates a one-device link as soon as the system is picked", async () => {
+    const calls = stubApi()
+    const user = userEvent.setup()
+    open()
+
+    await user.click(await screen.findByRole("button", { name: "Linux" }))
+    expect(
+      await screen.findByText(/install\.sh \| sudo sh -s -- '.*ep_inv_test'/)
+    ).toBeInTheDocument()
+    expect(screen.getByText("Waiting for the device")).toBeInTheDocument()
+    expect(JSON.parse(String(posts(calls, "/invites")[0]?.init?.body))).toEqual(
+      { maxUses: 1, expiresInHours: 168 }
+    )
+
+    // Another system: the same link, and nothing of the first choice is left.
+    await user.click(screen.getByRole("button", { name: "Back" }))
+    await user.click(screen.getByRole("button", { name: /Another way/ }))
+    await user.click(screen.getByRole("button", { name: "Docker" }))
+    expect(await screen.findByText(/^docker run/)).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Back" }))
+    await user.click(screen.getByRole("button", { name: "Linux" }))
+    expect(screen.queryByText(/^docker run/)).toBeNull()
+    expect(posts(calls, "/invites")).toHaveLength(1)
+  })
+
   it("maps custom uses and never-expiry onto the invite API", async () => {
     const calls = stubApi()
     const user = userEvent.setup()
-    renderWithProviders(
-      <AddDeviceDialog network={NETWORK} onOpenChange={() => undefined} open />
-    )
+    open()
 
-    const uses = await screen.findByRole("radiogroup", { name: "Can be used" })
+    await user.click(await screen.findByRole("button", { name: "Change" }))
+    const uses = screen.getByRole("radiogroup", { name: "Can be used" })
     await user.click(within(uses).getByRole("radio", { name: "Custom" }))
-    const customUses = screen.getByRole("spinbutton", { name: "Maximum uses" })
-    await user.clear(customUses)
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Choose 1–10000 devices."
-    )
-    await user.type(customUses, "25")
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
-
-    const expires = screen.getByRole("radiogroup", { name: "Expires" })
-    await user.click(within(expires).getByRole("radio", { name: "Never" }))
-
-    expect(
-      screen.getByText("Up to 25 devices · never expires")
-    ).toBeInTheDocument()
-
-    await user.click(screen.getByRole("button", { name: "Create invite" }))
-
-    await waitFor(() => {
-      const call = calls.find(
-        (entry) =>
-          entry.url.endsWith("/invites") && entry.init?.method === "POST"
+    const custom = screen.getByRole("spinbutton", { name: "Maximum uses" })
+    await user.clear(custom)
+    expect(screen.getByRole("alert")).toHaveTextContent("1–10000")
+    expect(screen.getByRole("button", { name: "Linux" })).toBeDisabled()
+    await user.type(custom, "25")
+    await user.click(
+      within(screen.getByRole("radiogroup", { name: "Expires" })).getByRole(
+        "radio",
+        { name: "Never" }
       )
-      expect(call).toBeDefined()
-      const body = JSON.parse(String(call?.init?.body)) as Record<
-        string,
-        unknown
-      >
-      expect(body).toMatchObject({ maxUses: 25, expiresInHours: null })
-    })
-
-    // The token is shown once, and step 2 waits for the device.
-    expect(
-      await screen.findByRole("button", { name: "Done" })
-    ).toBeInTheDocument()
-    expect(screen.getAllByText(/ep_inv_test/).length).toBeGreaterThan(0)
-    expect(
-      screen.getByText(/Waiting for the device to connect/)
-    ).toBeInTheDocument()
-    expect(
-      screen.queryByText(/Create the invite to get the command/)
-    ).not.toBeInTheDocument()
-  })
-
-  it("asks what the device is and explains the missing installer", async () => {
-    stubApi()
-    const user = userEvent.setup()
-    renderWithProviders(
-      <AddDeviceDialog network={NETWORK} onOpenChange={() => undefined} open />
     )
-
-    expect(
-      await screen.findByRole("radio", { name: /Computer or server/ })
-    ).toBeChecked()
-    expect(screen.getByRole("radio", { name: /Router/ })).toBeInTheDocument()
-    expect(screen.getByRole("radio", { name: /Phone/ })).toBeInTheDocument()
-
-    const installed = screen.getByRole("radiogroup", {
-      name: "Is EasyTier already installed?",
-    })
-    expect(
-      within(installed).getByRole("radio", { name: "Already installed" })
-    ).toBeChecked()
-    await user.click(
-      within(installed).getByRole("radio", { name: "Not installed yet" })
-    )
-    expect(
-      screen.getByText(/Automatic install scripts are not available yet/)
-    ).toBeInTheDocument()
-
-    // A phone gets app instructions, not the install warning.
-    await user.click(screen.getByRole("radio", { name: /Phone/ }))
-    expect(
-      screen.queryByText(/Automatic install scripts are not available yet/)
-    ).not.toBeInTheDocument()
-  })
-
-  it("turns the waiting state into an approval action once the device appears", async () => {
-    const calls = stubApi({ devices: [PENDING_DEVICE] })
-    const user = userEvent.setup()
-    renderWithProviders(
-      <AddDeviceDialog network={NETWORK} onOpenChange={() => undefined} open />
-    )
-
-    await user.click(
-      await screen.findByRole("button", { name: "Create invite" })
-    )
-
-    expect(
-      await screen.findByText("Device joined — approve it")
-    ).toBeInTheDocument()
-    expect(screen.getByText("pixel-8")).toBeInTheDocument()
-
-    await user.click(screen.getByRole("button", { name: "Approve device" }))
+    await user.click(screen.getByRole("button", { name: "Linux" }))
     await waitFor(() =>
       expect(
-        calls.some((entry) =>
-          entry.url.endsWith("/api/devices/device-pending/approve")
-        )
-      ).toBe(true)
+        JSON.parse(String(posts(calls, "/invites")[0]?.init?.body))
+      ).toMatchObject({ maxUses: 25, expiresInHours: null })
     )
-    expect(await screen.findByText("Device connected")).toBeInTheDocument()
   })
 
-  it("ignores a pending device that joined with another invite", async () => {
-    const calls = stubApi({ devices: [UNRELATED_PENDING] })
+  it("asks about the new device in the window and lets it in only after yes", async () => {
+    const calls = stubApi()
     const user = userEvent.setup()
-    renderWithProviders(
-      <AddDeviceDialog network={NETWORK} onOpenChange={() => undefined} open />
-    )
+    const setDevices = open()
+    await user.click(await screen.findByRole("button", { name: "Linux" }))
+    await screen.findByText("Waiting for the device")
 
-    await user.click(
-      await screen.findByRole("button", { name: "Create invite" })
-    )
+    setDevices([device()])
+    expect(await screen.findByText("Is this your device?")).toBeInTheDocument()
+    expect(screen.getByText("pixel-8")).toBeInTheDocument()
+    expect(screen.getByText("198.51.100.7")).toBeInTheDocument()
+    expect(posts(calls, "/approve")).toHaveLength(0)
+
+    await user.click(screen.getByRole("button", { name: "Yes, accept" }))
     await waitFor(() =>
-      expect(calls.some((entry) => entry.url.includes("/api/devices"))).toBe(
-        true
-      )
+      expect(posts(calls, "/api/devices/device-pending/approve")).toHaveLength(1)
     )
-    expect(screen.queryByText("Device joined — approve it")).toBeNull()
-    expect(screen.queryByText(/old-router/)).toBeNull()
-    expect(screen.queryByRole("button", { name: "Approve device" })).toBeNull()
+    setDevices([device({ state: "approved" })])
+    expect(
+      await screen.findByText("pixel-8 is in your network")
+    ).toBeInTheDocument()
+  })
+
+  it("turns a stranger away", async () => {
+    const calls = stubApi()
+    const user = userEvent.setup()
+    const setDevices = open()
+    await user.click(await screen.findByRole("button", { name: "Linux" }))
+    await screen.findByText("Waiting for the device")
+    setDevices([device()])
+    await user.click(await screen.findByRole("button", { name: "Not mine" }))
+    await waitFor(() => expect(posts(calls, "/block")).toHaveLength(1))
+    setDevices([device({ state: "blocked" })])
+    expect(await screen.findByText("Device declined")).toBeInTheDocument()
+    expect(screen.getByText(/single-use and no longer works/)).toBeInTheDocument()
+  })
+
+  it("shows the answer someone else gave instead of asking", async () => {
+    stubApi()
+    const user = userEvent.setup()
+    const setDevices = open()
+    await user.click(await screen.findByRole("button", { name: "Linux" }))
+    await screen.findByText("Waiting for the device")
+    setDevices([device({ state: "approved" })])
+    expect(
+      await screen.findByText("pixel-8 is in your network")
+    ).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Yes, accept" })).toBeNull()
+  })
+
+  it.each([
+    ["version_too_old", "unsupported", "Needs a newer version"],
+    ["version_unknown", "unknown", "Version unknown"],
+  ])(
+    "explains why the backup path keeps a device out (%s)",
+    async (reason, status, heading) => {
+      stubApi()
+      const user = userEvent.setup()
+      const setDevices = open({
+        ...NETWORK,
+        derp: { ...NETWORK.derp, enabled: true },
+      })
+      await user.click(await screen.findByRole("button", { name: "Linux" }))
+      await screen.findByText("Waiting for the device")
+      setDevices([
+        device({
+          easytierVersion: null,
+          capabilities: [
+            { feature: "derp", status, reason, requiredVersion: "2.7.2" },
+          ],
+        }),
+      ])
+      expect((await screen.findAllByText(heading)).length).toBeGreaterThan(0)
+      expect(screen.getByText(/needs EasyTier 2\.7\.2/)).toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: "Yes, accept" })).toBeNull()
+      expect(screen.getByRole("button", { name: "Not mine" })).toBeEnabled()
+    }
+  )
+
+  it("ignores a pending device that joined with another link", async () => {
+    stubApi()
+    const user = userEvent.setup()
+    const setDevices = open()
+    await user.click(await screen.findByRole("button", { name: "Linux" }))
+    await screen.findByText("Waiting for the device")
+    setDevices([device(UNRELATED_PENDING)])
+    expect(screen.getByText("Waiting for the device")).toBeInTheDocument()
+    expect(screen.queryByText("Is this your device?")).toBeNull()
   })
 })

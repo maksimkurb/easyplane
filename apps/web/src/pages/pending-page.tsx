@@ -20,6 +20,7 @@ import { LoadError } from "@/components/shared/load-error"
 import { PageHeader } from "@/components/shared/page-header"
 import {
   Empty,
+  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -79,7 +80,10 @@ export function PendingPage() {
 
   return (
     <PageContainer className="py-6 sm:py-8">
-      <PageHeader title={t("devicesGlobal.pendingTitle")} />
+      <PageHeader
+        description={t("networkUi.decisions.pageHint")}
+        title={t("devicesGlobal.pendingTitle")}
+      />
       {failed ? (
         <LoadError
           onRetry={() => {
@@ -101,6 +105,9 @@ export function PendingPage() {
               <CheckCircle2Icon />
             </EmptyMedia>
             <EmptyTitle>{t("devicesGlobal.emptyPending")}</EmptyTitle>
+            <EmptyDescription>
+              {t("devicesGlobal.emptyPendingHint")}
+            </EmptyDescription>
           </EmptyHeader>
         </Empty>
       ) : (

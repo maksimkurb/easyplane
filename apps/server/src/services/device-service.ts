@@ -2092,7 +2092,7 @@ export class DeviceService {
     }
     const taken = await takenDnsNames(this.options.db, network.id, device.id);
     if (taken.some((name) => name.toLowerCase() === label)) {
-      conflict(`the name "${label}" is already used in this network`);
+      conflict(`the name "${label}" is already used in this network`, "name_taken");
     }
     const previous = device.dnsName;
     const updated = await updateDevice(this.options.db, deviceId, { dnsName: label });

@@ -91,7 +91,7 @@ describe("WireGuard portal card states", () => {
       screen.getByRole("button", { name: /Show shared configuration/i })
     ).toBeInTheDocument()
     // Per-client management is not offered at all on this generation.
-    expect(screen.queryByRole("button", { name: /Add WireGuard client/i })).toBeNull()
+    expect(screen.queryByRole("button", { name: /Add a phone by QR code/i })).toBeNull()
     expect(screen.getByLabelText("Client subnet")).toHaveValue("10.14.14.0/24")
     expect(screen.getByText(/--vpn-portal wg:\/\/0\.0\.0\.0:11013/)).toBeInTheDocument()
   })
@@ -133,7 +133,7 @@ describe("WireGuard portal card states", () => {
     ).toBeInTheDocument()
     expect(screen.queryByLabelText("Client subnet")).toBeNull()
     expect(
-      await screen.findByRole("button", { name: /Add WireGuard client/i })
+      await screen.findByRole("button", { name: /Add a phone by QR code/i })
     ).toBeInTheDocument()
   })
 
@@ -204,7 +204,7 @@ describe("WireGuard portal card states", () => {
       await screen.findByRole("button", { name: /Show shared configuration/i })
     )
     expect(
-      await screen.findByText(/Portal address pool: 10\.14\.14\.0\/24/i)
+      await screen.findByText(/Phone addresses: 10\.14\.14\.0\/24/i)
     ).toBeInTheDocument()
     expect(screen.getByRole("img", { name: /QR code/i })).toBeInTheDocument()
     expect(screen.getByText(/Connected clients: 1/i)).toBeInTheDocument()

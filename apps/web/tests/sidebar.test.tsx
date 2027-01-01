@@ -78,19 +78,17 @@ describe("Sidebar", () => {
     expect(
       await screen.findByRole("link", { name: "Networks" })
     ).toHaveAttribute("href", "/networks")
-    expect(screen.getByRole("link", { name: "Devices" })).toHaveAttribute(
-      "href",
-      "/devices"
-    )
     expect(
       await screen.findByRole("link", { name: "Home lab" })
     ).toHaveAttribute("href", `/networks/${network.id}`)
+    // With one network its own page already lists every device.
+    expect(screen.queryByRole("link", { name: "All devices" })).toBeNull()
     expect(
       await screen.findByRole("link", { name: "Log" })
     ).toHaveAttribute("href", "/audit")
 
     const approvals = screen.getByRole("link", {
-      name: "Needs attention, 3 waiting",
+      name: "Waiting for a decision, 3 waiting",
     })
     expect(await within(approvals).findByText("3")).toBeInTheDocument()
 

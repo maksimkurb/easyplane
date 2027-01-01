@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useLocation } from "wouter"
-import { ChevronDownIcon, SparklesIcon } from "lucide-react"
+import { SparklesIcon } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
@@ -15,12 +15,12 @@ import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { errorText } from "@/lib/error-text"
 
 type FieldError =
   | "nameRequired"
@@ -126,13 +126,11 @@ function NewNetworkWizard({
   const networksQuery = useListNetworks()
   const existing = networksQuery.data?.data ?? []
 
-  const [step, setStep] = useState<1 | 2>(1)
   // `null` means "use the best suggestion", so the suggestion can follow the
   // network list when it finishes loading without a setState-in-effect.
   const [nameInput, setNameInput] = useState<string | null>(null)
   const [cidrInput, setCidrInput] = useState<string | null>(null)
-  const [advancedOpen, setAdvancedOpen] = useState(false)
-  const reviewHeading = useRef<HTMLHeadingElement>(null)
+  const [rangeOpen, setRangeOpen] = useState(false)
 
   const suggestedName = config?.orgName
     ? t("newNetwork.suggestion", { org: config.orgName })
@@ -143,7 +141,7 @@ function NewNetworkWizard({
 
   const rangeError = validateRange(cidr, existing)
   const nameError = name.trim() === "" ? "nameRequired" : null
-  const canContinue = nameError === null && rangeError === null
+  const canCreate = nameError === null && rangeError === null
 
   const overlappingName =
     rangeError === "rangeOverlap"
@@ -169,83 +167,57 @@ function NewNetworkWizard({
         onOpenChange(false)
         navigate(`/networks/${response.data.id}?addDevice=1`)
       },
-      onError: (error) =>
-        toast.error(error instanceof Error ? error.message : t("common.error")),
+      onError: (error) => {
+        toast.error(errorText(t, error))
+      },
     },
   })
 
-  useEffect(() => {
-    if (step === 2) reviewHeading.current?.focus()
-  }, [step])
-
-  const errorText = (error: FieldError, fieldName?: string) =>
-    t(`newNetwork.error.${error}`, { name: fieldName ?? overlappingName ?? "" })
+  const errorTextFor = (error: FieldError) =>
+    t(`newNetwork.error.${error}`, { name: overlappingName ?? "" })
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent size="md">
+      <DialogContent size="sm">
         <DialogHeader>
           <DialogTitle>{t("newNetwork.title")}</DialogTitle>
-          <DialogDescription>{t("newNetwork.description")}</DialogDescription>
         </DialogHeader>
-
-        <ol
-          aria-label={t("newNetwork.stepLabel", { current: step, total: 2 })}
-          className="flex items-center gap-2 text-xs font-medium"
+        <form
+          className="flex flex-col gap-4"
+          id="new-network"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (canCreate && !createNetwork.isPending) {
+              createNetwork.mutate({
+                data: { name: name.trim(), ipv4Cidr: cidr.trim() },
+              })
+            }
+          }}
         >
-          {step === 1 ? (
-            <li aria-current="step" className="text-foreground">
-              1. {t("newNetwork.stepBasics")}
-            </li>
-          ) : (
-            <li className="text-fg-3">1. {t("newNetwork.stepBasics")}</li>
-          )}
-          <li aria-hidden="true" className="h-px flex-1 bg-line" />
-          {step === 2 ? (
-            <li aria-current="step" className="text-foreground">
-              2. {t("newNetwork.stepReview")}
-            </li>
-          ) : (
-            <li className="text-fg-3">2. {t("newNetwork.stepReview")}</li>
-          )}
-        </ol>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-[13px] font-medium" htmlFor="new-network-name">
+              {t("newNetwork.name")}
+            </label>
+            <Input
+              aria-describedby="new-network-name-hint"
+              aria-invalid={nameError !== null}
+              autoFocus
+              id="new-network-name"
+              maxLength={120}
+              onChange={(event) => setNameInput(event.target.value)}
+              placeholder={t("newNetwork.namePlaceholder")}
+              value={name}
+            />
+            <span
+              className={`text-[13px] ${nameError ? "text-err" : "text-fg-3"}`}
+              id="new-network-name-hint"
+              role={nameError ? "alert" : undefined}
+            >
+              {nameError ? errorTextFor(nameError) : t("newNetwork.nameHint")}
+            </span>
+          </div>
 
-        {step === 1 ? (
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <label
-                className="text-[13px] font-medium"
-                htmlFor="new-network-name"
-              >
-                {t("newNetwork.name")}
-              </label>
-              <Input
-                aria-describedby={
-                  nameError ? "new-network-name-error" : undefined
-                }
-                aria-invalid={nameError !== null}
-                autoFocus
-                id="new-network-name"
-                maxLength={120}
-                onChange={(event) => setNameInput(event.target.value)}
-                placeholder={t("newNetwork.namePlaceholder")}
-                value={name}
-              />
-              {nameError ? (
-                <span
-                  className="text-xs text-err"
-                  id="new-network-name-error"
-                  role="alert"
-                >
-                  {errorText(nameError)}
-                </span>
-              ) : (
-                <span className="text-xs text-fg-3">
-                  {t("newNetwork.nameHint")}
-                </span>
-              )}
-            </div>
-
+          {rangeOpen ? (
             <div className="flex flex-col gap-1.5">
               <label
                 className="text-[13px] font-medium"
@@ -255,9 +227,7 @@ function NewNetworkWizard({
               </label>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Input
-                  aria-describedby={
-                    rangeError ? "new-network-range-error" : undefined
-                  }
+                  aria-describedby="new-network-range-hint"
                   aria-invalid={rangeError !== null}
                   className="font-mono sm:flex-1"
                   id="new-network-range"
@@ -265,7 +235,6 @@ function NewNetworkWizard({
                   value={cidr}
                 />
                 <Button
-                  className="max-sm:w-full"
                   onClick={() =>
                     setCidrInput(
                       suggestRange(
@@ -274,7 +243,6 @@ function NewNetworkWizard({
                       )
                     )
                   }
-                  size="sm"
                   type="button"
                   variant="outline"
                 >
@@ -282,104 +250,27 @@ function NewNetworkWizard({
                   {t("newNetwork.suggest")}
                 </Button>
               </div>
-              {rangeError ? (
-                <span
-                  className="text-xs text-err"
-                  id="new-network-range-error"
-                  role="alert"
-                >
-                  {errorText(rangeError, overlappingName)}
-                </span>
-              ) : (
-                <span className="text-xs text-fg-3">
-                  {t("newNetwork.rangeHint")}
-                </span>
-              )}
+              <span
+                className={`text-[13px] ${rangeError ? "text-err" : "text-fg-3"}`}
+                id="new-network-range-hint"
+                role={rangeError ? "alert" : undefined}
+              >
+                {rangeError ? errorTextFor(rangeError) : t("newNetwork.rangeHint")}
+              </span>
             </div>
-
-            <div className="overflow-hidden rounded-lg ring-1 ring-line">
+          ) : (
+            <p className="text-[13px] text-fg-3">
+              {t("newNetwork.auto")}{" "}
               <button
-                aria-expanded={advancedOpen}
-                className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-[13px] font-medium hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-                onClick={() => setAdvancedOpen((current) => !current)}
+                className="cursor-pointer font-medium text-brand-text underline underline-offset-2 max-sm:min-h-11"
+                onClick={() => setRangeOpen(true)}
                 type="button"
               >
-                <ChevronDownIcon
-                  aria-hidden="true"
-                  className={`size-4 text-fg-3 transition-transform ${advancedOpen ? "rotate-180" : ""}`}
-                />
-                {t("newNetwork.advanced")}
+                {t("networkUi.change")}
               </button>
-              {advancedOpen ? (
-                <div className="border-t border-line px-3 py-3">
-                  <dl className="grid gap-2 text-xs">
-                    <div>
-                      <dt className="text-fg-3">
-                        {t("newNetwork.networkName")}
-                      </dt>
-                      <dd className="font-mono">{t("newNetwork.generated")}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-fg-3">{t("newNetwork.secret")}</dt>
-                      <dd className="font-mono">{t("newNetwork.generated")}</dd>
-                    </div>
-                  </dl>
-                  <p className="mt-2 text-xs text-fg-3">
-                    {t("newNetwork.advancedHint")}
-                  </p>
-                </div>
-              ) : null}
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-4">
-            <div>
-              <h3
-                className="text-[15px] font-semibold outline-none"
-                ref={reviewHeading}
-                tabIndex={-1}
-              >
-                {t("newNetwork.reviewTitle")}
-              </h3>
-              <p className="mt-0.5 text-xs text-fg-3">
-                {t("newNetwork.reviewHint")}
-              </p>
-            </div>
-            <dl className="overflow-hidden rounded-lg ring-1 ring-line">
-              <div className="flex items-start gap-3 border-b border-line px-3 py-2.5">
-                <dt className="w-28 flex-none text-xs text-fg-3">
-                  {t("newNetwork.name")}
-                </dt>
-                <dd className="min-w-0 text-[13px] font-medium break-words">
-                  {name.trim()}
-                </dd>
-              </div>
-              <div className="flex items-start gap-3 border-b border-line px-3 py-2.5">
-                <dt className="w-28 flex-none text-xs text-fg-3">
-                  {t("newNetwork.range")}
-                </dt>
-                <dd className="min-w-0 font-mono text-[13px]">{cidr.trim()}</dd>
-              </div>
-              <div className="flex items-start gap-3 px-3 py-2.5">
-                <dt className="w-28 flex-none text-xs text-fg-3">
-                  {t("newNetwork.networkName")}
-                </dt>
-                <dd className="min-w-0 text-[13px] break-words">
-                  {t("newNetwork.generated")}
-                </dd>
-              </div>
-              <div className="flex items-start gap-3 border-t border-line px-3 py-2.5">
-                <dt className="w-28 flex-none text-xs text-fg-3">
-                  {t("newNetwork.secret")}
-                </dt>
-                <dd className="min-w-0 text-[13px] break-words">
-                  {t("newNetwork.generated")}
-                </dd>
-              </div>
-            </dl>
-          </div>
-        )}
-
+            </p>
+          )}
+        </form>
         <DialogFooter>
           <Button
             onClick={() => onOpenChange(false)}
@@ -388,39 +279,13 @@ function NewNetworkWizard({
           >
             {t("common.cancel")}
           </Button>
-          {step === 2 ? (
-            <Button
-              disabled={createNetwork.isPending}
-              onClick={() => setStep(1)}
-              type="button"
-              variant="ghost"
-            >
-              {t("newNetwork.back")}
-            </Button>
-          ) : null}
-          {step === 1 ? (
-            <Button
-              disabled={!canContinue}
-              onClick={() => setStep(2)}
-              type="button"
-            >
-              {t("newNetwork.next")}
-            </Button>
-          ) : (
-            <Button
-              disabled={createNetwork.isPending || !canContinue}
-              onClick={() =>
-                createNetwork.mutate({
-                  data: { name: name.trim(), ipv4Cidr: cidr.trim() },
-                })
-              }
-              type="button"
-            >
-              {createNetwork.isPending
-                ? t("common.loading")
-                : t("newNetwork.create")}
-            </Button>
-          )}
+          <Button
+            disabled={createNetwork.isPending || !canCreate}
+            form="new-network"
+            type="submit"
+          >
+            {t("newNetwork.create")}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

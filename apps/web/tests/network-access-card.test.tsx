@@ -2,14 +2,13 @@ import { describe, expect, it } from "vitest"
 import { screen } from "@testing-library/react"
 
 import i18n from "@/i18n"
-import type { GetNetwork200 } from "@/api/generated/model"
 import { NetworkSecuritySettings } from "@/components/network/network-security-card"
 import { DeviceRoleBadge } from "@/components/network-access-card"
+import { makeNetwork } from "./network-devices-page.fixtures"
 import { renderWithProviders } from "./test-utils"
 
-const NETWORK = {
+const NETWORK = makeNetwork({
   id: "8a2f1b0e-0000-4000-8000-000000000010",
-  useRendezvous: true,
   access: {
     mode: "credentials",
     anchors: 1,
@@ -19,53 +18,54 @@ const NETWORK = {
     expiringCredentials: 0,
     warnings: ["no_anchor_online", "only_one_anchor"],
   },
-} as unknown as GetNetwork200
+})
+
+const show = (network = NETWORK) =>
+  renderWithProviders(
+    <NetworkSecuritySettings
+      invites={[]}
+      network={network}
+      onAddDevice={() => undefined}
+    />
+  )
 
 describe("network security settings", () => {
-  it("shows the mode, counts and warnings without explanations", async () => {
+  it("names device keys by what they are for and keeps the warnings", async () => {
     await i18n.changeLanguage("en")
-    renderWithProviders(<NetworkSecuritySettings network={NETWORK} />)
-    expect(screen.getByText("Per-device credentials")).toBeInTheDocument()
-    expect(screen.getByText(/Anchors online: 0 of 1/)).toBeInTheDocument()
-    expect(screen.getByText(/No anchor is online/)).toBeInTheDocument()
-    expect(screen.getByText(/Only one anchor/)).toBeInTheDocument()
-    expect(screen.queryByText("Compare the two modes")).toBeNull()
-    expect(document.querySelector("details")).toBeNull()
+    show()
+    expect(
+      screen.getByText("Lock out a lost device for good")
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/The devices that let others in are offline/)
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText("Only one device lets others in")
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/anchor|credential/i)).toBeNull()
   })
 
   it("renders the same section in Russian", async () => {
     await i18n.changeLanguage("ru")
-    renderWithProviders(<NetworkSecuritySettings network={NETWORK} />)
-    expect(screen.getByText("Аутентификация устройств")).toBeInTheDocument()
-    expect(screen.getByText(/Anchor-ов онлайн: 0 из 1/)).toBeInTheDocument()
+    show()
     expect(
-      screen.getByText(/Ни одно опорное устройство не в сети/)
+      screen.getByText("Впускает остальных только одно устройство")
     ).toBeInTheDocument()
     await i18n.changeLanguage("en")
   })
 
-  it("does not render anchor warnings in shared-secret mode", async () => {
+  it("says why device keys are off limits while the backup path is on", async () => {
     await i18n.changeLanguage("en")
-    renderWithProviders(
-      <NetworkSecuritySettings
-        network={
-          {
-            ...NETWORK,
-            access: {
-              mode: "shared_secret",
-              anchors: 2,
-              onlineAnchors: 2,
-              members: 0,
-              activeCredentials: 0,
-              expiringCredentials: 0,
-              warnings: [],
-            },
-          } as unknown as GetNetwork200
-        }
-      />
+    show(
+      makeNetwork({
+        id: NETWORK.id,
+        derp: { ...NETWORK.derp, enabled: true },
+      })
     )
-    expect(screen.getByText("Shared secret")).toBeInTheDocument()
-    expect(screen.queryByText(/No anchor is online/)).not.toBeInTheDocument()
+    expect(
+      screen.getByText(/Doesn't work with the backup path via server/)
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/let others in are offline/)).toBeNull()
   })
 })
 
@@ -82,7 +82,7 @@ describe("device role badge", () => {
         />
       </div>
     )
-    expect(screen.getByText("Anchor")).toBeInTheDocument()
-    expect(screen.getByText("Member")).toBeInTheDocument()
+    expect(screen.getByText("Lets others in")).toBeInTheDocument()
+    expect(screen.getByText("Regular")).toBeInTheDocument()
   })
 })
