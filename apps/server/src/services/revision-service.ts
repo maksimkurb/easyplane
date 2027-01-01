@@ -61,6 +61,8 @@ export interface RevisionServiceOptions {
     network: Network,
     deviceId: string,
     policyVersion: number,
+    /** Exit selection of the revision being written (not stored yet). */
+    exitNodes: readonly string[],
   ) => Promise<acl.Acl | undefined>;
   rendezvousEndpoints?: readonly string[];
   logger: Logger;
@@ -380,7 +382,12 @@ export class RevisionService {
       const version = activePolicyVersion(network);
       if (version > 0) {
         try {
-          compiledAcl = await this.options.compileAcl(network, device.id, version);
+          compiledAcl = await this.options.compileAcl(
+            network,
+            device.id,
+            version,
+            config.exitNodes,
+          );
         } catch (error) {
           this.options.logger.warn("failed to compile a revision snapshot ACL", {
             deviceId: device.id,

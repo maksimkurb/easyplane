@@ -302,4 +302,24 @@ describe("who can reach whom matrix", () => {
       { index: 0, label: "everything", action: "allow" },
     ])
   })
+
+  it("honours an allow above a wider deny, replies included", () => {
+    const allow = { ...RULE, name: "home to eu", from: ["tag:home"], to: ["tag:eu"] }
+    const deny = {
+      ...RULE,
+      name: "block all",
+      action: "deny" as const,
+      from: ["*"],
+      to: ["*"],
+    }
+    const cell = (rules: AccessRule[], from: string, to: string) => {
+      const matrix = computeAccessMatrix(SUBJECTS, rules, DOCUMENT.chains)
+      const at = (label: string) =>
+        matrix.rows.findIndex((row) => row.label === label)
+      return matrix.cells[at(from)]![at(to)]!.status
+    }
+    expect(cell([allow, deny], "home", "eu")).toBe("allow")
+    expect(cell([allow, deny], "eu", "home")).toBe("deny")
+    expect(cell([deny, allow], "home", "eu")).toBe("deny")
+  })
 })

@@ -460,7 +460,9 @@ Notes and limits:
   client's `exit_nodes` (a panel revision, then a push). A value the client
   changes itself is kept as a deviation, survives panel restarts and later
   pushes, and is never written into revision history; the device page offers
-  **Use panel value** to revert it. Working egress still needs an OS route into
+  **Use panel value** to revert it. While access rules are on, the exit admits
+  only devices that selected it in the panel, and only to public addresses
+  (docs/POLICY.md §3.3); a local `exit_nodes` alone is dropped. Working egress still needs an OS route into
   the tunnel — see the OpenWrt section below.
 
 ### OpenWrt / Linux clients and exit nodes

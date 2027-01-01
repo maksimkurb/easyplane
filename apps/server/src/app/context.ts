@@ -162,9 +162,9 @@ export async function createAppContext(
     db,
     logger,
     rendezvousEndpoints: env.rendezvous.endpoints,
-    compileAcl: async (network, deviceId, policyVersion) => {
+    compileAcl: async (network, deviceId, policyVersion, exitNodes) => {
       if (!policies) return undefined;
-      return policies.compileForVersion(network, deviceId, policyVersion);
+      return policies.compileForVersion(network, deviceId, policyVersion, exitNodes);
     },
   });
   const push = new PushService({

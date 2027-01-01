@@ -529,4 +529,55 @@ describe("device revisions and client-side deviations", () => {
         JSON.stringify(value) === JSON.stringify([devices.user!.virtualIpv4]),
     );
   });
+
+  it("re-pushes the exit when the devices that may use it change", async () => {
+    const exit = devices.user!;
+    const source = `${devices.a!.virtualIpv4}/32`;
+    const admits = () =>
+      (clients.user.lastRun?.config.acl?.aclV1?.chains ?? [])
+        .flatMap((chain) => chain.rules)
+        .find((rule) => rule.name === "internet-exit-fwd")?.sourceIps ?? [];
+    const reach = async (deviceId: string, dstCidr: string) => {
+      const response = await test.app.inject({
+        method: "POST",
+        url: `/api/networks/${networkId}/policy/test`,
+        headers: headers(),
+        payload: { srcDeviceId: deviceId, dstCidr, port: 443, protocol: "tcp" },
+      });
+      return response.statusCode === 200
+        ? (response.json() as { reachability: { allowed: boolean } }).reachability.allowed
+        : (response.json() as { error: unknown }).error;
+    };
+
+    // Rules mode with no rule at all: the selection alone opens the internet.
+    const saved = await test.app.inject({
+      method: "PUT",
+      url: `/api/networks/${networkId}/policy`,
+      headers: headers(),
+      payload: { document: { version: 2, mode: "rules", rules: [] } },
+    });
+    expect(saved.statusCode).toBe(200);
+    await waitFor(admits, (list) => list.includes(source));
+    expect(await reach(devices.a!.id, "0.0.0.0/0")).toBe(true);
+    expect(await reach(devices.a!.id, "192.168.1.1/32")).toBe(false);
+    expect(await reach(devices.b!.id, "0.0.0.0/0")).not.toBe(true);
+
+    const withExit = (await revisions("a"))[0]!.revision;
+    expect((await setExit("a", null)).statusCode).toBe(200);
+    await waitFor(admits, (list) => !list.includes(source));
+
+    const rolledBack = await test.app.inject({
+      method: "POST",
+      url: `/api/devices/${devices.a!.id}/revisions/${withExit}/rollback`,
+      headers: headers(),
+    });
+    expect(rolledBack.statusCode).toBe(201);
+    await waitFor(admits, (list) => list.includes(source));
+
+    // A value the client sets by itself is no permission to use the exit.
+    clients.b.localExitNodes([exit.virtualIpv4!]);
+    await test.context.push.retry(devices.b!.id);
+    await test.context.push.retry(exit.id);
+    expect(admits()).toEqual([source]);
+  });
 });
