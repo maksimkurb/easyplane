@@ -110,20 +110,20 @@ describe("DevicesPage", () => {
     renderWithProviders(<DevicesPage />)
 
     expect(
-      await screen.findByRole("button", { name: "Approve pixel-8" })
+      await screen.findByRole("button", { name: "Accept pixel-8" })
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("button", { name: "Reject pixel-8" })
+      screen.getByRole("button", { name: "Decline pixel-8" })
     ).toBeInTheDocument()
 
-    await user.click(screen.getByRole("radio", { name: /^Waiting for approval/ }))
+    await user.click(screen.getByRole("radio", { name: /^Waiting for a decision/ }))
 
     await waitFor(() => {
       expect(
         screen.queryByRole("link", { name: /owrt-h1/i })
       ).not.toBeInTheDocument()
     })
-    expect(screen.getByRole("link", { name: /pixel-8/i })).toBeInTheDocument()
+    expect(screen.getByText("pixel-8 wants to join")).toBeInTheDocument()
   })
 
   it("counts only approved devices as online, like a network's list", async () => {

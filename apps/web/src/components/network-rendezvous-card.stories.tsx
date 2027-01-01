@@ -6,7 +6,7 @@ import { primaryNetwork, secondaryNetwork } from "../../.storybook/fixtures/netw
 const meta = {
   title: "Components/NetworkRendezvousCard",
   component: NetworkRendezvousCard,
-  args: { network: primaryNetwork, embedded: false },
+  args: { network: primaryNetwork },
   render: (args) => (
     <div className="max-w-2xl">
       <NetworkRendezvousCard {...args} />
@@ -20,5 +20,3 @@ type Story = StoryObj<typeof meta>
 export const Configured: Story = {}
 
 export const NotConfigured: Story = { args: { network: secondaryNetwork } }
-
-export const Embedded: Story = { args: { embedded: true } }

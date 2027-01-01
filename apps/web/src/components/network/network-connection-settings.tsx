@@ -9,6 +9,7 @@ import {
   useUpdateNetwork,
 } from "@/api/generated/easyplane"
 import type { GetNetwork200, UpdateNetworkBody } from "@/api/generated/model"
+import { OptionSelect } from "@/components/shared/option-select"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -24,6 +25,7 @@ import {
   type CompressionAlgo,
   type SettingsValues,
 } from "@/lib/device-network-settings"
+import { errorText } from "@/lib/error-text"
 
 /**
  * Network-level defaults for the inheritable EasyTier settings. Devices follow
@@ -61,7 +63,7 @@ export function NetworkConnectionSettings({
         })
       },
       onError: (error) =>
-        toast.error(error instanceof Error ? error.message : t("common.error")),
+        toast.error(errorText(t, error)),
     },
   })
 
@@ -92,18 +94,33 @@ export function NetworkConnectionSettings({
             label={t("deviceNetwork.fields.latencyFirst")}
             onChange={(checked) => updateSetting("latencyFirst", checked)}
           />
-          <ToggleRow
-            checked={current.p2pOnly}
-            disabled={!canManage}
-            label={t("deviceNetwork.fields.p2pOnly")}
-            onChange={(checked) => updateSetting("p2pOnly", checked)}
-          />
-          <ToggleRow
-            checked={current.disableP2p}
-            disabled={!canManage}
-            label={t("deviceNetwork.fields.disableP2p")}
-            onChange={(checked) => updateSetting("disableP2p", checked)}
-          />
+          <div className="flex flex-col gap-3 border-t border-line px-4 py-3 sm:flex-row sm:items-center sm:px-5">
+            <span className="flex-1 text-[13.5px] font-medium">{t("networkUi.experts.path")}</span>
+            <OptionSelect
+              aria-label={t("networkUi.experts.path")}
+              className="sm:w-72"
+              disabled={!canManage}
+              onValueChange={(value) =>
+                replace({
+                  ...current,
+                  p2pOnly: value === "direct",
+                  disableP2p: value === "relay",
+                })
+              }
+              options={(["auto", "direct", "relay"] as const).map((value) => ({
+                value,
+                label: t(`networkUi.experts.paths.${value}`),
+              }))}
+              value={
+                current.p2pOnly ? "direct" : current.disableP2p ? "relay" : "auto"
+              }
+            />
+          </div>
+          {current.p2pOnly ? (
+            <p className="border-t border-line px-4 py-2.5 text-[13px] text-warn sm:px-5">
+              {t("rendezvous.p2pOnlyWarning")}
+            </p>
+          ) : null}
           <ToggleRow
             checked={current.relayData}
             disabled={!canManage}
@@ -119,7 +136,7 @@ export function NetworkConnectionSettings({
         </h2>
         <div className="overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-line">
           <div className="flex items-center gap-3 border-t border-line px-4 py-3 first:border-t-0 sm:px-5">
-            <span className="flex-1">{t("deviceNetwork.fields.mtu")}</span>
+            <span className="flex-1 text-[13.5px] font-medium">{t("deviceNetwork.fields.mtu")}</span>
             <Input
               aria-label={t("deviceNetwork.fields.mtu")}
               className="w-28 font-mono"
@@ -140,7 +157,7 @@ export function NetworkConnectionSettings({
             />
           </div>
           <div className="flex items-center gap-3 border-t border-line px-4 py-3 sm:px-5">
-            <span className="flex-1">
+            <span className="flex-1 text-[13.5px] font-medium">
               {t("deviceNetwork.fields.compression")}
             </span>
             <Select
@@ -193,7 +210,7 @@ export function NetworkConnectionSettings({
           <span className="flex-1 text-sm font-medium">
             {changes === 0
               ? t("deviceNetwork.noChanges")
-              : t("deviceNetwork.changes", { count: changes })}
+              : `${t("deviceNetwork.changes", { count: changes })}. ${t("networkUi.experts.reconnect")}`}
           </span>
           <div className="flex flex-none gap-2">
             <Button
@@ -237,7 +254,7 @@ function ToggleRow({
   return (
     <div className="flex items-center gap-3 border-t border-line px-4 py-3 first:border-t-0 sm:px-5">
       <div className="min-w-0 flex-1">
-        <span className="block">{label}</span>
+        <span className="block text-[13.5px] font-medium">{label}</span>
         {detail ? (
           <p className="text-[13px] text-fg-3">{detail}</p>
         ) : null}

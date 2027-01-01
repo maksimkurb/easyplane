@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 
 import {
-  buildEasytierCommand,
   buildInviteUrl,
+  connectCommands,
   normalizeConfigServerBase,
 } from "@/lib/invite-command"
 
@@ -40,18 +40,21 @@ describe("invite command builder", () => {
     )
   })
 
-  it("uses the verified easytier-core flags", () => {
-    expect(
-      buildEasytierCommand({
-        base: "wss://vpn.example.com",
-        token: "tok",
-        hostname: "laptop",
-      })
-    ).toBe(
-      "easytier-core --config-server wss://vpn.example.com/tok --hostname laptop"
+  it("connects a device only to this network", () => {
+    const commands = connectCommands(
+      "https://panel.example.com",
+      "wss://vpn.example.com/tok"
     )
-    expect(
-      buildEasytierCommand({ base: "wss://vpn.example.com", token: "tok" })
-    ).toContain("--hostname <hostname>")
+    expect(commands.script).toBe(
+      "curl -fsSL https://panel.example.com/install.sh | sudo sh -s -- 'wss://vpn.example.com/tok'"
+    )
+    expect(commands.core).toBe(
+      "easytier-core --config-server 'wss://vpn.example.com/tok'"
+    )
+    // EasyTier's own install.sh also joins the public network "default".
+    for (const command of Object.values(commands)) {
+      expect(command).not.toMatch(/EasyTier\/.*install\.sh/)
+    }
+    expect(commands.windowsConnect).toContain("'wss://vpn.example.com/tok'")
   })
 })

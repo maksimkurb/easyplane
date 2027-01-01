@@ -139,15 +139,17 @@ describe("ApprovalsPanel", () => {
       />
     )
 
-    expect(await screen.findByText("Needs attention")).toBeInTheDocument()
-    expect(await screen.findByText("pixel-8")).toBeInTheDocument()
-    expect(screen.getByText("wants to join")).toBeInTheDocument()
-    expect(screen.getByText(/invite “Family phones”/)).toBeInTheDocument()
-    expect(screen.getByText("rpi-garage")).toBeInTheDocument()
-    expect(screen.getByText("192.168.50.0/24")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Accept" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument()
-    expect(screen.getAllByRole("button", { name: "Reject" })).toHaveLength(2)
+    expect(await screen.findByText("Waiting for you: 2")).toBeInTheDocument()
+    expect(screen.getByText("pixel-8 wants to join")).toBeInTheDocument()
+    expect(screen.getByText(/Link “Family phones”/)).toBeInTheDocument()
+    expect(screen.getByText(/rpi-garage .*home network/)).toBeInTheDocument()
+    expect(screen.getByText(/192\.168\.50\.0\/24/)).toBeInTheDocument()
+    expect(
+      await screen.findByRole("button", { name: "Accept pixel-8" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Decline rpi-garage" })
+    ).toBeInTheDocument()
   })
 
   it("posts the approve decision and the reject decision", async () => {
@@ -162,7 +164,9 @@ describe("ApprovalsPanel", () => {
       />
     )
 
-    const deviceApprove = await screen.findByRole("button", { name: "Accept" })
+    const deviceApprove = await screen.findByRole("button", {
+      name: "Accept pixel-8",
+    })
     await user.click(deviceApprove)
     await waitFor(() =>
       expect(calls.some((call) => call.url.endsWith("/api/devices/d-pending/approve"))).toBe(
@@ -170,8 +174,7 @@ describe("ApprovalsPanel", () => {
       )
     )
 
-    const rejectButtons = screen.getAllByRole("button", { name: "Reject" })
-    await user.click(rejectButtons[1]!)
+    await user.click(screen.getByRole("button", { name: "Decline rpi-garage" }))
     await waitFor(() => {
       const call = calls.find((entry) => entry.url.endsWith("/decision"))
       expect(call).toBeDefined()

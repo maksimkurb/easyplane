@@ -38,6 +38,7 @@ const BASE_DEVICE = {
   accessMode: "shared_secret",
   credential: null,
   tags: [],
+  capabilities: [],
   description: null,
   reportedState: {},
   reportedStateAt: null,
@@ -87,6 +88,8 @@ const BASE_NETWORK = {
     privateMode: false,
     networkName: null,
   },
+  derp: { enabled: false, urls: [], suggestedUrls: [], blockers: [] },
+  capabilities: [],
   peerPlan: {
     hubEndpoints: 0,
     rawPeers: 0,

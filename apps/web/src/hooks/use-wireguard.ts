@@ -15,6 +15,7 @@ import type {
   GetDevice200,
   ListWireguardClients200Item,
 } from "@/api/generated/model"
+import { errorText } from "@/lib/error-text"
 
 /** Fetches config on demand for the currently opened client. */
 export function useWireguardConfigDialogState() {
@@ -75,7 +76,7 @@ export function useWireguardPortal(device: GetDevice200) {
         await invalidate()
       },
       onError: (error) =>
-        toast.error(error instanceof Error ? error.message : t("common.error")),
+        toast.error(errorText(t, error)),
     },
   })
   return { update, invalidate, perClient: device.wgPortalMode === "per-client" }

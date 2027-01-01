@@ -61,7 +61,7 @@ describe("NetworksPage", () => {
     stubApi()
     renderWithProviders(<NetworksPage />)
 
-    const link = await screen.findByRole("link", { name: /Import network/i })
+    const link = await screen.findByRole("link", { name: /Upload network settings/i })
     expect(link).toHaveAttribute("href", "/networks/import")
   })
 

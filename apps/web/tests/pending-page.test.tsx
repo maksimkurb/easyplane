@@ -122,10 +122,12 @@ describe("PendingPage", () => {
       "href",
       `/networks/${NETWORK_ID}`
     )
-    expect(await screen.findByText("pixel-8")).toBeInTheDocument()
-    expect(await screen.findByText("192.168.8.0/24")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Accept" })).toBeInTheDocument()
-    expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(2)
+    expect(await screen.findByText("pixel-8 wants to join")).toBeInTheDocument()
+    expect(await screen.findByText(/192\.168\.8\.0\/24/)).toBeInTheDocument()
+    expect(
+      screen.getByText("router-home offers to share internet")
+    ).toBeInTheDocument()
+    expect(screen.getAllByRole("button", { name: /^Accept / })).toHaveLength(3)
   })
 
   it("shows a client deviation even when no device or route is pending", async () => {
@@ -151,7 +153,7 @@ describe("PendingPage", () => {
       await screen.findByText(/router-home: the device uses exit-node/)
     ).toBeInTheDocument()
     expect(
-      screen.queryByText("Nothing is waiting for approval")
+      screen.queryByText("Nothing to decide")
     ).not.toBeInTheDocument()
   })
 
@@ -162,7 +164,7 @@ describe("PendingPage", () => {
     expect(await screen.findByText("Couldn't load data")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument()
     expect(
-      screen.queryByText("Nothing is waiting for approval")
+      screen.queryByText("Nothing to decide")
     ).not.toBeInTheDocument()
   })
 })

@@ -1,81 +1,49 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { useState } from "react"
 
+import { InsetSection } from "@/components/device/device-inset"
 import {
-  SettingsCard,
-  SettingsRow,
-  SwitchRowBody,
+  SettingLine,
+  SettingSwitch,
   UnsavedChangesBar,
 } from "@/components/network/settings-layout"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-
-function SettingsDemo() {
-  const [enabled, setEnabled] = useState(true)
-  return (
-    <div className="max-w-2xl space-y-4">
-      <SettingsCard title="General">
-        <SettingsRow htmlFor="settings-name" label="Display name">
-          <Input defaultValue="home-lab" id="settings-name" />
-        </SettingsRow>
-        <SettingsRow label="MagicDNS">
-          <SwitchRowBody
-            checked={enabled}
-            label="MagicDNS"
-            offLabel="Disabled"
-            onCheckedChange={setEnabled}
-            onLabel="Enabled"
-          />
-        </SettingsRow>
-        <SettingsRow label="Export">
-          <Button size="sm" variant="outline">
-            Download
-          </Button>
-        </SettingsRow>
-      </SettingsCard>
-      <UnsavedChangesBar
-        onDiscard={() => undefined}
-        onSave={() => undefined}
-        show
-      />
-    </div>
-  )
-}
 
 const meta = {
   title: "Network/SettingsLayout",
-  component: SettingsCard,
-  render: () => <SettingsDemo />,
-} satisfies Meta<typeof SettingsCard>
+  component: SettingLine,
+  args: { title: "Device addresses" },
+  render: () => (
+    <div className="max-w-2xl">
+      <InsetSection title="Network">
+        <SettingSwitch
+          canChange
+          checked
+          detail="For example nas.home.net instead of a numeric address."
+          onChange={() => undefined}
+          title="Open devices by name"
+        />
+        <SettingSwitch
+          canChange={false}
+          checked
+          onChange={() => undefined}
+          title="What a member sees"
+        />
+        <SettingLine detail="Keep it like a password." stack title="Download">
+          <Button size="sm" variant="outline">
+            Download
+          </Button>
+        </SettingLine>
+        <UnsavedChangesBar
+          onDiscard={() => undefined}
+          onSave={() => undefined}
+          show
+        />
+      </InsetSection>
+    </div>
+  ),
+} satisfies Meta<typeof SettingLine>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
-
-export const Danger: Story = {
-  render: () => (
-    <div className="max-w-2xl">
-      <SettingsCard title="Danger zone" tone="danger">
-        <SettingsRow label="Delete network">
-          <Button size="sm" variant="destructive">
-            Delete
-          </Button>
-        </SettingsRow>
-      </SettingsCard>
-    </div>
-  ),
-}
-
-export const Saving: Story = {
-  render: () => (
-    <div className="max-w-2xl">
-      <UnsavedChangesBar
-        onDiscard={() => undefined}
-        onSave={() => undefined}
-        saving
-        show
-      />
-    </div>
-  ),
-}

@@ -1,7 +1,11 @@
 import { useTranslation } from "react-i18next"
 import { useLocation } from "wouter"
 
-import { useGetDevice, useGetNetwork } from "@/api/generated/easyplane"
+import {
+  useGetDevice,
+  useGetNetwork,
+  useGetWireguardClient,
+} from "@/api/generated/easyplane"
 
 export type Crumb = { label: string; href?: string }
 
@@ -17,8 +21,13 @@ export function useBreadcrumbs(): { crumbs: Crumb[]; back: string } {
 
   const networkMatch = location.match(/^\/networks\/(?!import$)([^/]+)/)
   const deviceMatch = location.match(/^\/devices\/([^/]+)/)
-  const networkId = networkMatch?.[1] ?? ""
-  const deviceId = deviceMatch?.[1] ?? ""
+  const phoneId = location.match(/^\/devices\/wg\/([^/]+)/)?.[1] ?? ""
+  const phoneQuery = useGetWireguardClient(phoneId, {
+    query: { enabled: Boolean(phoneId), retry: false },
+  })
+  const phone = phoneQuery.data?.data
+  const networkId = networkMatch?.[1] ?? phone?.networkId ?? ""
+  const deviceId = phoneId ? "" : (deviceMatch?.[1] ?? "")
 
   const networkQuery = useGetNetwork(networkId, {
     query: { enabled: Boolean(networkId), retry: false },
@@ -53,6 +62,18 @@ export function useBreadcrumbs(): { crumbs: Crumb[]; back: string } {
         { label: networkName },
       ],
       back: "/networks",
+    }
+  }
+
+  if (phoneId) {
+    const href = phone ? `/networks/${phone.networkId}` : "/networks"
+    return {
+      crumbs: [
+        { label: t("nav.items.networks"), href: "/networks" },
+        { label: networkName, href },
+        { label: phone?.name ?? t("devices.detail.title") },
+      ],
+      back: href,
     }
   }
 

@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Checkbox } from "@/components/ui/checkbox"
+import { errorText } from "@/lib/error-text"
 
 /**
  * Blocking or deleting an anchor cannot revoke it: it already holds the
@@ -54,7 +55,7 @@ export function AnchorRemovalDialog({
         toast.success(t("access.rotateDone"))
       },
       onError: (error) =>
-        toast.error(error instanceof Error ? error.message : t("common.error")),
+        toast.error(errorText(t, error)),
     },
   })
 

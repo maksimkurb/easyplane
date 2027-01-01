@@ -1,12 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 
 import { NetworkSecuritySettings } from "@/components/network/network-security-card"
+import { invites } from "../../../.storybook/fixtures/network"
 import { primaryNetwork, secondaryNetwork } from "../../../.storybook/fixtures/networks"
 
 const meta = {
   title: "Network/NetworkSecuritySettings",
   component: NetworkSecuritySettings,
-  args: { network: primaryNetwork },
+  args: { network: primaryNetwork, invites, onAddDevice: () => undefined },
   render: (args) => (
     <div className="max-w-2xl">
       <NetworkSecuritySettings {...args} />

@@ -6,65 +6,95 @@ import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 
 /**
- * One visual grammar for every settings section: a titled card whose rows put
- * the label on the left and the control on the right on desktop, stacked on
- * phones. There is deliberately no description slot.
+ * One setting inside an `InsetSection`: what it gives on the left, the control
+ * on the right. With `stack` the control goes under the text on phones, for
+ * rows with a wide field or two buttons.
  */
-export function SettingsCard({
+export function SettingLine({
   title,
-  children,
-  tone = "default",
-}: {
-  title: string
-  children: ReactNode
-  tone?: "default" | "danger"
-}) {
-  return (
-    <section className="overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-line">
-      <div className="border-b border-line px-4 py-4 sm:px-5">
-        <h2
-          className={cn(
-            "text-base leading-6 font-semibold tracking-[-0.006em]",
-            tone === "danger" && "text-err"
-          )}
-        >
-          {title}
-        </h2>
-      </div>
-      <div className="flex flex-col">{children}</div>
-    </section>
-  )
-}
-
-export function SettingsRow({
-  label,
+  detail,
+  icon,
   children,
   htmlFor,
-  className,
+  stack = false,
+  muted = false,
+  indent = false,
 }: {
-  label: string
-  children: ReactNode
+  title: ReactNode
+  detail?: ReactNode
+  icon?: ReactNode
+  children?: ReactNode
   htmlFor?: string
-  className?: string
+  stack?: boolean
+  /** Unavailable right now; the reason belongs into `detail` or the next row. */
+  muted?: boolean
+  indent?: boolean
 }) {
   return (
     <div
       className={cn(
-        "border-t border-line px-4 py-4 first:border-t-0 sm:px-5 sm:py-5 lg:grid lg:grid-cols-[minmax(0,240px)_minmax(0,1fr)] lg:gap-6",
-        className
+        "flex min-h-14 min-w-0 items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-5",
+        stack && "max-sm:flex-col max-sm:items-stretch",
+        indent && "pl-8 sm:pl-10"
       )}
     >
-      <div className="min-w-0">
-        {htmlFor ? (
-          <label className="text-[13px] font-medium" htmlFor={htmlFor}>
-            {label}
-          </label>
-        ) : (
-          <h3 className="text-[13px] font-medium">{label}</h3>
-        )}
+      {icon ? (
+        <span className="grid size-9 flex-none place-items-center rounded-[9px] bg-surface-2 text-fg-2 ring-1 ring-line [&_svg]:size-4">
+          {icon}
+        </span>
+      ) : null}
+      <div className="min-w-0 flex-1">
+        <p className={cn("text-[13.5px] font-medium", muted && "text-fg-2")}>
+          {htmlFor ? <label htmlFor={htmlFor}>{title}</label> : title}
+        </p>
+        {detail ? (
+          <div className="mt-0.5 text-[13px] text-pretty text-fg-3">
+            {detail}
+          </div>
+        ) : null}
       </div>
-      <div className="mt-3 min-w-0 lg:mt-0">{children}</div>
+      {children}
     </div>
+  )
+}
+
+/**
+ * An on/off setting. People who may not change it see its value, never a
+ * disabled switch.
+ */
+export function SettingSwitch({
+  title,
+  detail,
+  icon,
+  checked,
+  canChange,
+  disabled,
+  onChange,
+}: {
+  title: string
+  detail?: ReactNode
+  icon?: ReactNode
+  checked: boolean
+  canChange: boolean
+  disabled?: boolean
+  onChange: (checked: boolean) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <SettingLine detail={detail} icon={icon} muted={disabled} title={title}>
+      {canChange ? (
+        <Switch
+          aria-label={title}
+          checked={checked}
+          disabled={disabled}
+          onCheckedChange={onChange}
+        />
+      ) : (
+        <span className="flex-none text-[13px] text-fg-2">
+          {checked ? t("networkUi.on") : t("networkUi.off")}
+        </span>
+      )}
+    </SettingLine>
   )
 }
 
@@ -109,37 +139,6 @@ export function UnsavedChangesBar({
       >
         {saving ? t("common.loading") : t("settings.saveChanges")}
       </Button>
-    </div>
-  )
-}
-
-/** Label + switch + current state, the row body for an immediate setting. */
-export function SwitchRowBody({
-  checked,
-  disabled,
-  onCheckedChange,
-  label,
-  onLabel,
-  offLabel,
-}: {
-  checked: boolean
-  disabled?: boolean
-  onCheckedChange: (checked: boolean) => void
-  label: string
-  onLabel: string
-  offLabel: string
-}) {
-  return (
-    <div className="flex items-center justify-between gap-4 rounded-lg bg-surface-2 px-3 py-2.5 ring-1 ring-line">
-      <span className="min-w-0 text-[13px] font-medium">
-        {checked ? onLabel : offLabel}
-      </span>
-      <Switch
-        aria-label={label}
-        checked={checked}
-        disabled={disabled}
-        onCheckedChange={onCheckedChange}
-      />
     </div>
   )
 }

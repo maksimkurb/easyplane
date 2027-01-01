@@ -419,7 +419,6 @@ export function DevicesPage() {
                       <PendingDeviceRow
                         device={device}
                         key={device.id}
-                        networkName={group.name}
                       />
                     ) : (
                       <DeviceRow

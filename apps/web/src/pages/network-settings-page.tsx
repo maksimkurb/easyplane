@@ -1,46 +1,37 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { useLocation } from "wouter"
-import {
-  KeyRoundIcon,
-  LinkIcon,
-  PlusIcon,
-  TrashIcon,
-} from "lucide-react"
+import { ChevronRightIcon } from "lucide-react"
+import { Link, useLocation, useSearch } from "wouter"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
 import {
-  getGetNetworkQueryKey,
-  getListInvitesQueryKey,
   getListNetworksQueryKey,
   useDeleteNetwork,
-  useRevokeInvite,
-  useUpdateNetwork,
 } from "@/api/generated/easyplane"
-import type {
-  ListInvites200Item,
-  UpdateNetworkBody,
-} from "@/api/generated/model"
+import type { GetNetwork200 } from "@/api/generated/model"
 import { useAuth } from "@/auth/auth-context"
-import { CopyInline } from "@/components/shared/copy-inline"
+import { InsetSection } from "@/components/device/device-inset"
 import { NetworkMagicDnsCard } from "@/components/network-magic-dns-card"
-import { NetworkConnectionSettings } from "@/components/network/network-connection-settings"
 import { NetworkPeersCard } from "@/components/network-peers-card"
-import { NetworkRendezvousCard } from "@/components/network-rendezvous-card"
+import {
+  NetworkRendezvousCard,
+  RendezvousDetails,
+} from "@/components/network-rendezvous-card"
+import { BackupPathSetting } from "@/components/network/backup-path-setting"
+import { NetworkConnectionSettings } from "@/components/network/network-connection-settings"
 import { NetworkSecuritySettings } from "@/components/network/network-security-card"
 import {
   NetworkShell,
   type NetworkShellData,
 } from "@/components/network/network-shell"
 import {
-  SettingsCard,
-  SettingsRow,
-  SwitchRowBody,
+  SettingLine,
+  SettingSwitch,
   UnsavedChangesBar,
 } from "@/components/network/settings-layout"
+import { CopyInline } from "@/components/shared/copy-inline"
 import { Button } from "@/components/ui/button"
-import { Chip } from "@/components/ui/chip"
 import {
   Dialog,
   DialogContent,
@@ -50,573 +41,483 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { formatDateTimeShort } from "@/lib/format"
+import { useExportNetwork } from "@/hooks/use-export-network"
+import { useNetworkPatch } from "@/hooks/use-network-patch"
+import { normalizeDnsName } from "@/lib/device-presentation"
+import { derpUrl } from "@/lib/derp-blockers"
+import { errorText } from "@/lib/error-text"
 import { cn } from "@/lib/utils"
 
 const SECTIONS = [
   "general",
-  "connectivity",
-  "network",
-  "dns",
+  "connection",
+  "names",
   "security",
-  "invites",
-  "danger",
+  "experts",
 ] as const
 
 type Section = (typeof SECTIONS)[number]
 
-export function NetworkSettingsPage({ networkId }: { networkId: string }) {
+/**
+ * Every section has its own address, so a warning on another page, the log or
+ * a reload lands on the right one. An unknown section shows the first.
+ */
+export function NetworkSettingsPage({
+  networkId,
+  section,
+}: {
+  networkId: string
+  section?: string
+}) {
+  const current = SECTIONS.find((id) => id === section) ?? "general"
   return (
     <NetworkShell networkId={networkId} tab="settings">
-      {(data) => <SettingsTab data={data} />}
+      {(data) => <SettingsTab data={data} section={current} />}
     </NetworkShell>
   )
 }
 
-function SettingsTab({ data }: { data: NetworkShellData }) {
+function SettingsTab({
+  data,
+  section,
+}: {
+  data: NetworkShellData
+  section: Section
+}) {
   const { t } = useTranslation()
   const { isAdmin } = useAuth()
-  const queryClient = useQueryClient()
-  const [, navigate] = useLocation()
-  const network = data.network
+  const { network } = data
+  const label = (id: Section) => t(`networkUi.sections.${id}`)
+  const region = useRef<HTMLDivElement>(null)
+  const shown = useRef(section)
 
-  const [section, setSection] = useState<Section>("general")
-  const [name, setName] = useState(network.name)
-  const [zone, setZone] = useState(network.magicDnsZone)
-  const [deleteOpen, setDeleteOpen] = useState(false)
-  const [deleteName, setDeleteName] = useState("")
-  const [revokeTarget, setRevokeTarget] = useState<ListInvites200Item | null>(
-    null
-  )
-
-  const refresh = async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: getGetNetworkQueryKey(network.id),
-      }),
-      queryClient.invalidateQueries({ queryKey: getListNetworksQueryKey() }),
-      queryClient.invalidateQueries({
-        queryKey: getListInvitesQueryKey(network.id),
-      }),
-    ])
-  }
-  const onError = (error: unknown) =>
-    toast.error(error instanceof Error ? error.message : t("common.error"))
-
-  const update = useUpdateNetwork({
-    mutation: {
-      onError,
-    },
-  })
-  const revokeInvite = useRevokeInvite({
-    mutation: {
-      onSuccess: async () => {
-        setRevokeTarget(null)
-        toast.success(t("settings.revoked"))
-        await refresh()
-      },
-      onError,
-    },
-  })
-  const remove = useDeleteNetwork({
-    mutation: {
-      onSuccess: async () => {
-        toast.success(t("settings.deleted"))
-        await queryClient.invalidateQueries({
-          queryKey: getListNetworksQueryKey(),
-        })
-        navigate("/networks")
-      },
-      onError,
-    },
-  })
-
-  // Switches and other single-value changes apply immediately. The toast's
-  // Undo writes the previous value back, so a mis-tap is always recoverable.
-  const applyPatch = (patch: UpdateNetworkBody, undo?: UpdateNetworkBody) => {
-    update.mutate(
-      { networkId: network.id, data: patch },
-      {
-        onSuccess: async () => {
-          await refresh()
-          toast.success(t("settings.saved"), {
-            action: undo
-              ? {
-                  label: t("common.undo"),
-                  onClick: () =>
-                    update.mutate(
-                      { networkId: network.id, data: undo },
-                      {
-                        onSuccess: async () => {
-                          await refresh()
-                          toast.success(t("settings.undone"))
-                        },
-                      }
-                    ),
-                }
-              : undefined,
-          })
-        },
-      }
-    )
-  }
-
-  const nameDirty = name.trim() !== network.name && name.trim() !== ""
-  const zoneDirty = zone.trim() !== network.magicDnsZone
-  const zoneValid = zone.trim().length >= 3
-
-  const saveName = () =>
-    update.mutate(
-      { networkId: network.id, data: { name: name.trim() } },
-      {
-        onSuccess: async () => {
-          await refresh()
-          toast.success(t("settings.saved"))
-        },
-      }
-    )
-
-  const saveZone = () =>
-    update.mutate(
-      { networkId: network.id, data: { magicDnsZone: zone.trim() } },
-      {
-        onSuccess: async () => {
-          await refresh()
-          toast.success(t("settings.saved"))
-        },
-      }
-    )
-
-  const label = (id: Section) =>
-    id === "network" ? t("deviceNetwork.title") : t(`settings.sections.${id}`)
+  // The list of sections stays; tell keyboard and screen-reader users that
+  // the content next to it was replaced.
+  useEffect(() => {
+    if (shown.current === section) return
+    shown.current = section
+    region.current?.focus()
+  }, [section])
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-8">
       <nav
         aria-label={t("settings.navLabel")}
-        className="grid min-w-0 grid-cols-3 gap-1 rounded-xl bg-surface-3 p-1 sm:flex sm:flex-wrap lg:sticky lg:top-4 lg:flex-col lg:flex-nowrap lg:rounded-none lg:bg-transparent lg:p-0"
+        className="grid min-w-0 grid-cols-2 gap-1 rounded-xl bg-surface-3 p-1 sm:flex sm:flex-wrap lg:sticky lg:top-4 lg:flex-col lg:flex-nowrap lg:rounded-none lg:bg-transparent lg:p-0"
       >
-        {SECTIONS.map((id) => {
-          const current = section === id
-          return (
-            <button
-              aria-current={current ? "page" : undefined}
-              className={cn(
-                "flex h-11 min-w-0 items-center justify-center rounded-lg px-1 text-center text-[13px] leading-4 font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none sm:flex-auto sm:px-3 lg:h-9 lg:flex-none lg:justify-start lg:text-left",
-                current
-                  ? "bg-card text-foreground shadow-sm ring-1 ring-line lg:bg-surface-2 lg:shadow-none"
-                  : "text-fg-2 hover:text-foreground",
-                id === "danger" && "text-err hover:text-err"
-              )}
-              key={id}
-              onClick={() => setSection(id)}
-              type="button"
-            >
-              {label(id)}
-            </button>
-          )
-        })}
+        {SECTIONS.map((id) => (
+          <Link
+            aria-current={section === id ? "page" : undefined}
+            className={cn(
+              "flex h-11 min-w-0 items-center justify-center rounded-lg px-3 text-center text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none sm:flex-auto lg:h-10 lg:flex-none lg:justify-start lg:text-left",
+              section === id
+                ? "bg-card text-foreground shadow-sm ring-1 ring-line lg:bg-surface-2 lg:shadow-none lg:ring-0"
+                : "text-fg-2 hover:text-foreground",
+              id === "experts" && "max-sm:col-span-2"
+            )}
+            href={`/networks/${network.id}/settings/${id}`}
+            key={id}
+          >
+            {label(id)}
+          </Link>
+        ))}
       </nav>
 
       <div
         aria-label={label(section)}
-        className="min-w-0"
+        className="flex min-w-0 flex-col gap-6 outline-none"
         key={section}
+        ref={region}
         role="region"
+        tabIndex={-1}
       >
-        {section === "general" ? (
-          <SettingsCard
-            title={t("settings.general")}
-          >
-            <form
-              onSubmit={(event) => {
-                event.preventDefault()
-                if (nameDirty) saveName()
-              }}
-            >
-              <SettingsRow
-                htmlFor="settings-name"
-                label={t("networks.name")}
-              >
-                <Input
-                  disabled={!isAdmin}
-                  id="settings-name"
-                  maxLength={120}
-                  onChange={(event) => setName(event.target.value)}
-                  value={name}
-                />
-              </SettingsRow>
-              <UnsavedChangesBar
-                onDiscard={() => setName(network.name)}
-                onSave={saveName}
-                saving={update.isPending}
-                show={nameDirty && isAdmin}
-              />
-            </form>
-            <SettingsRow
-              label={t("networks.networkName")}
-            >
-              <div className="flex h-10 items-center gap-2 rounded-lg bg-surface-2 px-3 ring-1 ring-line">
-                <CopyInline
-                  label={t("network.copyName", { name: network.networkName })}
-                  value={network.networkName}
-                />
-              </div>
-            </SettingsRow>
-            <SettingsRow
-              label={t("networks.table.range")}
-            >
-              <div className="flex h-10 items-center rounded-lg bg-surface-2 px-3 font-mono text-sm ring-1 ring-line">
-                {network.ipv4Cidr}
-              </div>
-            </SettingsRow>
-          </SettingsCard>
+        {isAdmin ? null : (
+          <p className="rounded-xl bg-surface-2 px-4 py-3 text-[13px] text-fg-2 ring-1 ring-line">
+            {t("networkUi.adminOnly")}
+          </p>
+        )}
+        {section === "general" ? <GeneralSection data={data} /> : null}
+        {section === "connection" ? (
+          <>
+            <NetworkPeersCard networkId={network.id}>
+              <NetworkRendezvousCard network={network} />
+            </NetworkPeersCard>
+            <InsetSection title={t("networkUi.connection.quality")}>
+              <BackupPathSetting devices={data.devices} network={network} />
+            </InsetSection>
+          </>
         ) : null}
-
-        {section === "connectivity" ? (
-          <SettingsCard
-            title={t("settings.sections.connectivity")}
-          >
-            <SettingsRow
-              label={t("settings.hubsRow")}
-            >
-              <NetworkPeersCard embedded networkId={network.id} />
-            </SettingsRow>
-
-            <SettingsRow
-              label={t("settings.relayRow")}
-            >
-              <NetworkRendezvousCard embedded network={network} />
-            </SettingsRow>
-
-            <SettingsRow
-              label={t("settings.directOnlyRow")}
-            >
-              <div className="flex flex-col gap-2">
-                <SwitchRowBody
-                  checked={network.p2pOnly}
-                  disabled={!isAdmin || update.isPending}
-                  label={t("settings.directOnlyRow")}
-                  offLabel={t("settings.directOnlyOff")}
-                  onCheckedChange={(checked) =>
-                    applyPatch(
-                      { p2pOnly: checked },
-                      { p2pOnly: network.p2pOnly }
-                    )
-                  }
-                  onLabel={t("settings.directOnlyOn")}
-                />
-                {network.p2pOnly ? (
-                  <p className="rounded-lg bg-warn-soft px-3 py-2 text-xs text-fg-2 ring-1 ring-warn-line">
-                    {t("rendezvous.p2pOnlyWarning")}
-                  </p>
-                ) : null}
-              </div>
-            </SettingsRow>
-
-          </SettingsCard>
-        ) : null}
-
-        {section === "network" ? (
-          <NetworkConnectionSettings
-            canManage={isAdmin}
+        {section === "names" ? <NamesSection network={network} /> : null}
+        {section === "security" ? (
+          <NetworkSecuritySettings
+            invites={data.invites}
             network={network}
+            onAddDevice={() => data.openAddDevice()}
           />
         ) : null}
-
-        {section === "dns" ? (
-          <SettingsCard
-            title={t("settings.sections.dns")}
-          >
-            <SettingsRow
-              label={t("settings.magicDnsRow")}
-            >
-              <SwitchRowBody
-                checked={network.magicDnsEnabled}
-                disabled={!isAdmin || update.isPending}
-                label={t("settings.magicDnsRow")}
-                offLabel={t("magicDns.off")}
-                onCheckedChange={(checked) =>
-                  applyPatch(
-                    { magicDnsEnabled: checked },
-                    { magicDnsEnabled: network.magicDnsEnabled }
-                  )
-                }
-                onLabel={t("magicDns.on")}
-              />
-            </SettingsRow>
-
-            <form
-              onSubmit={(event) => {
-                event.preventDefault()
-                if (zoneDirty && zoneValid) saveZone()
-              }}
-            >
-              <SettingsRow
-                htmlFor="settings-zone"
-                label={t("settings.zoneRow")}
-              >
-                <div className="flex flex-col gap-2">
-                  <Input
-                    aria-describedby={
-                      zoneValid ? undefined : "settings-zone-error"
-                    }
-                    aria-invalid={!zoneValid}
-                    aria-label={t("settings.zoneRow")}
-                    className="max-w-72 font-mono"
-                    disabled={!isAdmin}
-                    id="settings-zone"
-                    maxLength={200}
-                    onChange={(event) => setZone(event.target.value)}
-                    value={zone}
-                  />
-                  {!zoneValid ? (
-                    <p
-                      className="text-xs text-err"
-                      id="settings-zone-error"
-                      role="alert"
-                    >
-                      {t("settings.zoneMinHint")}
-                    </p>
-                  ) : null}
-                </div>
-              </SettingsRow>
-              <UnsavedChangesBar
-                disabled={!zoneValid}
-                onDiscard={() => setZone(network.magicDnsZone)}
-                onSave={saveZone}
-                saving={update.isPending}
-                show={zoneDirty && isAdmin}
-              />
-            </form>
-
-            <SettingsRow
-              label={t("settings.namesRow")}
-            >
-              <NetworkMagicDnsCard embedded networkId={network.id} />
-            </SettingsRow>
-          </SettingsCard>
-        ) : null}
-
-        {section === "security" ? (
-          <NetworkSecuritySettings network={network} />
-        ) : null}
-
-        {section === "invites" ? (
-          <SettingsCard
-            title={t("settings.sections.invites")}
-          >
-            <SettingsRow
-              label={t("invites.listTitle")}
-            >
-              <div className="flex flex-col gap-3">
-                {data.invites.length === 0 ? (
-                  <p className="text-[13px] text-fg-3">
-                    {t("settings.invitesEmpty")}
-                  </p>
-                ) : (
-                  <div className="overflow-hidden rounded-lg ring-1 ring-line">
-                    {data.invites.map((invite) => (
-                      <InviteRow
-                        invite={invite}
-                        key={invite.id}
-                        onRevoke={
-                          isAdmin ? () => setRevokeTarget(invite) : undefined
-                        }
-                      />
-                    ))}
-                  </div>
-                )}
-                <div>
-                  <Button
-                    onClick={data.openAddDevice}
-                    size="sm"
-                    type="button"
-                    variant="outline"
-                  >
-                    <PlusIcon className="size-4" />
-                    {t("settings.inviteCreate")}
-                  </Button>
-                </div>
-              </div>
-            </SettingsRow>
-          </SettingsCard>
-        ) : null}
-
-        {section === "danger" ? (
-          isAdmin ? (
-            <SettingsCard
-              title={t("settings.sections.danger")}
-              tone="danger"
-            >
-              <SettingsRow
-                label={t("settings.danger")}
-              >
-                <Button
-                  onClick={() => setDeleteOpen(true)}
-                  type="button"
-                  variant="destructive"
-                >
-                  <TrashIcon className="size-4" />
-                  {t("settings.deleteNetwork")}
-                </Button>
-              </SettingsRow>
-            </SettingsCard>
-          ) : (
-            <SettingsCard
-              title={t("settings.sections.danger")}
-            >
-              <SettingsRow label={t("settings.danger")}>
-                <p className="text-[13px] text-fg-3">{t("common.forbidden")}</p>
-              </SettingsRow>
-            </SettingsCard>
-          )
-        ) : null}
+        {section === "experts" ? <ExpertsSection network={network} /> : null}
       </div>
-
-      <Dialog
-        onOpenChange={(open) => {
-          setDeleteOpen(open)
-          if (!open) setDeleteName("")
-        }}
-        open={deleteOpen}
-      >
-        <DialogContent size="sm">
-          <DialogHeader>
-            <DialogTitle>{t("settings.deleteTitle")}</DialogTitle>
-            <DialogDescription>
-              {t("settings.deleteBody", {
-                count: network.deviceCounts.approved,
-              })}
-            </DialogDescription>
-          </DialogHeader>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-medium">
-              {t("settings.deleteTypeLabel", { name: network.name })}
-            </span>
-            <Input
-              autoFocus
-              onChange={(event) => setDeleteName(event.target.value)}
-              placeholder={network.name}
-              value={deleteName}
-            />
-          </label>
-          <DialogFooter>
-            <Button onClick={() => setDeleteOpen(false)} variant="outline">
-              {t("common.cancel")}
-            </Button>
-            <Button
-              disabled={remove.isPending || deleteName.trim() !== network.name}
-              onClick={() => remove.mutate({ networkId: network.id })}
-              variant="destructive"
-            >
-              <TrashIcon className="size-4" />
-              {remove.isPending
-                ? t("common.loading")
-                : t("settings.deleteNetwork")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog
-        onOpenChange={(open) => (open ? undefined : setRevokeTarget(null))}
-        open={revokeTarget !== null}
-      >
-        <DialogContent size="sm">
-          <DialogHeader>
-            <DialogTitle>{t("settings.revokeTitle")}</DialogTitle>
-            <DialogDescription>{t("settings.revokeBody")}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button onClick={() => setRevokeTarget(null)} variant="outline">
-              {t("common.cancel")}
-            </Button>
-            <Button
-              disabled={revokeInvite.isPending}
-              onClick={() =>
-                revokeTarget &&
-                revokeInvite.mutate({ inviteId: revokeTarget.id })
-              }
-              variant="destructive"
-            >
-              {revokeInvite.isPending
-                ? t("common.loading")
-                : t("invites.revoke")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }
 
-function InviteRow({
-  invite,
-  onRevoke,
-}: {
-  invite: ListInvites200Item
-  onRevoke?: () => void
-}) {
-  const { t, i18n } = useTranslation()
-  const exhausted =
-    invite.maxUses !== null && invite.uses >= invite.maxUses
-  const expiry = exhausted
-    ? t("invites.usedUpHint")
-    : invite.status !== "active"
-      ? t(`invites.status.${invite.status}`)
-      : invite.expiresAt
-        ? t("settings.inviteExpires", {
-            when: formatDateTimeShort(invite.expiresAt, i18n.language),
-          })
-        : t("settings.inviteNoExpiry")
+function GeneralSection({ data }: { data: NetworkShellData }) {
+  const { t } = useTranslation()
+  const { isAdmin } = useAuth()
+  const search = useSearch()
+  const [location, navigate] = useLocation()
+  const { network } = data
+  const { apply, pending } = useNetworkPatch(network.id)
+  const { exportConfig, exporting } = useExportNetwork(network)
+  const [draft, setDraft] = useState<string | null>(null)
+  const name = draft ?? network.name
+  const dirty = name.trim() !== "" && name.trim() !== network.name
+  const save = () => {
+    if (!dirty) return
+    apply({ name: name.trim() }, { name: network.name }, () => setDraft(null))
+  }
+  // The dialog has an address too: the network menu links straight to it.
+  const deleteOpen =
+    isAdmin && new URLSearchParams(search ?? "").get("delete") === "1"
+
   return (
-    <div className="flex items-center gap-3 border-t border-line px-3.5 py-2.5 first:border-t-0">
-      <span className="grid size-9 flex-none place-items-center rounded-[9px] bg-surface-2 text-fg-2 ring-1 ring-line">
-        <LinkIcon aria-hidden="true" className="size-4" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="truncate font-medium">
-            {invite.label || t("invites.title")}
-          </span>
-          <Chip
-            variant={
-              invite.status === "active" && !exhausted
-                ? "ok"
-                : invite.status === "revoked"
-                  ? "err"
-                  : "warn"
-            }
-          >
-            {exhausted
-              ? t("invites.status.exhausted")
-              : t(`invites.status.${invite.status}`)}
-          </Chip>
-        </div>
-        <p className="mt-0.5 text-xs text-fg-3">
-          {invite.maxUses === null
-            ? t("settings.inviteUsesUnlimited", { used: invite.uses })
-            : t("settings.inviteUses", {
-                used: invite.uses,
-                max: invite.maxUses,
-              })}
-          {" · "}
-          {expiry}
-        </p>
-      </div>
-      {onRevoke && invite.status !== "revoked" ? (
-        <Button
-          className="flex-none max-sm:size-11 max-sm:px-0"
-          onClick={onRevoke}
-          size="sm"
-          type="button"
-          variant="ghost"
+    <>
+      <InsetSection title={t("networkUi.general.network")}>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            save()
+          }}
         >
-          <KeyRoundIcon className="size-4" />
-          <span className="max-sm:sr-only">{t("invites.revoke")}</span>
-        </Button>
+          <SettingLine
+            detail={t("networkUi.general.nameHint")}
+            htmlFor={isAdmin ? "settings-name" : undefined}
+            stack
+            title={t("networks.name")}
+          >
+            {isAdmin ? (
+              <Input
+                className="sm:w-72"
+                id="settings-name"
+                maxLength={120}
+                onChange={(event) => setDraft(event.target.value)}
+                value={name}
+              />
+            ) : (
+              <span className="text-[13px] text-fg-2">{network.name}</span>
+            )}
+          </SettingLine>
+          <UnsavedChangesBar
+            onDiscard={() => setDraft(null)}
+            onSave={save}
+            saving={pending}
+            show={dirty && isAdmin}
+          />
+        </form>
+        <SettingLine
+          detail={t("networkUi.general.addressesHint")}
+          title={t("networkUi.general.addresses")}
+        >
+          <span className="flex-none font-mono text-[13px] text-fg-2">
+            {network.ipv4Cidr}
+          </span>
+        </SettingLine>
+      </InsetSection>
+
+      {isAdmin ? (
+        <>
+          <InsetSection title={t("networkUi.general.transfer")}>
+            <SettingLine
+              detail={t("networkUi.general.exportHint")}
+              stack
+              title={t("networks.actions.export")}
+            >
+              <Button
+                disabled={exporting}
+                onClick={exportConfig}
+                size="sm"
+                variant="outline"
+              >
+                {t("networkUi.general.download")}
+              </Button>
+            </SettingLine>
+            <Link
+              className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2/60 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none sm:px-5"
+              href="/networks/import"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13.5px] font-medium">
+                  {t("networks.actions.import")}
+                </span>
+                <span className="mt-0.5 block text-[13px] text-fg-3">
+                  {t("networkUi.general.importHint")}
+                </span>
+              </span>
+              <ChevronRightIcon
+                aria-hidden="true"
+                className="size-4 flex-none text-fg-3"
+              />
+            </Link>
+          </InsetSection>
+
+          <InsetSection title={t("networkUi.general.deletion")}>
+            <SettingLine
+              detail={t("networkUi.general.deleteHint", {
+                count: network.deviceCounts.approved,
+              })}
+              stack
+              title={t("settings.deleteNetwork")}
+            >
+              <Button
+                onClick={() => navigate(`${location}?delete=1`)}
+                size="sm"
+                type="button"
+                variant="destructive"
+              >
+                {t("networkUi.general.deleteAction")}
+              </Button>
+            </SettingLine>
+          </InsetSection>
+          {deleteOpen ? (
+            <DeleteNetworkDialog
+              network={network}
+              onClose={() => navigate(location, { replace: true })}
+            />
+          ) : null}
+        </>
       ) : null}
-    </div>
+    </>
+  )
+}
+
+function DeleteNetworkDialog({
+  network,
+  onClose,
+}: {
+  network: GetNetwork200
+  onClose: () => void
+}) {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  const [, navigate] = useLocation()
+  const [typed, setTyped] = useState("")
+  const remove = useDeleteNetwork({
+    mutation: {
+      onSuccess: async () => {
+        toast.success(t("settings.deleted"))
+        navigate("/networks")
+        await queryClient.invalidateQueries({
+          queryKey: getListNetworksQueryKey(),
+        })
+      },
+      onError: (error) => {
+        toast.error(errorText(t, error))
+      },
+    },
+  })
+  const matches = typed.trim() === network.name
+  return (
+    <Dialog onOpenChange={(open) => (open ? undefined : onClose())} open>
+      <DialogContent size="sm">
+        <DialogHeader>
+          <DialogTitle>
+            {t("networkUi.general.deleteTitle", { name: network.name })}
+          </DialogTitle>
+          <DialogDescription>
+            {t("settings.deleteBody", { count: network.deviceCounts.approved })}
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          id="delete-network"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (matches) remove.mutate({ networkId: network.id })
+          }}
+        >
+          <label className="flex flex-col gap-1.5 text-[13px] font-medium">
+            {t("networkUi.general.deleteType")}
+            <Input
+              autoComplete="off"
+              autoFocus
+              onChange={(event) => setTyped(event.target.value)}
+              placeholder={network.name}
+              value={typed}
+            />
+          </label>
+        </form>
+        <DialogFooter>
+          <Button onClick={onClose} type="button" variant="outline">
+            {t("common.cancel")}
+          </Button>
+          <Button
+            disabled={remove.isPending || !matches}
+            form="delete-network"
+            type="submit"
+            variant="destructive"
+          >
+            {t("settings.deleteNetwork")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+const ZONE = /^[a-z0-9-]+(\.[a-z0-9-]+)+\.?$/i
+
+function NamesSection({ network }: { network: GetNetwork200 }) {
+  const { t, i18n } = useTranslation()
+  const { isAdmin } = useAuth()
+  const { apply, pending } = useNetworkPatch(network.id)
+  const [draft, setDraft] = useState<string | null>(null)
+  const saved = normalizeDnsName(network.magicDnsZone)
+  const zone = draft ?? saved
+  const dirty = normalizeDnsName(zone.trim()) !== saved
+  const valid = ZONE.test(zone.trim())
+  const save = () => {
+    if (!dirty || !valid) return
+    apply(
+      { magicDnsZone: zone.trim() },
+      { magicDnsZone: network.magicDnsZone },
+      () => setDraft(null)
+    )
+  }
+  const capability = network.capabilities.find(
+    (entry) => entry.feature === "dnsDomain"
+  )
+  const older = capability?.blockedBy ?? []
+
+  return (
+    <>
+      <InsetSection title={t("networkUi.sections.names")}>
+        <SettingSwitch
+          canChange={isAdmin}
+          checked={network.magicDnsEnabled}
+          detail={t("networkUi.names.detail", { zone: saved })}
+          disabled={pending}
+          onChange={(checked) =>
+            apply({ magicDnsEnabled: checked }, { magicDnsEnabled: !checked })
+          }
+          title={t("networkUi.names.open")}
+        />
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            save()
+          }}
+        >
+          <SettingLine
+            detail={
+              <>
+                {valid ? null : (
+                  <p className="text-err" id="settings-zone-error" role="alert">
+                    {t("settings.zoneMinHint")}
+                  </p>
+                )}
+                {older.length > 0 && saved !== "et.net"
+                  ? t("networkUi.names.older", {
+                      count: older.length,
+                      version: capability?.requiredVersion ?? "",
+                      list: new Intl.ListFormat(i18n.language).format(
+                        older.map((entry) => entry.hostname)
+                      ),
+                    })
+                  : t("networkUi.names.endingHint")}
+              </>
+            }
+            htmlFor={isAdmin ? "settings-zone" : undefined}
+            stack
+            title={t("settings.zoneRow")}
+          >
+            {isAdmin ? (
+              <Input
+                aria-describedby={valid ? undefined : "settings-zone-error"}
+                aria-invalid={!valid}
+                className="font-mono sm:w-56"
+                id="settings-zone"
+                maxLength={200}
+                onChange={(event) => setDraft(event.target.value)}
+                value={zone}
+              />
+            ) : (
+              <span className="text-[13px] text-fg-2">{saved}</span>
+            )}
+          </SettingLine>
+          <UnsavedChangesBar
+            disabled={!valid}
+            onDiscard={() => setDraft(null)}
+            onSave={save}
+            saving={pending}
+            show={dirty && isAdmin}
+          />
+        </form>
+      </InsetSection>
+      {network.magicDnsEnabled ? (
+        <NetworkMagicDnsCard networkId={network.id} />
+      ) : null}
+    </>
+  )
+}
+
+function ExpertsSection({ network }: { network: GetNetwork200 }) {
+  const { t } = useTranslation()
+  const { isAdmin } = useAuth()
+  const { apply, pending } = useNetworkPatch(network.id)
+  const { derp } = network
+  const saved = (derp.urls.length > 0 ? derp.urls : derp.suggestedUrls).join("\n")
+  const [draft, setDraft] = useState<string | null>(null)
+  const servers = draft ?? saved
+  const list = servers.split(/[\s,]+/).filter(Boolean)
+  // The API refuses an empty list while the backup path is on.
+  const valid = list.length > 0 || !derp.enabled
+
+  return (
+    <>
+      <NetworkConnectionSettings canManage={isAdmin} network={network} />
+      <InsetSection title={t("networkUi.derp.title")}>
+        <SettingLine
+          detail={t("networkUi.experts.serversHint")}
+          htmlFor={isAdmin ? "settings-derp" : undefined}
+          stack
+          title={t("networkUi.experts.servers")}
+        >
+          {isAdmin ? (
+            <textarea
+              className="min-h-20 w-full rounded-lg border border-line-2 bg-card px-3 py-2 font-mono text-[13px] outline-none focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-brand-soft sm:w-72"
+              id="settings-derp"
+              onChange={(event) => setDraft(event.target.value)}
+              placeholder="derp://derp.example.com"
+              value={servers}
+            />
+          ) : (
+            <span className="font-mono text-[13px] break-all text-fg-2">
+              {list.join(", ") || t("common.none")}
+            </span>
+          )}
+        </SettingLine>
+        <UnsavedChangesBar
+          disabled={!valid}
+          onDiscard={() => setDraft(null)}
+          onSave={() =>
+            apply(
+              { derp: { urls: list.map(derpUrl) } },
+              { derp: { urls: derp.urls } },
+              () => setDraft(null)
+            )
+          }
+          saving={pending}
+          show={isAdmin && draft !== null && draft !== saved}
+        />
+      </InsetSection>
+      <RendezvousDetails network={network} />
+      <InsetSection title={t("networkUi.experts.identity")}>
+        <SettingLine title={t("networks.networkName")}>
+          <CopyInline
+            label={t("network.copyName", { name: network.networkName })}
+            value={network.networkName}
+          />
+        </SettingLine>
+      </InsetSection>
+    </>
   )
 }

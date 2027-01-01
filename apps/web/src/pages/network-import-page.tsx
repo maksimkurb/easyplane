@@ -48,6 +48,7 @@ import {
 } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
+import { errorText } from "@/lib/error-text"
 
 type ImportTab = "toml" | "shareLink" | "device"
 
@@ -102,7 +103,7 @@ export function NetworkImportPage() {
         setCidr(data.network.ipv4Cidr)
       },
       onError: (error) =>
-        toast.error(error instanceof Error ? error.message : t("common.error")),
+        toast.error(errorText(t, error)),
     },
   })
 
@@ -115,7 +116,7 @@ export function NetworkImportPage() {
         return result
       },
       onError: (error) =>
-        toast.error(error instanceof Error ? error.message : t("common.error")),
+        toast.error(errorText(t, error)),
     },
   })
 

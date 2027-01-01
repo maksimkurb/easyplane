@@ -105,7 +105,7 @@ describe("NetworkImportPage", () => {
     renderWithProviders(<NetworkImportPage />)
 
     expect(
-      await screen.findByRole("heading", { name: /Import a network/i })
+      await screen.findByRole("heading", { name: /Upload network settings/i })
     ).toBeInTheDocument()
     expect(
       await screen.findByRole("tab", { name: /TOML config/i })
@@ -132,7 +132,7 @@ describe("NetworkImportPage", () => {
     const select = screen.getByRole("combobox", { name: /Connected device/i })
     expect(select).toBeDisabled()
     expect(
-      screen.getByText("No approved devices online", { exact: false })
+      screen.getByText("No accepted devices online", { exact: false })
     ).toBeInTheDocument()
     expect(screen.getByRole("link", { name: /Open devices/i })).toHaveAttribute(
       "href",
@@ -152,7 +152,7 @@ describe("NetworkImportPage", () => {
       await screen.findByRole("combobox", { name: /Connected device/i })
     ).toBeEnabled()
     expect(
-      screen.queryByText(/No approved devices online/i)
+      screen.queryByText(/No accepted devices online/i)
     ).not.toBeInTheDocument()
   })
 
@@ -162,7 +162,7 @@ describe("NetworkImportPage", () => {
     renderWithProviders(<NetworkImportPage />)
 
     expect(
-      await screen.findByRole("heading", { name: "Импорт сети" })
+      await screen.findByRole("heading", { name: "Загрузить настройки сети" })
     ).toBeInTheDocument()
     expect(
       await screen.findByRole("tab", { name: /TOML-конфигурация/i })

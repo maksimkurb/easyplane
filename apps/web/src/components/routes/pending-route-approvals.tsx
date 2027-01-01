@@ -1,24 +1,26 @@
 import { useTranslation } from "react-i18next"
-import { CheckIcon, RouteIcon } from "lucide-react"
+import { GlobeIcon, HouseIcon } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
 import {
+  getGetNetworkQueryKey,
   getListDeviceRoutesQueryKey,
   getListDevicesQueryKey,
   getListNetworkRoutesQueryKey,
+  getListNetworksQueryKey,
   useDecideDeviceRoute,
+  useListUsers,
 } from "@/api/generated/easyplane"
 import type { ListNetworkRoutes200RoutesItem } from "@/api/generated/model"
 import { useAuth } from "@/auth/auth-context"
-import { Button } from "@/components/ui/button"
-import { Chip } from "@/components/ui/chip"
-import { formatDateTime, formatRelativeTime } from "@/lib/format"
+import { DecisionRow } from "@/components/network/decision-row"
+import { errorText } from "@/lib/error-text"
 
 /**
- * One pending route request inside the approvals panel. Approving or rejecting
- * is inverted by the Undo action: the decision is terminal, so the honest undo
- * is the opposite decision.
+ * A device, or a person, offers the internet or a home network to the others.
+ * It says who asked: a device declares it in its own settings, a person asks
+ * in the panel. Undo is the opposite decision.
  */
 export function PendingRouteApprovalRow({
   route,
@@ -27,27 +29,43 @@ export function PendingRouteApprovalRow({
   route: ListNetworkRoutes200RoutesItem
   networkId: string
 }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { isAdmin } = useAuth()
   const queryClient = useQueryClient()
+  const users = useListUsers({
+    query: { enabled: isAdmin && route.requestedBy !== null },
+  })
+  const person = Array.isArray(users.data?.data)
+    ? users.data.data.find((user) => user.id === route.requestedBy)
+    : undefined
 
   const decide = useDecideDeviceRoute({
     mutation: {
-      onError: (error) =>
-        toast.error(error instanceof Error ? error.message : t("common.error")),
+      onError: (error) => {
+        toast.error(errorText(t, error))
+      },
     },
   })
+  const invalidate = () =>
+    Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: getListNetworkRoutesQueryKey(networkId),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: getListDeviceRoutesQueryKey(route.deviceId),
+      }),
+      queryClient.invalidateQueries({ queryKey: getListDevicesQueryKey() }),
+      queryClient.invalidateQueries({ queryKey: getListNetworksQueryKey() }),
+      queryClient.invalidateQueries({ queryKey: getGetNetworkQueryKey(networkId) }),
+    ])
 
-  const invalidate = async () => {
-    await queryClient.invalidateQueries({
-      queryKey: getListNetworkRoutesQueryKey(networkId),
-    })
-    await queryClient.invalidateQueries({
-      queryKey: getListDeviceRoutesQueryKey(route.deviceId),
-    })
-    await queryClient.invalidateQueries({ queryKey: getListDevicesQueryKey() })
+  const kind = route.kind === "exit_node" ? "internet" : "home"
+  const name = route.deviceHostname
+  const params = {
+    name,
+    cidr: route.cidr,
+    person: person?.displayName || person?.email || "",
   }
-
   const decideWithUndo = (state: "approved" | "rejected") => {
     const inverse = state === "approved" ? "rejected" : "approved"
     decide.mutate(
@@ -56,23 +74,20 @@ export function PendingRouteApprovalRow({
         onSuccess: async () => {
           await invalidate()
           toast.success(
-            state === "approved"
-              ? t("routes.approvedToast", {
-                  cidr:
-                    route.kind === "exit_node"
-                      ? t("routes.exitNode")
-                      : route.cidr,
-                })
-              : t("routes.rejectedToast"),
+            t(
+              state === "approved"
+                ? `networkUi.decisions.${kind}.accepted`
+                : "networkUi.decisions.declined",
+              params
+            ),
             {
               action: {
                 label: t("common.undo"),
-                onClick: () => {
+                onClick: () =>
                   decide.mutate(
                     { routeId: route.id, data: { state: inverse } },
                     { onSuccess: () => void invalidate() }
-                  )
-                },
+                  ),
               },
             }
           )
@@ -81,60 +96,27 @@ export function PendingRouteApprovalRow({
     )
   }
 
-  const relative = formatRelativeTime(route.createdAt, i18n.language)
-  const isExitNode = route.kind === "exit_node"
-
   return (
-    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-3 px-4 py-3 sm:flex-nowrap sm:px-5">
-      <span className="grid size-9 flex-none place-items-center rounded-[9px] bg-surface-2 text-fg-2 ring-1 ring-line">
-        <RouteIcon className="size-4" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="font-semibold">{route.deviceHostname}</span>
-          <span className="text-fg-3">
-            {isExitNode
-              ? t("approvals.wantsExitNode")
-              : t("approvals.wantsSubnet")}
-          </span>
-          {!isExitNode ? (
-            <Chip className="font-mono text-xs">{route.cidr}</Chip>
-          ) : null}
-          {route.source === "device_declared" ? (
-            <Chip>{t("routes.declaredByDevice")}</Chip>
-          ) : null}
-        </div>
-        {relative ? (
-          <p
-            className="mt-0.5 text-xs text-fg-3"
-            title={formatDateTime(route.createdAt, i18n.language)}
-          >
-            {relative}
-          </p>
-        ) : null}
-      </div>
-      {isAdmin ? (
-        <div className="flex w-full justify-end gap-2 sm:w-auto sm:flex-none">
-          <Button
-            className="max-sm:h-9"
-            disabled={decide.isPending}
-            onClick={() => decideWithUndo("rejected")}
-            size="sm"
-            variant="outline"
-          >
-            {t("routes.reject")}
-          </Button>
-          <Button
-            className="max-sm:h-9"
-            disabled={decide.isPending}
-            onClick={() => decideWithUndo("approved")}
-            size="sm"
-          >
-            <CheckIcon className="size-4" />
-            {t("common.approve")}
-          </Button>
-        </div>
-      ) : null}
-    </div>
+    <DecisionRow
+      canDecide={isAdmin}
+      detail={[
+        route.source === "device_declared"
+          ? t("networkUi.decisions.setOnDevice")
+          : null,
+        t(`networkUi.decisions.${kind}.effect`, params),
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      icon={kind === "internet" ? <GlobeIcon /> : <HouseIcon />}
+      name={name}
+      onAccept={() => decideWithUndo("approved")}
+      onDecline={() => decideWithUndo("rejected")}
+      pending={decide.isPending}
+      title={
+        person
+          ? t(`networkUi.decisions.${kind}.asks`, params)
+          : t(`networkUi.decisions.${kind}.offers`, params)
+      }
+    />
   )
 }

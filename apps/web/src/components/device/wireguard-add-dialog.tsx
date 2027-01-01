@@ -26,6 +26,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { tagLabel } from "@/lib/device-status"
+import { errorText } from "@/lib/error-text"
 
 export interface WireguardHubOption {
   id: string
@@ -81,7 +82,7 @@ export function WireguardAddDialog({
         onCreated(created)
       },
       onError: (error) =>
-        toast.error(error instanceof Error ? error.message : t("common.error")),
+        toast.error(errorText(t, error)),
     },
   })
 

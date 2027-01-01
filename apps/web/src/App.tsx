@@ -17,6 +17,7 @@ import { NetworkImportPage } from "@/pages/network-import-page"
 import { NetworkSettingsPage } from "@/pages/network-settings-page"
 import { NetworksPage } from "@/pages/networks-page"
 import { PendingPage } from "@/pages/pending-page"
+import { PhoneQrPage } from "@/pages/phone-qr-page"
 
 // The map pulls in @xyflow/react; load it only when a map is opened so the
 // rest of the panel keeps its small bundle.
@@ -52,8 +53,13 @@ function App() {
           <Route path="/networks/:id/access">
             {(params) => <NetworkAccessPage networkId={params.id ?? ""} />}
           </Route>
-          <Route path="/networks/:id/settings">
-            {(params) => <NetworkSettingsPage networkId={params.id ?? ""} />}
+          <Route path="/networks/:id/settings/:section?">
+            {(params) => (
+              <NetworkSettingsPage
+                networkId={params.id ?? ""}
+                section={params.section}
+              />
+            )}
           </Route>
           <Route path="/networks/:id/policy">
             {(params) => (
@@ -66,6 +72,9 @@ function App() {
           <Route component={LegacyTopologyRedirect} path="/topology" />
           <Route path="/devices">
             <DevicesPage />
+          </Route>
+          <Route path="/devices/wg/:id">
+            {(params) => <PhoneQrPage clientId={params.id ?? ""} />}
           </Route>
           <Route component={DeviceNetworkPage} path="/devices/:id/network" />
           <Route component={DeviceDetailPage} path="/devices/:id" />

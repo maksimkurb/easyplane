@@ -276,6 +276,7 @@ export class WireguardService {
     if (!isValidDnsLabel(name)) {
       invalid(
         "name must be 1-63 lowercase letters, digits or dashes and must not start or end with a dash",
+        "name_invalid",
       );
     }
     return name;
@@ -350,12 +351,20 @@ export class WireguardService {
       name,
       excludeId,
     );
-    if (existing) conflict(`the name "${name}" is already used in this network`);
+    if (existing) {
+      conflict(
+        `the name "${name}" is already used in this network`,
+        "name_taken",
+      );
+    }
     // Device DNS names share the policy namespace (`device:<name>`), so a
     // client may not shadow a device either.
     const taken = await takenDnsNames(this.options.db, networkId);
     if (taken.some((entry) => entry.toLowerCase() === name)) {
-      conflict(`the name "${name}" is already used by a device in this network`);
+      conflict(
+        `the name "${name}" is already used by a device in this network`,
+        "name_taken",
+      );
     }
   }
 
