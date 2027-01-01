@@ -85,6 +85,10 @@ like "not supported".
 | `compression` | 2.7.0 | not sent, not compared |
 | `instanceErrors` | 2.7.0 | the panel cannot tell why a network stopped |
 | `dnsDomain` | 2.7.1 | not sent; the client answers in `et.net.` |
+| `dnsRecords` | 2.7.1 | not sent; the network's own names do not resolve there |
+| `steadyConnection` | 2.7.1 | KCP and FEC not sent; 2.6.x gets `disable_kcp_input` so peers keep plain TCP to it |
+| `kcpOptOut` | 2.6.0 | `disable_kcp_input` not sent |
+| `lanGames` | 2.6.4 on Windows | not sent; enabling is refused |
 | `portForwardComments` | 2.7.2 and the heartbeat bit | the label stays in the panel |
 | `derp` | 2.7.2 on **every** device | DERP cannot be enabled; see DEPLOY.md §4e-2 |
 

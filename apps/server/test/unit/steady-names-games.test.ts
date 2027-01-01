@@ -9,7 +9,6 @@ import {
   featureSupportFor,
   networkFeatures,
   normalizeDesiredConfig,
-  type BuildNetworkConfigOptions,
   type RouteRecord,
 } from "@easyplane/server";
 
@@ -21,7 +20,7 @@ const client = (easytierVersion: string, osType = "linux") => ({
 
 const build = (
   device: ReturnType<typeof client>,
-  extra: Partial<BuildNetworkConfigOptions> = {},
+  extra: Partial<Parameters<typeof buildNetworkConfig>[0]> = {},
 ) =>
   buildNetworkConfig({
     networkId: "n",

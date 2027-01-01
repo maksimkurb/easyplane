@@ -48,14 +48,21 @@ function storyDevice(input: StoryDeviceInput): DeviceFixture {
       [
         ["wireguardClients", "2.7.0"],
         ["dnsDomain", "2.7.1"],
+        ["dnsRecords", "2.7.1"],
+        ["steadyConnection", "2.7.1"],
         ["derp", "2.7.2"],
+        ["lanGames", "2.6.4"],
       ] as const
     ).map(([feature, requiredVersion]) => ({
       feature,
       requiredVersion,
       status: "unsupported" as const,
-      reason: "version_too_old" as const,
+      reason:
+        feature === "lanGames" && input.os?.type !== "windows"
+          ? ("os_unsupported" as const)
+          : ("version_too_old" as const),
     })),
+    lanGames: false,
     instanceError: null,
     os: {
       type: "linux",

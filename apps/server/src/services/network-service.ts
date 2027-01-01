@@ -1511,7 +1511,7 @@ export class NetworkService {
     if (!isValidDnsLabel(name)) {
       invalid(
         "a name may contain only latin letters, digits and dashes and must not start or end with a dash",
-        "dns_name_invalid",
+        "name_invalid",
       );
     }
     const device = (await listDevicesInNetwork(this.db, id)).find(

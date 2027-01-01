@@ -944,6 +944,60 @@ export const ruTranslation: Translation = {
     undone: "Изменение отменено",
   },
   // Network pages: home, settings, adding a device, decisions, QR phones.
+  /** Устойчивая связь, свои имена, игры: настройки сети. */
+  extras: {
+    steady: {
+      title: "Устойчивая связь",
+      detail:
+        "Меньше обрывов и заиканий при плохом интернете. Расходует больше трафика. При переключении устройства ненадолго переподключатся.",
+      helps: "Сейчас между {{from}} и {{to}} теряется {{percent}}%, там это поможет.",
+      older: "{{list}}: связь как раньше",
+      olderText:
+        "Всё работает, но потери не исправляются. Нужен EasyTier {{version}} или новее.",
+      source: "Программы не увидят, кто подключился",
+      sourceText:
+        "Например, хранилище запишет в свой журнал собственный адрес вместо адреса ноутбука. Список доступа действует как обычно.",
+      nobody: "Пока не на чем включить: нужен EasyTier {{version}} или новее.",
+    },
+    games: {
+      section: "Игры",
+      title: "Видеть игры друг друга, как в одной комнате",
+      detail:
+        "Для игр, которые ищут соседей в локальной сети. Включите на каждом компьютере с Windows, где играют. EasyTier там должен быть запущен от имени администратора.",
+      needs: "Нужен EasyTier {{version}} или новее, сейчас {{current}}.",
+      unknown: "Версия EasyTier неизвестна, поэтому пока выключено.",
+      on: "Игры на {{name}} видны в сети",
+      off: "Игры на {{name}} больше не видны",
+    },
+    names: {
+      title: "Свои имена",
+      empty: "Пока нет",
+      emptyText: "Дайте имя принтеру, камере или хранилищу, чтобы не запоминать цифры.",
+      lan: "Домашняя сеть {{device}}, {{address}}",
+      device: "Другое имя для {{device}}",
+      lanClosed: "Не открывается: {{address}} нет в открытой домашней сети {{device}}.",
+      inactive: "Не открывается: {{device}} сейчас не в составе сети.",
+      add: "Добавить имя",
+      edit: "Изменить имя {{name}}",
+      remove: "Удалить имя {{name}}",
+      removed: "Имя {{name}} удалено",
+      saved: "Имя {{name}} сохранено",
+      addTitle: "Новое имя",
+      editTitle: "Изменить имя",
+      name: "Имя",
+      nameHint: "Латинские буквы, цифры и дефис, например printer.",
+      target: "Что открывать",
+      targetLan: "Домашняя сеть {{device}}",
+      address: "Адрес в домашней сети",
+      addressHint: "Из диапазона {{range}}. Обычно его видно в настройках роутера.",
+      noLan:
+        "Чтобы дать имя принтеру или камере, сначала откройте домашнюю сеть на странице роутера.",
+      older: "На {{list}} эти имена не откроются, по адресу всё работает. Нужен EasyTier {{version}} или новее.",
+      phones: "На телефонах, подключённых по QR-коду, имена не открываются, только адреса.",
+    },
+    restored: "восстановлено {{count}}",
+  },
+
   networkUi: {
     on: "Включено",
     off: "Выключено",
@@ -1214,7 +1268,7 @@ export const ruTranslation: Translation = {
       deleteTitle: "Удалить сеть «{{name}}»?",
       deleteType: "Чтобы удалить, введите название сети",
     },
-    connection: { quality: "Если напрямую не получается" },
+    connection: { quality: "Качество связи" },
     meeting: {
       title: "Где устройства находят друг друга",
       add: "Добавить место встречи",
@@ -1415,6 +1469,9 @@ export const ruTranslation: Translation = {
       conflict: "Сейчас это сделать нельзя. Обновите страницу и проверьте, что изменилось.",
       rate_limited: "Слишком много попыток. Подождите минуту.",
       name_taken: "Такое имя в этой сети уже занято.",
+      dns_address_invalid: "Проверьте адрес. Он выглядит так: 192.168.50.20",
+      dns_address_outside_lan: "Этого адреса нет в открытой домашней сети устройства.",
+      lan_games_unsupported: "На этом устройстве так не получится: нужен Windows и новый EasyTier.",
       name_invalid:
         "В имени можно использовать латинские буквы, цифры и дефис.",
       network_name_taken: "Сеть с таким именем EasyTier уже есть.",
@@ -1650,6 +1707,11 @@ export const ruTranslation: Translation = {
       auth_logout: "{{actor}} вышел из панели",
       auth_bootstrap: "{{actor}} создал учётную запись администратора",
 
+      network_steady_connection_updated: "{{actor}} изменил «Устойчивую связь» в {{target}}",
+      network_dns_name_added: "{{actor}} добавил имя в {{target}}",
+      network_dns_name_updated: "{{actor}} изменил имя в {{target}}",
+      network_dns_name_deleted: "{{actor}} удалил имя в {{target}}",
+      device_lan_games_updated: "{{actor}} изменил видимость игр на {{target}}",
       network_lan_access_updated: "{{actor}} выбрал, кому видны домашние сети в {{target}}",
       network_created: "{{actor}} создал сеть {{target}}",
       network_imported: "{{actor}} импортировал сеть {{target}}",
@@ -2360,6 +2422,8 @@ export const ruTranslation: Translation = {
       features: {
         wireguardClients: "Подключать телефоны по QR-коду",
         dnsDomain: "Своё окончание имён устройств",
+        dnsRecords: "Свои имена для принтера, камеры и хранилища",
+        steadyConnection: "Устойчивая связь при плохом интернете",
         derp: "Запасной путь через сервер",
       },
     },

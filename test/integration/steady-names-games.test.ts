@@ -196,7 +196,7 @@ describe("steady connection, own names and LAN games", () => {
       expect(taken.json()).toMatchObject({ code: "name_taken" });
     }
     expect((await api("POST", url, { name: "принтер", deviceId: router.id })).json()).toMatchObject({
-      code: "dns_name_invalid",
+      code: "name_invalid",
     });
     // The other way round: a device can not take a name either.
     const rename = await api("PUT", `/api/devices/${old.id}/hostname`, { dnsName: "printer" });

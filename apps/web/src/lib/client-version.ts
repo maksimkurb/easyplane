@@ -7,7 +7,13 @@ type Versioned = { capabilities?: readonly Capability[] }
  * What a person would notice. The other capabilities are expert settings and
  * explain themselves next to their control.
  */
-const PEOPLE_FEATURES = ["wireguardClients", "dnsDomain", "derp"] as const
+const PEOPLE_FEATURES = [
+  "wireguardClients",
+  "dnsDomain",
+  "dnsRecords",
+  "steadyConnection",
+  "derp",
+] as const
 
 export type PeopleFeature = (typeof PEOPLE_FEATURES)[number]
 

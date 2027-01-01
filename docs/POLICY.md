@@ -368,7 +368,7 @@ what the panel guarantees.
 | subnet routes (`--advertise-routes`) | approved `device_routes` -> `proxy_cidrs` on the router; `routes` + `enable_manual_routes` on clients that accept routes; `Forward` chain | **approximated** (explicit approval instead of Tailscale's auto-approvers; forward chain is default-drop, so a rule that covers the subnet, `*` included, is required to use the route) |
 | device posture, app connectors, tailnet lock, node attributes, SSH, auto-approvers, `grant` | — | **unsupported** (no equivalent primitive) |
 | ACL tests / "can A reach B" | evaluator over the compiled ACL (same matcher), plus an unsaved-document preview | clean (M2) |
-| MagicDNS zones/records | per-network switch + names; the zone is pushed to clients >= 2.7.1 (see §5) | **partially unsupported** (no custom records) |
+| MagicDNS zones/records | per-network switch + names; the zone is pushed to clients >= 2.7.1 (see §5) | supported (`A` records only) |
 | managed credentials (`ManagedCredentialConfig`) | nothing yet; EasyPlane enrols everything through invites | **unsupported in M2** (credentials are for instances that join without the network secret; issuing them is an M4 import/credential feature) |
 
 ### What is genuinely enforced [verified]
@@ -435,7 +435,14 @@ Therefore:
   `PUT /api/devices/:id/hostname` and is pushed as the EasyTier hostname.
 - The **zone** is pushed as `dns.domain` to clients >= 2.7.1. An older client
   always serves `et.net.`; the network's `capabilities` (`dnsDomain`) names the
-  devices concerned. [source, not run against a real 2.7 client]
+  devices concerned. [verified on 2.7.2 and 2.6.4]
+- **Own names** (`dns_records`, `/api/networks/:id/dns/records`) are pushed as
+  `A` records in `dns.zone`, origin = the network zone. A name points to a
+  device (its current address, so no CNAME is needed) or to a host inside a
+  subnet that device shares; it is not sent while that subnet is closed. Names
+  are unique across device names, own names and WireGuard clients. EasyTier
+  does not pass records on, so every device gets the full list. [verified with
+  `dig` on 2.7.2]
 - EasyTier clients configure their system resolver only where the platform
   allows it; in containers `/etc/resolv.conf` was left untouched, so the
   conformance assertion queries the resolver's fake IP `100.100.100.101`
