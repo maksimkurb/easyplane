@@ -39,7 +39,6 @@ export { HuJsonError, parseHuJson } from "./hujson.js";
 export {
   MAX_POLICY_STATEMENTS,
   compilePolicy,
-  manualRoutesFor,
   type CompileInput,
   type CompileResult,
   type CompiledDeviceAcl,

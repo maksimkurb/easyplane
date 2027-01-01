@@ -15,7 +15,11 @@ import {
 } from "@/api/generated/easyplane"
 import { useAuth } from "@/auth/auth-context"
 import { ConfirmDialog } from "@/components/device/confirm-dialog"
-import { InsetButtonRow, InsetSection } from "@/components/device/device-inset"
+import {
+  InsetButtonRow,
+  InsetSection,
+  InsetValueRow,
+} from "@/components/device/device-inset"
 import {
   RenameDialog,
   TagsDialog,
@@ -96,6 +100,8 @@ export function PhoneQrPage({ clientId }: { clientId: string }) {
 
   const host = hostQuery.data?.data
   const hostName = host ? deviceDisplayName(host) : client.hubHostname
+  const groups =
+    client.tags.map(tagLabel).join(", ") || t("networkUi.phone.noGroups")
   const owner = Array.isArray(users.data?.data)
     ? users.data.data.find((user) => user.id === client.ownerUserId)
     : undefined
@@ -175,46 +181,31 @@ export function PhoneQrPage({ clientId }: { clientId: string }) {
         </InsetSection>
 
         <InsetSection title={t("networkUi.phone.about")}>
-          <SettingLine
-            detail={t("networkUi.phone.nameChange")}
-            stack
-            title={t("networkUi.phone.name")}
-          >
-            <span className="min-w-0 truncate text-[13px] text-fg-2">
-              {client.name}
-            </span>
-            {canManage ? (
-              <Button
-                aria-label={`${t("networkUi.change")}: ${t("networkUi.phone.name")}`}
-                className="flex-none"
+          {canManage ? (
+            <>
+              <InsetValueRow
+                label={t("networkUi.phone.name")}
                 onClick={() => setDialog("name")}
-                size="sm"
-                variant="outline"
-              >
-                {t("networkUi.change")}
-              </Button>
-            ) : null}
-          </SettingLine>
-          <SettingLine
-            detail={
-              client.tags.map(tagLabel).join(", ") || t("networkUi.phone.noGroups")
-            }
-            title={t("networkUi.phone.groups")}
-          >
-            {canManage ? (
-              <Button
-                aria-label={`${t("networkUi.change")}: ${t("networkUi.phone.groups")}`}
-                className="flex-none"
+                value={client.name}
+              />
+              <InsetValueRow
+                label={t("networkUi.phone.groups")}
                 onClick={() => setDialog("groups")}
-                size="sm"
-                variant="outline"
-              >
-                {t("networkUi.change")}
-              </Button>
-            ) : null}
-          </SettingLine>
+                value={groups}
+              />
+            </>
+          ) : (
+            <>
+              <SettingLine title={t("networkUi.phone.name")}>
+                <span className="text-[13px] text-fg-2">{client.name}</span>
+              </SettingLine>
+              <SettingLine title={t("networkUi.phone.groups")}>
+                <span className="text-[13px] text-fg-2">{groups}</span>
+              </SettingLine>
+            </>
+          )}
           {owner ? (
-            <SettingLine title={t("networkUi.add.owner")}>
+            <SettingLine title={t("devicePage.about.owner")}>
               <span className="text-[13px] text-fg-2">
                 {owner.displayName || owner.email}
               </span>

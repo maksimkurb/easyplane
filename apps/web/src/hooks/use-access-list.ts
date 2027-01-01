@@ -8,11 +8,13 @@ import {
   getListNetworkPolicyVersionsQueryKey,
   useGetNetworkAccess,
   useGetNetworkPolicy,
+  saveNetworkPolicy,
   useSaveNetworkPolicy,
   validateNetworkPolicy,
 } from "@/api/generated/easyplane"
 import {
   accessPolicyBody,
+  editableDocument,
   type AccessListSettings,
   type NetworkAccess,
 } from "@/lib/access-list"
@@ -48,13 +50,26 @@ export function useAccessList(networkId: string) {
     saving: mutation.isPending,
     bodyFor: (next: AccessListSettings) =>
       ready && state ? accessPolicyBody(ready, state, next) : null,
+    /** Saves, and returns the way back: exactly the document and mode before. */
     save: async (next: AccessListSettings) => {
       if (!ready || !state) throw new Error("the access list is still loading")
       try {
-        await mutation.mutateAsync({
+        const saved = await mutation.mutateAsync({
           networkId,
           data: accessPolicyBody(ready, state, next),
         })
+        return async () => {
+          try {
+            // Refused when somebody changed the rules in between.
+            await saveNetworkPolicy(networkId, {
+              document: editableDocument(state),
+              mode: state.mode,
+              expectedVersion: saved.data.policy.version,
+            })
+          } finally {
+            await refresh()
+          }
+        }
       } finally {
         // After a conflict the newer version has to be shown, too.
         await refresh()

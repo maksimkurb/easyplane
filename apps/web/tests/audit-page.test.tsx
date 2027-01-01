@@ -148,6 +148,25 @@ describe("AuditPage", () => {
     expect(times[0]).toHaveAttribute("title")
   })
 
+  it("never prints an id of something that is gone", async () => {
+    const gone = "3f2b9c1e-7777-4000-8000-000000000001"
+    stubApi(
+      ["network", "device", "invite", "tag", "user", "wireguard_client"].map(
+        (targetType, index) => ({
+          ...entries[2]!,
+          id: `g${index}`,
+          action: `${targetType}.deleted`,
+          targetType,
+          targetId: gone,
+        })
+      )
+    )
+    renderWithProviders(<AuditPage />)
+    // Six entries under one day.
+    await waitFor(() => expect(rowTexts()).toHaveLength(7))
+    expect(rowTexts().join(" ")).not.toContain("3f2b9c1e")
+  })
+
   it("falls back to a readable form for unknown event types", async () => {
     stubApi()
     renderWithProviders(<AuditPage />)

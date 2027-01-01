@@ -1,7 +1,6 @@
 import { acl } from "@easyplane/proto";
 
 import {
-  acceptedRoutesFor,
   approvedExitNode,
   approvedSubnetCidrs,
   cidrContains,
@@ -607,6 +606,9 @@ export function compilePolicy(
             routersFor(subnet.cidr).find((candidate) => candidate === device.id) ??
             null;
           if (routerId !== device.id || !forwardDefaultBlock) continue;
+          // The access list lets LAN hosts out without opening their LAN, which
+          // has its own setting. Replies pass on the outbound record.
+          if (entry.fromAccess) continue;
           // LANs that only `*` brought in stay out: this rule has no port
           // criterion for an any-port allow, so it would open this LAN to
           // them. Their replies pass on the outbound record.
@@ -801,18 +803,6 @@ export function compilePolicy(
     for (const entry of byDevice.values()) entry.warnings = [...warnings];
   }
   return { byDevice, warnings, declaredGroups, declaredTags: declaredGroups };
-}
-
-/**
- * "Accept routes" list for a device: approved subnet routes of other devices
- * when the device asked to accept routes.
- */
-export function manualRoutesFor(
-  routes: readonly PolicyRouteInput[],
-  deviceId: string,
-  acceptRoutes: boolean,
-): string[] {
-  return acceptRoutes ? acceptedRoutesFor(routes, deviceId) : [];
 }
 
 // Keep the helper exported for callers that used the v1 convention.

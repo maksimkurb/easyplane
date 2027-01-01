@@ -16,7 +16,7 @@ import type {
 } from "@/api/generated/model"
 import { useAuth } from "@/auth/auth-context"
 import { InsetSection } from "@/components/device/device-inset"
-import { deviceRole } from "@/lib/device-presentation"
+import { deviceGroup, deviceRole } from "@/lib/device-presentation"
 import { deviceDisplayName } from "@/lib/device-status"
 
 /** What the network can do, with the current state and a way to each thing. */
@@ -53,7 +53,7 @@ export function NetworkAbilities({
   // router is the usual one.
   const candidate =
     approved.find((device) => deviceRole(device.os) === "router") ??
-    approved.find((device) => deviceRole(device.os) === "server") ??
+    approved.find((device) => deviceGroup(device.os) === "infrastructure") ??
     approved[0]
   const target = (list: ListDevices200Item[]) => {
     const device = list[0] ?? candidate

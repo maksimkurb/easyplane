@@ -54,24 +54,36 @@ export function PendingDeviceRow({
   }
   const approve = useApproveDevice({ mutation })
   const block = useBlockDevice({ mutation })
-  const accept = (onSuccess: () => void) =>
-    approve.mutate({ deviceId: device.id, data: {} }, { onSuccess })
-  const decline = (onSuccess: () => void) =>
-    block.mutate(
-      {
-        deviceId: device.id,
-        data: { acknowledgeAnchorRisk: device.effectiveRole === "anchor" },
-      },
-      { onSuccess }
-    )
-  const announce = async (message: string, undo: (done: () => void) => void) => {
-    await invalidate()
-    toast.success(message, {
-      action: {
-        label: t("common.undo"),
-        onClick: () => undo(() => void invalidate()),
-      },
+  const accept = () => approve.mutateAsync({ deviceId: device.id, data: {} })
+  const decline = () =>
+    block.mutateAsync({
+      deviceId: device.id,
+      data: { acknowledgeAnchorRisk: device.effectiveRole === "anchor" },
     })
+  // Awaited, not a `mutate` callback: a live update removes this row before the
+  // answer arrives, and callbacks of an unmounted component never run.
+  const decide = async (
+    answer: () => Promise<unknown>,
+    message: string,
+    undo?: () => Promise<unknown>
+  ) => {
+    try {
+      await answer()
+    } catch {
+      return // told by `onError`
+    }
+    toast.success(
+      message,
+      undo
+        ? {
+            action: {
+              label: t("common.undo"),
+              onClick: () => void decide(undo, t("settings.undone")),
+            },
+          }
+        : undefined
+    )
+    await invalidate()
   }
 
   return (
@@ -85,16 +97,10 @@ export function PendingDeviceRow({
       icon={<DeviceIcon hostname={device.hostname} os={device.os} />}
       name={name}
       onAccept={() =>
-        accept(
-          () =>
-            void announce(t("networkUi.decisions.accepted", { name }), decline)
-        )
+        void decide(accept, t("networkUi.decisions.accepted", { name }), decline)
       }
       onDecline={() =>
-        decline(
-          () =>
-            void announce(t("networkUi.decisions.declined", { name }), accept)
-        )
+        void decide(decline, t("networkUi.decisions.declined", { name }), accept)
       }
       pending={approve.isPending || block.isPending}
       title={t("networkUi.decisions.wantsToJoin", { name })}

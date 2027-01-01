@@ -25,10 +25,14 @@ import {
 } from "@/lib/access-list"
 import type { AccessSubjects } from "@/lib/access-policy"
 import { deviceOsSummary } from "@/lib/device-presentation"
+import { rangeLabel } from "@/lib/home-network"
 import { cn } from "@/lib/utils"
 
 const grid =
   "sm:grid sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1.4fr)_minmax(0,0.9fr)_16px] sm:items-center sm:gap-4"
+
+/** A list this short is shown at once. */
+const FEW = 5
 
 /** "What / open to / what they can do", one row per resource. */
 export function AccessRows({
@@ -46,9 +50,9 @@ export function AccessRows({
   onEditDefault?: () => void
 }) {
   const { t, i18n } = useTranslation()
-  const [open, setOpen] = useState(false)
   const own = view.resources.filter(hasOwnRow)
   const rest = view.resources.filter((resource) => !hasOwnRow(resource))
+  const [open, setOpen] = useState(rest.length <= FEW)
 
   const whoText = (resource: AccessResource): ReactNode => {
     const { who } = resource.setting
@@ -103,7 +107,7 @@ export function AccessRows({
         onClick={onEdit ? () => onEdit(resource) : undefined}
         sub={
           resource.kind === "lan"
-            ? resource.cidr
+            ? rangeLabel(resource.cidr ?? "")
             : device
               ? deviceOsSummary(device.os)
               : null
@@ -162,7 +166,9 @@ export function AccessRows({
               i18n.language
             )}
             title={t(
-              own.length > 0 ? "accessList.rest" : "accessList.devices",
+              own.some((resource) => resource.kind === "device")
+                ? "accessList.rest"
+                : "accessList.devices",
               { count: rest.length }
             )}
             what={

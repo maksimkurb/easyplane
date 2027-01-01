@@ -72,13 +72,13 @@ export function BackupPathSetting({
 
       {derp.enabled ? (
         <>
-          {delivery.applied < delivery.total ? (
+          {delivery.applied < delivery.expected ? (
             <SettingLine
               detail={
                 <>
                   {t("networkUi.derp.applyingText", {
                     applied: delivery.applied,
-                    total: delivery.total,
+                    total: delivery.expected,
                   })}
                   {delivery.offline.length > 0
                     ? ` ${t("networkUi.derp.applyingOffline", {
@@ -90,13 +90,21 @@ export function BackupPathSetting({
               indent
               title={t("networkUi.derp.applying")}
             />
-          ) : behind.length === 0 ? (
+          ) : delivery.expected < delivery.total ? (
+            <SettingLine
+              indent
+              title={t("networkUi.derp.onSome", {
+                applied: delivery.applied,
+                total: delivery.total,
+              })}
+            />
+          ) : (
             <SettingLine
               detail={t("networkUi.derp.onText")}
               indent
               title={t("networkUi.derp.on")}
             />
-          ) : null}
+          )}
           {behind.map((group) => (
             <BlockerRow
               group={group}

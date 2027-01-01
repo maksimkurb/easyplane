@@ -1,5 +1,5 @@
 {
-  "id": "e48fbe42-6676-473c-895e-b7ad260e0528",
+  "id": "030cef8a-802f-419c-b818-1bf9123bddec",
   "prevId": "692fc6c1-ff0e-45c1-9398-27a1a2a381f4",
   "version": "7",
   "dialect": "postgresql",
@@ -1290,6 +1290,13 @@
           "notNull": true,
           "default": "'{}'::text[]"
         },
+        "lan_ipv4s": {
+          "name": "lan_ipv4s",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::text[]"
+        },
         "is_hub": {
           "name": "is_hub",
           "type": "boolean",
@@ -1334,13 +1341,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "lan_games": {
-          "name": "lan_games",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "desired_revision": {
           "name": "desired_revision",
@@ -1622,121 +1622,6 @@
             "id"
           ],
           "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.dns_records": {
-      "name": "dns_records",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "network_id": {
-          "name": "network_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "device_id": {
-          "name": "device_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "address": {
-          "name": "address",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "dns_records_network_name_uq": {
-          "name": "dns_records_network_name_uq",
-          "columns": [
-            {
-              "expression": "network_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "name",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "dns_records_device_idx": {
-          "name": "dns_records_device_idx",
-          "columns": [
-            {
-              "expression": "device_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "dns_records_network_id_networks_id_fk": {
-          "name": "dns_records_network_id_networks_id_fk",
-          "tableFrom": "dns_records",
-          "tableTo": "networks",
-          "columnsFrom": [
-            "network_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "dns_records_device_id_devices_id_fk": {
-          "name": "dns_records_device_id_devices_id_fk",
-          "tableFrom": "dns_records",
-          "tableTo": "devices",
-          "columnsFrom": [
-            "device_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -2360,13 +2245,6 @@
         },
         "p2p_only": {
           "name": "p2p_only",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "steady_connection": {
-          "name": "steady_connection",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,

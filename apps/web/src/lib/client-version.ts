@@ -50,6 +50,10 @@ export function versionSummary(device: Versioned): VersionSummary {
   return { state: "outdated", needed, later }
 }
 
+/** "2.6.4" for "2.6.4-6d2e5a1b"; the build id only tells experts something. */
+export const shortVersion = <T extends string | null | undefined>(version: T) =>
+  (version && version.replace(/-[0-9a-f]{6,}$/i, "")) as T
+
 /** The capability when it is missing or unknown, otherwise null. */
 export function missingCapability(
   device: Versioned,

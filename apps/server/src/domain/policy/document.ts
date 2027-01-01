@@ -128,6 +128,12 @@ export interface PolicyAccess {
   guests: string[];
   /** For resources without an entry. `none` = only the explicit rules decide. */
   default: "members" | "none";
+  /**
+   * Hosts of a home LAN may open whatever is open to "members" or "everyone".
+   * Set when the list replaces an open network, where they could; absent on
+   * older lists, which closed them.
+   */
+  homes?: boolean;
   /** Keyed by `device:<id>` or `lan:<router id>:<cidr>`. */
   resources: Record<string, PolicyAccessResource>;
 }
@@ -371,6 +377,7 @@ const accessSchema = z
   .object({
     guests: z.array(accessRefSchema.refine((ref) => !ref.startsWith("user:"), "a guest is a device or a group")).max(2_000).default([]),
     default: z.enum(["members", "none"]).default("members"),
+    homes: z.boolean().optional(),
     resources: z
       .record(
         z

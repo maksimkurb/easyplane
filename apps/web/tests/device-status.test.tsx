@@ -40,6 +40,14 @@ describe("deriveDeviceStatus", () => {
     expect(result.connected).toBe(false)
   })
 
+  it("never shows a device the backup path keeps out as connected", () => {
+    expect(status({ keptOut: true })).toMatchObject({
+      kind: "kept-out",
+      connected: false,
+      needsAttention: true,
+    })
+  })
+
   it("puts waiting for approval above offline", () => {
     const result = status({
       state: "pending",

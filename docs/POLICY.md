@@ -191,8 +191,11 @@ what:
   saving such an entry fails with `access_not_enforceable`. A client can be a
   guest and can be listed.
 - Hosts of a home LAN are not members. In an `open` network they can open
-  devices through their router; the first save of the list ends that, and the
-  preview reports it. An explicit rule from `lan:`/`subnet:` allows it again.
+  devices through their router. A list that replaces an open network carries
+  `homes: true`: they keep opening whatever is open to `members` (a guest's LAN
+  does not) or `everyone`, and lose what the admin restricts. A list without the
+  flag, or one that replaces rules, admits them only through an explicit rule
+  from `lan:`/`subnet:`.
 
 API:
 

@@ -53,7 +53,7 @@ describe("device roles and groups", () => {
   it("maps OS hints to the words people use", () => {
     expect(deviceRole({ type: "android" })).toBe("phone")
     expect(deviceRole({ type: "linux", distribution: "OpenWrt" })).toBe("router")
-    expect(deviceRole({ type: "linux", distribution: "Debian" })).toBe("server")
+    expect(deviceRole({ type: "linux", distribution: "Debian" })).toBe("computer")
     expect(deviceRole({ type: "windows" })).toBe("computer")
     expect(deviceRole({ type: "darwin", distribution: "macOS" })).toBe("computer")
   })

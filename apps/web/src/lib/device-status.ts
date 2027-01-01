@@ -15,13 +15,20 @@ import { formatDurationAmount } from "@/lib/format"
  * Priority (highest wins):
  *  1. blocked           — the device is refused, nothing else matters
  *  2. pending           — waiting for an admin to approve it
- *  3. offline           — not connected; config problems are hidden, not scolded
+ *  3. kept-out          — the DERP network refuses its EasyTier version
+ *     offline           — not connected; config problems are hidden, not scolded
  *  4. updating          — online, but a newer config revision is queued
  *  5. push-failed       — online and the last push failed
  *  6. online            — connected and running the desired revision
  */
 export type DeviceStatusKind =
-  "blocked" | "pending" | "offline" | "updating" | "push-failed" | "online"
+  | "blocked"
+  | "pending"
+  | "kept-out"
+  | "offline"
+  | "updating"
+  | "push-failed"
+  | "online"
 
 export type DeviceStatusTone = "muted" | "info" | "warn" | "err" | "ok"
 
@@ -31,6 +38,7 @@ export interface DeviceStatusInput {
   online: ListDevices200Item["online"]
   sync: ListDevices200Item["sync"]
   lastPushError?: string | null
+  keptOut?: boolean
   desiredRevision?: number | null
   appliedRevision?: number | null
 }
@@ -51,6 +59,7 @@ export interface DeviceStatus {
 const TONES: Record<DeviceStatusKind, DeviceStatusTone> = {
   blocked: "muted",
   pending: "info",
+  "kept-out": "warn",
   offline: "muted",
   updating: "warn",
   "push-failed": "err",
@@ -60,6 +69,7 @@ const TONES: Record<DeviceStatusKind, DeviceStatusTone> = {
 const ATTENTION: Record<DeviceStatusKind, boolean> = {
   blocked: false,
   pending: true,
+  "kept-out": true,
   offline: false,
   updating: true,
   "push-failed": true,
@@ -72,7 +82,9 @@ export function deriveDeviceStatus(input: DeviceStatusInput): DeviceStatus {
   const pendingRevision =
     desired !== null && applied !== desired ? desired : null
   const reason = input.lastPushError?.trim() ? input.lastPushError.trim() : null
-  const connected = input.online === "online" && input.state === "approved"
+  // A kept-out device talks to the panel, but it is in nobody's network.
+  const connected =
+    input.online === "online" && input.state === "approved" && !input.keptOut
 
   const status = (kind: DeviceStatusKind): DeviceStatus => ({
     kind,
@@ -88,6 +100,8 @@ export function deriveDeviceStatus(input: DeviceStatusInput): DeviceStatus {
 
   // 2. Waiting for approval: it has no config to apply yet.
   if (input.state === "pending") return status("pending")
+
+  if (input.keptOut) return status("kept-out")
 
   // 3. Offline: never report config problems for a device we cannot reach.
   if (input.online !== "online") return status("offline")
@@ -139,6 +153,7 @@ export function tagLabel(tag: string): string {
 const LABEL_KEY: Record<DeviceStatusKind, string> = {
   blocked: "deviceStatus.labels.blocked",
   pending: "deviceStatus.labels.pending",
+  "kept-out": "redesign.status.keptOut",
   offline: "deviceStatus.labels.offline",
   updating: "deviceStatus.labels.updating",
   "push-failed": "deviceStatus.labels.pushFailed",
@@ -172,6 +187,8 @@ export function deviceStatusLine(
         ? `${offline} · ${t("redesign.status.updating")}`
         : offline
     }
+    case "kept-out":
+      return t("redesign.status.keptOut")
     case "push-failed":
       return t("redesign.status.pushFailed")
     case "updating":
@@ -196,6 +213,8 @@ export function deviceStatusDetail(
       return t("deviceStatus.hint.blocked")
     case "pending":
       return t("deviceStatus.hint.pending")
+    case "kept-out":
+      return t("devicePage.problem.keptOut.text")
     case "offline":
       return status.pendingRevision !== null
         ? t("deviceStatus.hint.offlinePending", {

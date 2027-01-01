@@ -277,6 +277,10 @@ describe("WireGuard portal generations", () => {
       client: modernHub.client,
     });
 
+    // A phone is offered to any capable device, so the generation has to be
+    // known before the device is a hub.
+    expect((await getDevice(modernHubId)).wgPortalMode).toBe("per-client");
+
     for (const id of [legacyHubId, modernHubId]) {
       const hubUpdate = await test.app.inject({
         method: "PUT",

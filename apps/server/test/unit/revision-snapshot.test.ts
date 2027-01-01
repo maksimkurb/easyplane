@@ -23,6 +23,7 @@ const device = {
   virtualIpv4: "10.88.0.2",
   isHub: false,
   listenPort: null,
+  lanIpv4s: [] as string[],
 };
 
 const approvedRoutes = [
@@ -63,6 +64,21 @@ describe("revision snapshots", () => {
       exitNodes: ["10.88.0.9"],
       magicDns: true,
     });
+  });
+
+  it("leaves out a home network with the device's own addresses", () => {
+    const input = {
+      network,
+      device: { ...device, lanIpv4s: ["192.168.50.7"] },
+      config: normalizeDesiredConfig({ acceptRoutes: true }),
+      policyVersion: 3,
+      peerUrls: [],
+      acl: undefined,
+      approvedRoutes,
+      deviceRoutes: [],
+      exitNodes: [],
+    };
+    expect(buildRevisionSnapshot(input).routes).toEqual([]);
   });
 
   it("never includes secrets", () => {

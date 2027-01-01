@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest"
-import { screen, waitFor, within } from "@testing-library/react"
+import { beforeEach, describe, expect, it } from "vitest"
+import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { toast } from "sonner"
 
 import type { GetNetworkAccess200 } from "@/api/generated/model"
+import { Toaster } from "@/components/ui/sonner"
 import { NetworkAccessPage } from "@/pages/network-access-page"
 import { ACCESS, DOCUMENT, NETWORK_ID, POLICY, SUBJECTS, USER } from "./access-fixtures"
 import { makeDevice, makeNetwork } from "./network-devices-page.fixtures"
@@ -65,7 +67,7 @@ function stubApi({
     if (url.endsWith("/policy/access")) return json(access)
     if (url.endsWith("/policy/subjects")) return json(SUBJECTS)
     if (url.endsWith("/policy") && method === "PUT") {
-      return saveError ? json(saveError, 409) : json({ policy: {}, mode: "rules" })
+      return saveError ? json(saveError, 409) : json({ policy: { version: 4 }, mode: "rules" })
     }
     if (url.endsWith("/policy")) {
       return json({ ...POLICY, version: access.version, mode: access.mode, document })
@@ -84,6 +86,8 @@ function stubApi({
 
 const saved = (calls: Call[]) => calls.filter((call) => call.method === "PUT")
 
+beforeEach(() => void toast.dismiss())
+
 describe("access page", () => {
   it("says who can open what, and keeps ordinary devices in one row", async () => {
     stubApi()
@@ -101,11 +105,12 @@ describe("access page", () => {
     expect(
       within(rows).getByRole("button", { name: /^Home network router-01/ })
     ).toHaveTextContent("Everyone except guests")
-    expect(screen.queryByTestId("access-rest")).not.toBeInTheDocument()
-    await user.click(within(rows).getByRole("button", { name: /^2 other devices/ }))
+    // A few are shown at once; the row folds them away.
     expect(
       within(screen.getByTestId("access-rest")).getByRole("button", { name: /^router-01/ })
     ).toBeInTheDocument()
+    await user.click(within(rows).getByRole("button", { name: /^2 other devices/ }))
+    expect(screen.queryByTestId("access-rest")).not.toBeInTheDocument()
     expect(screen.getByText("Sees only: nas-01")).toBeInTheDocument()
   })
 
@@ -148,6 +153,27 @@ describe("access page", () => {
     expect(body.document).not.toHaveProperty("userGroups")
     const previews = calls.filter((call) => call.url.endsWith("/validate"))
     expect(previews.at(-1)!.body.document).toEqual(body.document)
+  })
+
+  it("takes a saved change back exactly: the old document, mode and version", async () => {
+    const calls = stubApi()
+    const user = userEvent.setup({ document })
+    renderWithProviders(
+      <>
+        <NetworkAccessPage networkId={NETWORK_ID} />
+        <Toaster />
+      </>
+    )
+    await user.click(await screen.findByRole("button", { name: "Remove from guests: vps-fra" }))
+    const dialog = screen.getByRole("dialog")
+    await within(dialog).findByText("Nobody loses access.")
+    await user.click(within(dialog).getByRole("button", { name: "Remove from guests" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }))
+    await waitFor(() => expect(saved(calls)).toHaveLength(2))
+    const body = saved(calls)[1]!.body as { document: Record<string, unknown> }
+    expect(body).toMatchObject({ mode: "rules", expectedVersion: 4 })
+    expect(body.document.rules).toEqual(DOCUMENT.rules)
+    expect(body.document.access).toEqual(DOCUMENT.access)
   })
 
   it("replaces the automatic rule only after saying so", async () => {

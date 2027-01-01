@@ -14,12 +14,14 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import {
   acceptRoute,
   chooseExit,
+  declineRoute,
   shareInternet,
   useSharingAction,
   type NetworkSharing,
 } from "@/hooks/use-network-sharing"
 import { deviceGroup, deviceKind } from "@/lib/device-presentation"
 import { deviceDisplayName } from "@/lib/device-status"
+import { manualStep } from "@/lib/internet-exit"
 
 const DIRECT = "__direct"
 
@@ -61,14 +63,38 @@ export function ExitUseDialog({
     setDraft(null)
     onOpenChange(false)
   }
-  const choose = async (exit: ListDevices200Item | null, prepare?: () => Promise<unknown>) => {
-    const ok = await run(async () => {
-      await prepare?.()
-      await chooseExit(device.id, exit?.id ?? null)
-    }, exit
-      ? t("devicePage.exit.chosen", { exit: deviceDisplayName(exit) })
-      : t("devicePage.exit.chosenDirect"))
+  const choose = async (
+    exit: ListDevices200Item | null,
+    prepare?: () => Promise<unknown>,
+    unprepare?: () => Promise<unknown>
+  ) => {
+    const ok = await run(
+      async () => {
+        await prepare?.()
+        await chooseExit(device.id, exit?.id ?? null)
+      },
+      exit
+        ? t("devicePage.exit.chosen", { exit: deviceDisplayName(exit) })
+        : t("devicePage.exit.chosenDirect"),
+      async () => {
+        await chooseExit(device.id, selectedId)
+        await unprepare?.()
+      }
+    )
     if (ok) close()
+  }
+  /** Turns sharing on for a device nobody offered, and off again on undo. */
+  const shareAndChoose = (entry: ListDevices200Item) => {
+    let created: { id: string } | undefined
+    return choose(
+      entry,
+      async () => {
+        created = (await shareInternet(entry.id)).data
+      },
+      async () => {
+        if (created) await declineRoute(created)
+      }
+    )
   }
 
   const online = (entry: ListDevices200Item) =>
@@ -83,6 +109,13 @@ export function ExitUseDialog({
         <DialogHeader>
           <DialogTitle>{t("devicePage.exit.useTitle", { device: name })}</DialogTitle>
         </DialogHeader>
+
+        <p className="text-[13px] text-pretty text-fg-2">
+          {t("devicePage.exit.limits", { device: name })}
+          {manualStep(device.os) === "linux"
+            ? ` ${t("devicePage.exit.repeatStep", { device: name })}`
+            : null}
+        </p>
 
         <RadioGroup
           aria-label={t("devicePage.exit.useTitle", { device: name })}
@@ -141,9 +174,13 @@ export function ExitUseDialog({
                       className="max-sm:h-11"
                       disabled={busy}
                       onClick={() =>
-                        void choose(entry, () =>
-                          offered ? acceptRoute(route) : shareInternet(entry.id)
-                        )
+                        void (offered
+                          ? choose(
+                              entry,
+                              () => acceptRoute(route),
+                              () => declineRoute(route)
+                            )
+                          : shareAndChoose(entry))
                       }
                       size="sm"
                       variant="outline"
@@ -157,15 +194,6 @@ export function ExitUseDialog({
               })}
             </ul>
           </section>
-        ) : null}
-
-        {target ? (
-          <p className="text-[13px] text-pretty text-fg-3">
-            {t("devicePage.exit.limits", {
-              exit: deviceDisplayName(target),
-              device: name,
-            })}
-          </p>
         ) : null}
 
         <DialogFooter>

@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest"
-import { screen, waitFor, within } from "@testing-library/react"
+import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { toast } from "sonner"
 
 import type { GetDevice200, ListDevices200Item } from "@/api/generated/model"
 import { DeviceRemovalDialog } from "@/components/device/device-removal-dialog"
 import { DeviceSharesCard } from "@/components/device/device-shares-card"
 import { DeviceUsesCard } from "@/components/device/device-uses-card"
 import { DeviceVersionCard } from "@/components/device/device-version-card"
+import { Toaster } from "@/components/ui/sonner"
 import { makeDevice, makeNetwork } from "./network-devices-page.fixtures"
 import { renderWithProviders } from "./test-utils"
 
@@ -35,6 +37,7 @@ interface World {
       receives: boolean
       sameAddresses: boolean
       lanAddresses: string[]
+      withheld: string[]
     }[]
   }
   calls: { method: string; path: string; body: unknown }[]
@@ -180,6 +183,7 @@ const SHARE = "Share internet"
 
 beforeEach(() => {
   localStorage.clear()
+  toast.dismiss()
   world = {
     role: "admin",
     mode: "open",
@@ -262,13 +266,20 @@ describe("sharing internet", () => {
   it("lets a member only offer, and says it waits", async () => {
     world.role = "member"
     const user = userEvent.setup({ document })
-    shares()
+    shares({ ...ROUTER, ownerUserId: "u1" })
     const offer = await screen.findByRole("button", { name: `Offer: ${SHARE}` })
     await waitFor(() => expect(offer).toBeEnabled())
     expect(screen.queryByRole("switch")).not.toBeInTheDocument()
     await user.click(offer)
     expect(await screen.findByText("Waiting for an administrator")).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Accept" })).not.toBeInTheDocument()
+  })
+
+  it("does not let a member offer somebody else's device", async () => {
+    world.role = "member"
+    shares({ ...ROUTER, ownerUserId: "u2" })
+    expect(await screen.findAllByText("Off")).not.toHaveLength(0)
+    expect(screen.queryByRole("button", { name: /Offer/ })).not.toBeInTheDocument()
   })
 
   it("shows a viewer plain words, no controls", async () => {
@@ -290,6 +301,34 @@ describe("going through another device", () => {
       expect(world.calls.map((call) => `${call.method} ${call.path}`)).toEqual([
         "POST /api/devices/router/routes",
         "PUT /api/devices/laptop/exit-node",
+      ])
+    )
+  })
+
+  it("warns before the choice and undoes sharing together with it", async () => {
+    const user = userEvent.setup({ document })
+    renderWithProviders(
+      <>
+        <DeviceUsesCard device={as(LAPTOP)} revisions={[]} />
+        <Toaster />
+      </>
+    )
+    await user.click(await screen.findByRole("button", { name: /Internet access/ }))
+    const dialog = await screen.findByRole("dialog")
+    expect(dialog).toHaveTextContent("laptop-anna loses its internet")
+    expect(dialog).toHaveTextContent("until it is run again, internet goes directly")
+    await user.click(
+      await within(dialog).findByRole("button", { name: "Turn on and choose" })
+    )
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }))
+    await waitFor(() =>
+      expect(world.calls.slice(2)).toEqual([
+        {
+          method: "PUT",
+          path: "/api/devices/laptop/exit-node",
+          body: { deviceId: null },
+        },
+        { method: "POST", path: "/api/routes/r-1/decision", body: { state: "rejected" } },
       ])
     )
   })
@@ -347,12 +386,38 @@ describe("going through another device", () => {
 })
 
 describe("home network", () => {
+  it("says on the device why a home network is not passed on to it", async () => {
+    world.routes = [
+      route({ id: "s1", deviceId: "router", kind: "subnet", cidr: "192.168.50.0/24" }),
+    ]
+    world.lan = {
+      asked: true,
+      devices: [
+        {
+          deviceId: "laptop",
+          name: "laptop-anna",
+          receives: true,
+          sameAddresses: true,
+          lanAddresses: ["192.168.50.7"],
+          withheld: ["192.168.50.0/24"],
+        },
+      ],
+    }
+    uses(LAPTOP)
+    expect(
+      await screen.findByText(
+        "The home network of router-home is not passed on to this device"
+      )
+    ).toBeInTheDocument()
+  })
+
   const entry = (deviceId: string, overrides: object = {}) => ({
     deviceId,
     name: deviceId,
     receives: true,
     sameAddresses: false,
     lanAddresses: [] as string[],
+    withheld: [] as string[],
     ...overrides,
   })
 

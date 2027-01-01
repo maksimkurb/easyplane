@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import {
+  acceptRoute,
   chooseExit,
   declineRoute,
   useSharingAction,
@@ -60,11 +61,19 @@ export function ExitProviderDialog({
   }
   const save = async () => {
     if (changed.length === 0) return close()
-    const ok = await run(async () => {
-      for (const entry of changed) {
-        await chooseExit(entry.id, chosen.has(entry.id) ? device.id : null)
+    const ok = await run(
+      async () => {
+        for (const entry of changed) {
+          await chooseExit(entry.id, chosen.has(entry.id) ? device.id : null)
+        }
+      },
+      t("devicePage.saved"),
+      async () => {
+        for (const entry of changed) {
+          await chooseExit(entry.id, entry.exitNodeDeviceId)
+        }
       }
-    }, t("devicePage.saved"))
+    )
     if (ok) close()
   }
 
@@ -136,6 +145,13 @@ export function ExitProviderDialog({
             ? t("devicePage.exit.lanStaysClosed")
             : t("devicePage.exit.lanOpens")}
         </p>
+        {rows.some(
+          (entry) => chosen.has(entry.id) && manualStep(entry.os) === "linux"
+        ) ? (
+          <p className="text-[13px] text-pretty text-fg-2">
+            {t("devicePage.exit.repeatStepMany")}
+          </p>
+        ) : null}
         <DialogFooter>
           <Button onClick={close} type="button" variant="outline">
             {users.size === 0
@@ -228,7 +244,8 @@ export function ExitOffDialog({
               if (
                 await run(
                   () => declineRoute(route),
-                  t("devicePage.exit.offDone")
+                  t("devicePage.exit.offDone"),
+                  () => acceptRoute(route)
                 )
               )
                 onOpenChange(false)

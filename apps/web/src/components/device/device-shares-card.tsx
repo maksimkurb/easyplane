@@ -28,6 +28,7 @@ import {
 } from "@/components/device/home-network-dialog"
 import { LanAccessDialog } from "@/components/device/lan-access-dialog"
 import { WireguardPortalSettings } from "@/components/device/wireguard-portal-card"
+import { AccessValueRow } from "@/components/device/device-access"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -63,7 +64,10 @@ export function DeviceSharesCard({
   className?: string
 }) {
   const { t, i18n } = useTranslation()
-  const { isAdmin, canManage } = useAuth()
+  const { isAdmin, canManage, me } = useAuth()
+  // The server takes an offer only from the device's owner.
+  const canAsk =
+    isAdmin || (canManage && device.ownerUserId !== null && device.ownerUserId === me?.user.id)
   const [, navigate] = useLocation()
   const sharing = useNetworkSharing(device.networkId)
   const network = useGetNetwork(device.networkId).data?.data
@@ -154,8 +158,20 @@ export function DeviceSharesCard({
         <Offer
           busy={busy}
           label={t("devicePage.exit.share")}
-          onAccept={() => void run(() => acceptRoute(exitRoute), t("devicePage.accepted"))}
-          onDecline={() => void run(() => declineRoute(exitRoute), t("devicePage.declined"))}
+          onAccept={() =>
+            void run(
+              () => acceptRoute(exitRoute),
+              t("devicePage.accepted"),
+              () => declineRoute(exitRoute)
+            )
+          }
+          onDecline={() =>
+            void run(
+              () => declineRoute(exitRoute),
+              t("devicePage.declined"),
+              () => acceptRoute(exitRoute)
+            )
+          }
           route={exitRoute}
         />
       ) : (
@@ -176,7 +192,7 @@ export function DeviceSharesCard({
           <Control
             busy={busy || !sharing.ready || device.state !== "approved"}
             blocked={Boolean(through) && !exitOn}
-            canAsk={canManage}
+            canAsk={canAsk}
             isAdmin={isAdmin}
             label={t("devicePage.exit.share")}
             on={exitOn}
@@ -212,8 +228,20 @@ export function DeviceSharesCard({
           busy={busy}
           key={route.id}
           label={t("devicePage.lan.offer", { range: rangeLabel(route.cidr) })}
-          onAccept={() => void run(() => acceptRoute(route), t("devicePage.accepted"))}
-          onDecline={() => void run(() => declineRoute(route), t("devicePage.declined"))}
+          onAccept={() =>
+            void run(
+              () => acceptRoute(route),
+              t("devicePage.accepted"),
+              () => declineRoute(route)
+            )
+          }
+          onDecline={() =>
+            void run(
+              () => declineRoute(route),
+              t("devicePage.declined"),
+              () => acceptRoute(route)
+            )
+          }
           route={route}
         />
       ))}
@@ -224,7 +252,7 @@ export function DeviceSharesCard({
         >
           <Control
             busy={busy || !sharing.ready || device.state !== "approved"}
-            canAsk={canManage}
+            canAsk={canAsk}
             isAdmin={isAdmin}
             label={t("devicePage.lan.label")}
             on={open.length > 0}
@@ -234,25 +262,34 @@ export function DeviceSharesCard({
       ) : null}
       {open.length > 0 ? (
         <>
-          <InsetValueRow
-            label={t("devicePage.lan.who")}
-            nested
-            onClick={() =>
-              isAdmin && hidden.length > 0
-                ? setDialog("lanAccess")
-                : navigate(`/networks/${device.networkId}/access`)
-            }
-            value={
-              hidden.length > 0
-                ? t("devicePage.lan.some", {
-                    shown: others.length - hidden.length,
-                    total: others.length,
-                  })
-                : rulesOn
-                  ? t("devicePage.byRules")
-                  : t("devicePage.everyone")
-            }
-          />
+          {hidden.length > 0 || open.length > 1 ? (
+            <InsetValueRow
+              label={t("devicePage.lan.who")}
+              nested
+              onClick={() =>
+                isAdmin && hidden.length > 0
+                  ? setDialog("lanAccess")
+                  : navigate(`/networks/${device.networkId}/access`)
+              }
+              value={
+                hidden.length > 0
+                  ? t("devicePage.lan.some", {
+                      shown: others.length - hidden.length,
+                      total: others.length,
+                    })
+                  : rulesOn
+                    ? t("devicePage.byRules")
+                    : t("devicePage.everyone")
+              }
+            />
+          ) : (
+            <AccessValueRow
+              label={t("devicePage.lan.who")}
+              nested
+              networkId={device.networkId}
+              resourceKey={`lan:${device.id}:${open[0]!.cidr}`}
+            />
+          )}
           {canManage ? (
             <InsetValueRow
               label={t("devicePage.lan.manage")}

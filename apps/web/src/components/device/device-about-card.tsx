@@ -13,13 +13,11 @@ import type { GetDevice200 } from "@/api/generated/model"
 import { useAuth } from "@/auth/auth-context"
 import { DeviceTagsDialog } from "@/components/device/device-tags-dialog"
 import {
-  InsetRow,
   InsetSection,
   InsetSetting,
   InsetValueRow,
 } from "@/components/device/device-inset"
 import { CopyInline } from "@/components/shared/copy-inline"
-import { Chip } from "@/components/ui/chip"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Select,
@@ -28,7 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { versionSummary } from "@/lib/client-version"
+import { shortVersion, versionSummary } from "@/lib/client-version"
 import { deviceDisplayName, tagLabel } from "@/lib/device-status"
 
 /** Who the device is. The version gets its own card while it limits something. */
@@ -117,16 +115,19 @@ export function DeviceAboutCard({
             </Select>
           )}
         </InsetSetting>
-      ) : mine ? (
-        // Only an admin may read the list of people.
+      ) : (
         <InsetSetting label={t("devicePage.about.owner")}>
-          <span className="text-[13.5px] text-fg-2">{t("devicePage.about.you")}</span>
+          <span className="text-[13.5px] text-fg-2">
+            {mine
+              ? t("devicePage.about.you")
+              : (device.ownerName ?? t("redesign.device.noOwner"))}
+          </span>
         </InsetSetting>
-      ) : null}
+      )}
       <TagsRow device={device} />
       {version.state === "current" ? (
         <InsetSetting hint={t("devicePage.version.all")} label="EasyTier">
-          <span className="text-[13.5px] text-fg-2">{device.easytierVersion}</span>
+          <span className="text-[13.5px] text-fg-2">{shortVersion(device.easytierVersion)}</span>
         </InsetSetting>
       ) : null}
       {device.virtualIpv4 ? (
@@ -146,29 +147,19 @@ function TagsRow({ device }: { device: GetDevice200 }) {
   const { canManage } = useAuth()
   const [open, setOpen] = useState(false)
 
+  const label = t("devicePage.about.groups")
+  const value = device.tags.map(tagLabel).join(", ") || t("networkUi.phone.noGroups")
+
+  if (!canManage) {
+    return (
+      <InsetSetting label={label}>
+        <span className="text-[13.5px] text-fg-2">{value}</span>
+      </InsetSetting>
+    )
+  }
   return (
-    <InsetRow className="flex-wrap gap-2">
-      <span className="text-[13.5px] font-medium">{t("devicePage.about.groups")}</span>
-      <span className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1.5">
-        {device.tags.length === 0 ? (
-          <span className="text-[13px] text-fg-3">—</span>
-        ) : (
-          device.tags.map((tag) => (
-            <Chip key={tag} title={tagLabel(tag)} variant="tag">
-              {tagLabel(tag)}
-            </Chip>
-          ))
-        )}
-      </span>
-      {canManage ? (
-        <button
-          className="cursor-pointer text-[13px] font-medium text-brand-text hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-          onClick={() => setOpen(true)}
-          type="button"
-        >
-          {t("redesign.device.edit")}
-        </button>
-      ) : null}
+    <>
+      <InsetValueRow label={label} onClick={() => setOpen(true)} value={value} />
       <DeviceTagsDialog
         currentTags={device.tags}
         deviceId={device.id}
@@ -176,6 +167,6 @@ function TagsRow({ device }: { device: GetDevice200 }) {
         onOpenChange={setOpen}
         open={open}
       />
-    </InsetRow>
+    </>
   )
 }

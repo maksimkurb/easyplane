@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   acceptedRoutesFor,
+  ownLanCidrs,
   DECLARED_ADVERTISED_WINDOW_MS,
   buildNetworkConfig,
   buildRouteReport,
@@ -181,8 +182,20 @@ describe("device-declared routes", () => {
       route("dacha", "192.168.0.0/16"),
       route("office", "10.1.0.0/24"),
     ];
-    expect(acceptedRoutesFor(routes, "home")).toEqual(["10.1.0.0/24"]);
-    expect(acceptedRoutesFor(routes, "office")).toEqual([
+    expect(acceptedRoutesFor(routes, "home", [])).toEqual(["10.1.0.0/24"]);
+    expect(acceptedRoutesFor(routes, "office", [])).toEqual([
+      "192.168.0.0/16",
+      "192.168.50.0/24",
+    ]);
+    // The same for a LAN it is only connected to. Overlay, docker and public
+    // addresses are no LAN.
+    const lans = ownLanCidrs(
+      { lanIpv4s: ["192.168.50.77", "10.90.0.4", "172.17.0.1", "203.0.113.5"] },
+      "10.90.0.0/24",
+    );
+    expect(lans).toEqual(["192.168.50.0/24"]);
+    expect(acceptedRoutesFor(routes, "office", lans)).toEqual([]);
+    expect(acceptedRoutesFor(routes, "office", ["10.1.0.0/24"])).toEqual([
       "192.168.0.0/16",
       "192.168.50.0/24",
     ]);

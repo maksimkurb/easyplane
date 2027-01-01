@@ -23,6 +23,7 @@ import { PageContainer } from "@/components/layout/page-container"
 import { LoadError } from "@/components/shared/load-error"
 import { NotFound } from "@/components/shared/not-found"
 import { Skeleton } from "@/components/ui/skeleton"
+import { deriveDeviceStatus } from "@/lib/device-status"
 import { hasNoMeetingPoint } from "@/lib/network-health"
 import { pendingDecisionCount } from "@/lib/pending"
 
@@ -114,7 +115,7 @@ export function NetworkShell({
 
   const devicesFailed = devicesQuery.isError
   const approved = devices.filter((device) => device.state === "approved")
-  const online = approved.filter((device) => device.online === "online").length
+  const online = approved.filter((device) => deriveDeviceStatus(device).connected).length
   const waiting = pendingDecisionCount(network.deviceCounts)
   const isolated = hasNoMeetingPoint(network, devices)
   const retryDevices = () => void devicesQuery.refetch()

@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils"
 const DOT_CLASS: Record<DeviceStatusKind, string> = {
   blocked: "bg-fg-3",
   pending: "bg-brand",
+  "kept-out": "bg-warn",
   offline: "bg-fg-3/60",
   updating: "bg-warn",
   "push-failed": "bg-err",
@@ -92,6 +93,7 @@ export function DeviceStatusBadges({
   online,
   sync,
   lastPushError,
+  keptOut,
   desiredRevision,
   appliedRevision,
   className,
@@ -101,6 +103,7 @@ export function DeviceStatusBadges({
     online,
     sync,
     lastPushError,
+    keptOut,
     desiredRevision,
     appliedRevision,
   })

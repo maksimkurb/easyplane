@@ -11,5 +11,6 @@ export type GetLanAccess200DevicesItem = {
   name: string;
   receives: boolean;
   sameAddresses: boolean;
+  withheld: string[];
   lanAddresses: string[];
 };

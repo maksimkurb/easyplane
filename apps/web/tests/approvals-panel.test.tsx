@@ -1,5 +1,6 @@
+import { useState } from "react"
 import { describe, expect, it } from "vitest"
-import { screen, waitFor } from "@testing-library/react"
+import { fireEvent, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import type {
@@ -7,7 +8,9 @@ import type {
   ListInvites200Item,
   ListNetworkRoutes200RoutesItem,
 } from "@/api/generated/model"
+import { PendingDeviceRow } from "@/components/layout/pending-device-row"
 import { ApprovalsPanel } from "@/components/network/approvals-panel"
+import { Toaster } from "@/components/ui/sonner"
 import { renderWithProviders } from "./test-utils"
 
 const NETWORK_ID = "8a2f1b0e-0000-4000-8000-000000000010"
@@ -150,6 +153,37 @@ describe("ApprovalsPanel", () => {
     expect(
       screen.getByRole("button", { name: "Decline rpi-garage" })
     ).toBeInTheDocument()
+  })
+
+  it("says what happened and undoes it, even after the row is gone", async () => {
+    const calls = stubApi()
+    const api = globalThis.fetch
+    let answer = () => {}
+    const held = new Promise<void>((resolve) => (answer = resolve))
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith("/approve")) await held
+      return api(input, init)
+    }) as typeof fetch
+    const user = userEvent.setup()
+    function List() {
+      const [gone, setGone] = useState(false)
+      return (
+        <>
+          {gone ? null : <PendingDeviceRow device={PENDING_DEVICE} />}
+          <button onClick={() => setGone(true)}>live update</button>
+          <Toaster />
+        </>
+      )
+    }
+    renderWithProviders(<List />)
+    await user.click(await screen.findByRole("button", { name: "Accept pixel-8" }))
+    // The event stream removes the row before the answer arrives.
+    await user.click(screen.getByRole("button", { name: "live update" }))
+    answer()
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }))
+    await waitFor(() =>
+      expect(calls.some((call) => call.url.endsWith("/api/devices/d-pending/block"))).toBe(true)
+    )
   })
 
   it("posts the approve decision and the reject decision", async () => {

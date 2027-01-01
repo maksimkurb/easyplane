@@ -79,6 +79,7 @@ interface DeviceDto {
   state: string;
   capabilities: Feature[];
   lastPushError: string | null;
+  keptOut: boolean;
   instanceError: string | null;
 }
 
@@ -285,6 +286,8 @@ describe("client capabilities and DERP", () => {
       (value) => value.lastPushError !== null,
     );
     expect(held.lastPushError).toContain("2.7.2");
+    expect(held.keptOut).toBe(true);
+    expect((await getDevice(first.id)).keptOut).toBe(false);
     await test.context.push.ensure(second.id);
     await test.context.push.pushNow(second.id);
     expect(second.fake.state.deletes).toBe(1);

@@ -114,7 +114,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
       className={cn(
         // Sticky against the scrolling dialog body (negative margins reach the
         // body padding), so the title stays visible in long dialogs.
-        "sticky -top-4 z-10 -mx-4 -mt-4 flex flex-col gap-2 rounded-t-2xl bg-card px-5 pt-5 pr-12 pb-2",
+        "sticky -top-4 z-10 -mx-4 -mt-4 flex flex-col gap-2 rounded-t-2xl bg-card px-4 pt-5 pr-12 pb-2 sm:-top-5 sm:-mx-5 sm:-mt-5 sm:pl-5",
         className
       )}
       {...props}
@@ -135,7 +135,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "sticky -bottom-4 z-10 -mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-2xl border-t border-line bg-surface-2/80 p-4 sm:flex-row sm:justify-end",
+        "sticky -bottom-4 z-10 -mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-2xl border-t border-line bg-surface-2 p-4 sm:-bottom-5 sm:-mx-5 sm:-mb-5 sm:flex-row sm:justify-end sm:px-5",
         className
       )}
       {...props}

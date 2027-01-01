@@ -6,7 +6,7 @@ import type { GetDevice200 } from "@/api/generated/model"
 import { InsetRow, InsetSection } from "@/components/device/device-inset"
 import { UpdateDialog } from "@/components/device/update-dialog"
 import { Button } from "@/components/ui/button"
-import { versionSummary } from "@/lib/client-version"
+import { shortVersion, versionSummary } from "@/lib/client-version"
 import { formatDateTimeShort } from "@/lib/format"
 
 /** Only when the version limits something, or when the panel cannot tell. */
@@ -31,7 +31,7 @@ export function DeviceVersionCard({
           <p className="text-[13.5px] font-medium">
             {unknown
               ? t("devicePage.version.unknown")
-              : `EasyTier ${device.easytierVersion}`}
+              : `EasyTier ${shortVersion(device.easytierVersion)}`}
           </p>
           <p className="mt-0.5 text-[13px] text-pretty text-fg-3">
             {unknown

@@ -360,6 +360,7 @@ export * from './getOrganisation200';
 export * from './getPolicySubjects200';
 export * from './getPolicySubjects200DevicesItem';
 export * from './getPolicySubjects200DevicesItemKind';
+export * from './getPolicySubjects200DevicesItemOs';
 export * from './getPolicySubjects200HostsItem';
 export * from './getPolicySubjects200SubnetsItem';
 export * from './getPolicySubjects200TagsItem';

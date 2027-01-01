@@ -379,6 +379,7 @@ export type SubjectChip = {
   label: string
   detail?: string
   mono?: boolean
+  device?: AccessDevice
 }
 
 export function stripSubjectKind(subject: string): { kind: SubjectKind; name: string } {
@@ -482,7 +483,12 @@ export function subjectChip(
   }
   if (kind === "device") {
     const device = findDevice(subjects, name)
-    return { subject, kind: "device", label: device?.name ?? name }
+    return {
+      subject,
+      kind: "device",
+      label: device?.name ?? name,
+      ...(device ? { device } : {}),
+    }
   }
   return { subject, kind: "unknown", label: name }
 }

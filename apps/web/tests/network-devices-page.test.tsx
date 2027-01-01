@@ -172,7 +172,7 @@ describe("NetworkDevicesPage", () => {
       screen.getByRole("link", { name: "Open laptop-maxim" })
     ).toBeInTheDocument()
     expect(
-      screen.getByText("Server. Opens the home network")
+      screen.getByText("Computer. Opens the home network")
     ).toBeInTheDocument()
 
     // One derived status per row, in words.

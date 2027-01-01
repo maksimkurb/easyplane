@@ -4,7 +4,6 @@ import type { TFunction } from "i18next"
 import { useTranslation } from "react-i18next"
 import {
   GlobeIcon,
-  MonitorIcon,
   NetworkIcon,
   ServerIcon,
   SquareTerminalIcon,
@@ -18,6 +17,7 @@ import {
   prettySubnetName,
   subjectVisibleText,
 } from "@/components/access/access-rule-summary"
+import { SubjectDeviceIcon } from "@/components/device/subject-device-icon"
 import { cn } from "@/lib/utils"
 
 // No `min-w-0`: a chip must move to the next wrapped line as a whole instead of
@@ -51,7 +51,7 @@ export function AllowDenyPill({
   )
 }
 
-function iconForKind(kind: SubjectChip["kind"]): ReactNode {
+function chipIcon({ kind, device }: SubjectChip): ReactNode {
   switch (kind) {
     case "tag":
       return <TagIcon aria-hidden="true" className="size-3.5 flex-none" />
@@ -71,7 +71,9 @@ function iconForKind(kind: SubjectChip["kind"]): ReactNode {
       return <GlobeIcon aria-hidden="true" className="size-3.5 flex-none" />
     case "device":
     default:
-      return <MonitorIcon aria-hidden="true" className="size-3.5 flex-none" />
+      return (
+        <SubjectDeviceIcon className="size-3.5 flex-none" device={device} />
+      )
   }
 }
 
@@ -131,7 +133,7 @@ export function SubjectChipView({
         className
       )}
     >
-      {iconForKind(chip.kind)}
+      {chipIcon(chip)}
       <span
         className={cn(
           "min-w-0",
@@ -195,7 +197,7 @@ export function SubjectTokenView({
       data-kind={chip.kind}
       title={title}
     >
-      {iconForKind(chip.kind)}
+      {chipIcon(chip)}
       <span
         className={cn(
           "min-w-0",

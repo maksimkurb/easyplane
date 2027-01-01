@@ -11,5 +11,6 @@ import type { GetNetworkAccess200AccessResources } from './getNetworkAccess200Ac
 export type GetNetworkAccess200Access = {
   guests: string[];
   default: GetNetworkAccess200AccessDefault;
+  homes?: boolean;
   resources: GetNetworkAccess200AccessResources;
 };

@@ -2,7 +2,6 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import {
   ArrowLeftIcon,
-  MonitorIcon,
   PlusIcon,
   TagIcon,
   UserRoundIcon,
@@ -25,6 +24,7 @@ import {
   InsetRow,
   InsetSection,
 } from "@/components/device/device-inset"
+import { SubjectDeviceIcon } from "@/components/device/subject-device-icon"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -432,9 +432,11 @@ function GroupDetail({
         {group.members.map((member) => (
           <InsetRow key={member.id}>
             {group.kind === "devices" ? (
-              <MonitorIcon
-                aria-hidden="true"
+              <SubjectDeviceIcon
                 className="size-[18px] flex-none text-fg-2"
+                device={subjects.devices.find(
+                  (device) => device.id === member.id
+                )}
               />
             ) : (
               <UserRoundIcon
@@ -469,9 +471,9 @@ function GroupDetail({
               )
               .map((device) => (
                 <InsetRow key={device.id}>
-                  <MonitorIcon
-                    aria-hidden="true"
+                  <SubjectDeviceIcon
                     className="size-[18px] flex-none text-fg-2"
+                    device={device}
                   />
                   <span className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere] text-fg-2">
                     {device.name}

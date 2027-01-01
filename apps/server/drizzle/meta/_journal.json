@@ -138,8 +138,15 @@
     {
       "idx": 19,
       "version": "7",
-      "when": 1798825767761,
-      "tag": "0019_steady_names_games",
+      "when": 1798825729151,
+      "tag": "0019_device_lan_addresses",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798827528832,
+      "tag": "0020_steady_names_games",
       "breakpoints": true
     }
   ]

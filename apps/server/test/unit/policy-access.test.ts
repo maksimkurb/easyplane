@@ -263,6 +263,34 @@ describe("access changes", () => {
     ]);
   });
 
+  it("keeps the home LAN able to open what stays open, once the list says so", () => {
+    const list = view(null, base, "open").access;
+    expect(list.homes).toBe(true);
+    expect(summary(new Map(), compile({ access: list }))).toEqual([]);
+
+    // Restricting one device closes only that device, for the LAN as well.
+    const nas = { ...list, resources: { "device:nas": { who: ["device:laptop"] } } };
+    expect(summary(new Map(), compile({ access: nas }))).toEqual([
+      "-device:phone>device:nas:none",
+      "-device:router>device:nas:none",
+      `-${LAN}>device:nas:none`,
+      "-device:tv>device:nas:none",
+    ]);
+
+    // Nothing that was closed opens: not the LAN itself, not with a guest
+    // router, and not in a network whose rules already filter.
+    const closed = compile({ access: { ...list, resources: { [LAN]: { who: ["device:tv"] } } } });
+    const old = compile({ access: { guests: [], resources: { [LAN]: { who: ["device:tv"] } } } });
+    expect(
+      summary(old, closed).filter((entry) => entry.includes(`>${LAN}`)),
+    ).toEqual([]);
+    const guest = compile({ access: { ...list, guests: ["device:router"] } });
+    const guestOld = compile({ access: { guests: ["device:router"] } });
+    expect(summary(guestOld, guest)).toEqual([]);
+    const automatic = { rules: [{ action: "allow", from: ["*"], to: ["*"] }] };
+    expect(view(automatic).access.homes).toBeUndefined();
+  });
+
   it("finds nothing when the automatic rule is replaced by the list", () => {
     const automatic = compile({ rules: [{ action: "allow", from: ["*"], to: ["*"] }] });
     expect(summary(automatic, compile({ access: {} }))).toEqual([]);

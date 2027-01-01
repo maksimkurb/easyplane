@@ -46,6 +46,9 @@ export type SetDeviceRole200Device = {
   /** @nullable */
   ownerUserId: string | null;
   /** @nullable */
+  ownerName: string | null;
+  keptOut: boolean;
+  /** @nullable */
   description: string | null;
   advertisedEndpoints: string[];
   /**

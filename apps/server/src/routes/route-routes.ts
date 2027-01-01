@@ -19,8 +19,8 @@ import {
 /**
  * Subnet/exit-node approval API.
  *
- * Requests: member or admin (a device cannot call the API itself, so its owner
- * asks on its behalf). Decisions: admin only. Only approved rows reach the
+ * Requests: the device's owner or an admin (a device cannot call the API
+ * itself). Decisions: admin only. Only approved rows reach the
  * pushed config.
  */
 export function registerRouteRoutes(
@@ -63,12 +63,6 @@ export function registerRouteRoutes(
         role: auth.user.role,
       },
       networkId,
-      // Last snapshot only: reading this must not start a probe.
-      new Map(
-        context.topology
-          .getSnapshot(networkId)
-          ?.observations.map((entry) => [entry.deviceId, entry.interfaceIpv4s]),
-      ),
     );
 
   typed.get(

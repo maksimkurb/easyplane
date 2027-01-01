@@ -21,6 +21,8 @@ const BASE_DEVICE = {
   virtualIpv4: "10.144.144.2",
   inviteId: null,
   ownerUserId: null,
+  ownerName: null,
+  keptOut: false,
   advertisedEndpoints: [],
   isHub: false,
   wgListenPort: null,

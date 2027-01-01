@@ -1,0 +1,1 @@
+ALTER TABLE "devices" ADD COLUMN "lan_ipv4s" text[] DEFAULT '{}'::text[] NOT NULL;

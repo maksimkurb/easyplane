@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next"
 
 import type { GetNetwork200, ListDevices200Item } from "@/api/generated/model"
+import { shortVersion } from "@/lib/client-version"
 
 type Blocker = GetNetwork200["derp"]["blockers"][number]
 
@@ -71,7 +72,8 @@ export function describeDerpBlockers(
               {
                 id: entry.deviceId,
                 name: entry.subject ?? "",
-                version: key === "device_version" ? entry.version : null,
+                version:
+                  key === "device_version" ? shortVersion(entry.version) : null,
               },
             ]
           : []
@@ -82,13 +84,16 @@ export function describeDerpBlockers(
 
 /** How far the settings have got, from what the devices last confirmed. */
 export function settingsDelivery(
-  devices: readonly Pick<ListDevices200Item, "state" | "sync" | "online" | "dnsName" | "hostname">[]
+  devices: readonly Pick<ListDevices200Item, "state" | "sync" | "online" | "keptOut" | "dnsName" | "hostname">[]
 ) {
   const approved = devices.filter((device) => device.state === "approved")
-  const late = approved.filter((device) => device.sync !== "in-sync")
+  // A refused device gets nothing until it is updated; waiting for it never ends.
+  const expected = approved.filter((device) => !device.keptOut)
+  const late = expected.filter((device) => device.sync !== "in-sync")
   return {
     total: approved.length,
-    applied: approved.length - late.length,
+    expected: expected.length,
+    applied: expected.length - late.length,
     offline: late
       .filter((device) => device.online !== "online")
       .map((device) => device.dnsName ?? device.hostname),

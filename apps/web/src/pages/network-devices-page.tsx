@@ -367,7 +367,7 @@ function NetworkDeviceRow({
           </>
         ) : (
           <>
-            {status.kind === "push-failed" ? (
+            {status.kind === "push-failed" || status.kind === "kept-out" ? (
               <TriangleAlertIcon aria-hidden="true" className="size-3.5 text-warn" />
             ) : null}
             <Dot online={status.connected} />

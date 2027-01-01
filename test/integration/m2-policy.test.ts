@@ -136,6 +136,21 @@ describe("M2: policy, MagicDNS and route approval API", () => {
     });
     expect(rename.statusCode).toBe(200);
     expect((rename.json() as DeviceDto).dnsName).toBe("web-three");
+    // EasyTier keeps 32 characters; an older longer name may stay as it is.
+    const renameTo = (dnsName: string) =>
+      test.app.inject({
+        method: "PUT",
+        url: `/api/devices/${duplicate.id}/hostname`,
+        headers: headers(admin),
+        payload: { dnsName },
+      });
+    expect((await renameTo("a".repeat(33))).statusCode).toBe(400);
+    await test.database.pool.query("UPDATE devices SET dns_name = $2 WHERE id = $1", [
+      duplicate.id,
+      "a".repeat(40),
+    ]);
+    expect((await renameTo("a".repeat(40))).statusCode).toBe(200);
+    expect((await renameTo("web-three")).statusCode).toBe(200);
     // Members cannot rename to an invalid label.
     const invalid = await test.app.inject({
       method: "PUT",
@@ -473,6 +488,24 @@ describe("M2: policy, MagicDNS and route approval API", () => {
   });
 
   it("keeps route requests pending until an admin approves them", async () => {
+    // Members offer only their own devices.
+    const foreign = await test.app.inject({
+      method: "POST",
+      url: `/api/devices/${web.id}/routes`,
+      headers: headers(member),
+      payload: { kind: "subnet", cidr: "192.168.44.0/24" },
+    });
+    expect(foreign.statusCode).toBe(403);
+    for (const device of [web, db]) {
+      const owned = await test.app.inject({
+        method: "PUT",
+        url: `/api/devices/${device.id}/owner`,
+        headers: headers(admin),
+        payload: { userId: member.userId },
+      });
+      expect(owned.json()).toMatchObject({ ownerUserId: member.userId });
+      expect((owned.json() as { ownerName: string }).ownerName).not.toBe("");
+    }
     const requested = await test.app.inject({
       method: "POST",
       url: `/api/devices/${db.id}/routes`,

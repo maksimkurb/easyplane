@@ -66,10 +66,10 @@ export function groupRevisions(
 
 /** One revision in words; server notes are codes, not sentences. */
 export function revisionLabel(
-t: TFunction,
-revision: Pick<Revision, "note" | "source"> & {
-  rollbackOfRevision?: number | null
-}
+  t: TFunction,
+  revision: Pick<Revision, "note" | "source"> & {
+    rollbackOfRevision?: number | null
+  }
 ): string {
   if (revision.source === "approval")
     return t("device.history.change.approval")
@@ -78,14 +78,18 @@ revision: Pick<Revision, "note" | "source"> & {
       revision: revision.rollbackOfRevision ?? "?",
     })
   }
-  if (revision.source === "system") {
-    return revision.note?.trim() || t("device.history.change.system")
-  }
   const note = revision.note?.trim()
-  if (revision.source === "settings" && note) {
-    const [code, ...args] = note.replace(/^settings:/, "").split("|")
-    return t(`device.history.settings.${code}`, {
-      defaultValue: t("device.history.change.manual"),
+  if (revision.source === "settings" || revision.source === "system") {
+    // "settings:tags|home", "system:lan_approved|nas", or the plain English
+    // reason of a network-wide change: all of them are codes here.
+    const [code = "", ...args] = (note ?? "")
+      .replace(/^(settings|system):/, "")
+      .split("|")
+    const key = code.toLowerCase().replace(/[^a-z0-9]+/g, "_")
+    return t(`device.history.settings.${key || "none"}`, {
+      defaultValue: t(
+        `device.history.change.${revision.source === "system" ? "system" : "manual"}`
+      ),
       a: args[0] ?? "",
       b: args[1] ?? "",
     })
