@@ -99,6 +99,7 @@ export type CreateDeviceRevision201Device = {
   exitNode: CreateDeviceRevision201DeviceExitNode;
   /** @nullable */
   exitNodeDeviceId: string | null;
+  lanGames: boolean;
   configManagedLocally: boolean;
   reportedState: CreateDeviceRevision201DeviceReportedState;
   /** @nullable */

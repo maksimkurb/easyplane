@@ -28,6 +28,8 @@ export type GetNetworkTopology200ObservationsItemPeersItem = {
   txBytes: string;
   rxPackets: string;
   txPackets: string;
+  /** @nullable */
+  restoredPackets: string | null;
   isClient: boolean;
   isClosed: boolean;
   direct: boolean;

@@ -50,6 +50,7 @@ const deviceCapabilitiesSchema = z.array(
         "version_unknown",
         "capability_missing",
         "capability_unknown",
+        "os_unsupported",
       ])
       .nullable(),
   }),
@@ -284,6 +285,8 @@ export const networkSchema = z.object({
   policyMode: z.enum(["open", "rules", "json"]),
   useRendezvous: z.boolean(),
   p2pOnly: z.boolean(),
+  /** Fewer drops on a lossy link; devices older than 2.7.1 stay as they are. */
+  steadyConnection: z.boolean(),
   capabilities: networkCapabilitiesSchema,
   derp: networkDerpSchema,
   /** Effective network defaults for the inheritable EasyTier settings. */
@@ -378,6 +381,8 @@ export const deviceSchema = z.object({
   exitNode: z.enum(["none", "proposed", "approved"]),
   /** Device used as this device's internet exit, or null. */
   exitNodeDeviceId: z.string().nullable(),
+  /** LAN games on this device are visible to the network (Windows only). */
+  lanGames: z.boolean(),
   /** Client's instance file is read-only (the panel cannot read/change it). */
   configManagedLocally: z.boolean(),
   reportedState: z.record(z.string(), z.unknown()),
@@ -558,6 +563,8 @@ export const patchNetworkSchema = z
       .optional(),
     /** Push `p2p_only` to every device (advanced; disables relay fallback). */
     p2pOnly: z.boolean().optional(),
+    /** Fewer drops on a lossy link, for more traffic. */
+    steadyConnection: z.boolean().optional(),
     /** Inheritable EasyTier settings; existing devices follow unless overridden. */
     networkSettings: networkSettingsPatchSchema.optional(),
   })
@@ -1139,6 +1146,32 @@ export const dnsNameSchema = z.object({
   state: deviceStateSchema,
   reportedHostname: z.string(),
   renamed: z.boolean(),
+});
+
+export const dnsRecordSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  fqdn: z.string(),
+  deviceId: z.string(),
+  deviceName: z.string(),
+  /** Address in the device's home network; null: the device itself. */
+  address: z.string().nullable(),
+  /** What the name resolves to. */
+  ipv4: z.string().nullable(),
+  /** Only `active` names are sent to the devices. */
+  state: z.enum(["active", "lan_closed", "device_inactive"]),
+});
+
+export const saveDnsRecordSchema = z
+  .object({
+    name: z.string().min(1).max(63),
+    deviceId: z.string().uuid(),
+    address: z.string().min(7).max(15).nullable().optional(),
+  })
+  .strict();
+
+export const paramsDnsRecordSchema = paramsNetworkSchema.extend({
+  recordId: z.string().uuid(),
 });
 
 export const renameDeviceSchema = z

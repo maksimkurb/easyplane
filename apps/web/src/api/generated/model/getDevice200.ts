@@ -99,6 +99,7 @@ export type GetDevice200 = {
   exitNode: GetDevice200ExitNode;
   /** @nullable */
   exitNodeDeviceId: string | null;
+  lanGames: boolean;
   configManagedLocally: boolean;
   reportedState: GetDevice200ReportedState;
   /** @nullable */

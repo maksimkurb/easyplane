@@ -99,6 +99,7 @@ export type UpdateDeviceNetworkSettings200Device = {
   exitNode: UpdateDeviceNetworkSettings200DeviceExitNode;
   /** @nullable */
   exitNodeDeviceId: string | null;
+  lanGames: boolean;
   configManagedLocally: boolean;
   reportedState: UpdateDeviceNetworkSettings200DeviceReportedState;
   /** @nullable */

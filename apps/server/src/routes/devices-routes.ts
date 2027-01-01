@@ -228,6 +228,31 @@ export function registerDeviceRoutes(
     },
   );
 
+  typed.put(
+    "/api/devices/:deviceId/lan-games",
+    {
+      schema: {
+        operationId: "setDeviceLanGames",
+        tags: ["devices"],
+        params: paramsDeviceSchema,
+        body: z.object({ enabled: z.boolean() }).strict(),
+        response: { 200: deviceSchema },
+      },
+    },
+    async (request) => {
+      const auth = requireRole(request, ["admin"]);
+      return context.devices.setLanGames(
+        {
+          orgId: auth.organisation.id,
+          userId: auth.user.id,
+          role: auth.user.role,
+        },
+        request.params.deviceId,
+        request.body.enabled,
+      );
+    },
+  );
+
   typed.delete(
     "/api/devices/:deviceId",
     {

@@ -31,6 +31,7 @@ export type CreateNetwork201 = {
   policyMode: CreateNetwork201PolicyMode;
   useRendezvous: boolean;
   p2pOnly: boolean;
+  steadyConnection: boolean;
   capabilities: CreateNetwork201CapabilitiesItem[];
   derp: CreateNetwork201Derp;
   networkSettings: CreateNetwork201NetworkSettings;

@@ -44,6 +44,8 @@ import type {
   CommitNetworkImportBody,
   CreateDeviceRevision201,
   CreateDeviceRevisionBody,
+  CreateDnsRecord201,
+  CreateDnsRecordBody,
   CreateInvite201,
   CreateInviteBody,
   CreateNetwork201,
@@ -60,6 +62,7 @@ import type {
   DecideDeviceRouteBody,
   DeleteDevice200,
   DeleteDeviceBody,
+  DeleteDnsRecord200,
   DeleteNetwork200,
   DeleteNetworkPeer200,
   DeleteNetworkPolicy200,
@@ -138,6 +141,8 @@ import type {
   RotateNetworkSecret200,
   SaveNetworkPolicy200,
   SaveNetworkPolicyBody,
+  SetDeviceLanGames200,
+  SetDeviceLanGamesBody,
   SetDeviceOwner200,
   SetDeviceOwnerBody,
   SetDeviceRole200,
@@ -165,6 +170,8 @@ import type {
   UpdateDeviceNetworkSettingsBody,
   UpdateDeviceWireguardPortal200,
   UpdateDeviceWireguardPortalBody,
+  UpdateDnsRecord200,
+  UpdateDnsRecordBody,
   UpdateNetwork200,
   UpdateNetworkBody,
   ValidateNetworkPolicy200,
@@ -3933,6 +3940,87 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getSetDeviceRoleMutationOptions(options), queryClient);
     }
 
+export type setDeviceLanGamesResponse200 = {
+  data: SetDeviceLanGames200
+  status: 200
+}
+
+export type setDeviceLanGamesResponseSuccess = (setDeviceLanGamesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type setDeviceLanGamesResponse = (setDeviceLanGamesResponseSuccess)
+
+export const getSetDeviceLanGamesUrl = (deviceId: string,) => {
+
+
+
+
+  return `/api/devices/${deviceId}/lan-games`
+}
+
+export const setDeviceLanGames = async (deviceId: string,
+    setDeviceLanGamesBody: SetDeviceLanGamesBody, options?: Parameters<typeof apiFetch>[1]): Promise<setDeviceLanGamesResponse> => {
+
+  return apiFetch<setDeviceLanGamesResponse>(getSetDeviceLanGamesUrl(deviceId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(setDeviceLanGamesBody)
+  }
+);}
+
+
+
+
+
+export const getSetDeviceLanGamesMutationKey = () => ['setDeviceLanGames'] as const;
+
+export const getSetDeviceLanGamesMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setDeviceLanGames>>, TError,SetDeviceLanGamesMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setDeviceLanGames>>, TError,SetDeviceLanGamesMutationVariables, TContext> => {
+
+const mutationKey = getSetDeviceLanGamesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setDeviceLanGames>>, SetDeviceLanGamesMutationVariables> = (props) => {
+          const {deviceId,data} = props ?? {};
+
+          return  setDeviceLanGames(deviceId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetDeviceLanGamesMutationResult = NonNullable<Awaited<ReturnType<typeof setDeviceLanGames>>>
+    export type SetDeviceLanGamesMutationBody = SetDeviceLanGamesBody
+    export type SetDeviceLanGamesMutationError = unknown
+    export type SetDeviceLanGamesMutationVariables = {deviceId: string;data: SetDeviceLanGamesBody}
+
+    export const useSetDeviceLanGames = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setDeviceLanGames>>, TError,SetDeviceLanGamesMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setDeviceLanGames>>,
+        TError,
+        SetDeviceLanGamesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetDeviceLanGamesMutationOptions(options), queryClient);
+    }
+
 export type pushDeviceConfigResponse200 = {
   data: PushDeviceConfig200
   status: 200
@@ -7097,6 +7185,252 @@ export function useListMagicDnsNames<TData = Awaited<ReturnType<typeof listMagic
 
 
 
+
+export type createDnsRecordResponse201 = {
+  data: CreateDnsRecord201
+  status: 201
+}
+
+export type createDnsRecordResponseSuccess = (createDnsRecordResponse201) & {
+  headers: Headers;
+};
+;
+
+export type createDnsRecordResponse = (createDnsRecordResponseSuccess)
+
+export const getCreateDnsRecordUrl = (networkId: string,) => {
+
+
+
+
+  return `/api/networks/${networkId}/dns/records`
+}
+
+export const createDnsRecord = async (networkId: string,
+    createDnsRecordBody: CreateDnsRecordBody, options?: Parameters<typeof apiFetch>[1]): Promise<createDnsRecordResponse> => {
+
+  return apiFetch<createDnsRecordResponse>(getCreateDnsRecordUrl(networkId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(createDnsRecordBody)
+  }
+);}
+
+
+
+
+
+export const getCreateDnsRecordMutationKey = () => ['createDnsRecord'] as const;
+
+export const getCreateDnsRecordMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDnsRecord>>, TError,CreateDnsRecordMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createDnsRecord>>, TError,CreateDnsRecordMutationVariables, TContext> => {
+
+const mutationKey = getCreateDnsRecordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createDnsRecord>>, CreateDnsRecordMutationVariables> = (props) => {
+          const {networkId,data} = props ?? {};
+
+          return  createDnsRecord(networkId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateDnsRecordMutationResult = NonNullable<Awaited<ReturnType<typeof createDnsRecord>>>
+    export type CreateDnsRecordMutationBody = CreateDnsRecordBody
+    export type CreateDnsRecordMutationError = unknown
+    export type CreateDnsRecordMutationVariables = {networkId: string;data: CreateDnsRecordBody}
+
+    export const useCreateDnsRecord = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDnsRecord>>, TError,CreateDnsRecordMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createDnsRecord>>,
+        TError,
+        CreateDnsRecordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateDnsRecordMutationOptions(options), queryClient);
+    }
+
+export type updateDnsRecordResponse200 = {
+  data: UpdateDnsRecord200
+  status: 200
+}
+
+export type updateDnsRecordResponseSuccess = (updateDnsRecordResponse200) & {
+  headers: Headers;
+};
+;
+
+export type updateDnsRecordResponse = (updateDnsRecordResponseSuccess)
+
+export const getUpdateDnsRecordUrl = (networkId: string,
+    recordId: string,) => {
+
+
+
+
+  return `/api/networks/${networkId}/dns/records/${recordId}`
+}
+
+export const updateDnsRecord = async (networkId: string,
+    recordId: string,
+    updateDnsRecordBody: UpdateDnsRecordBody, options?: Parameters<typeof apiFetch>[1]): Promise<updateDnsRecordResponse> => {
+
+  return apiFetch<updateDnsRecordResponse>(getUpdateDnsRecordUrl(networkId,recordId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updateDnsRecordBody)
+  }
+);}
+
+
+
+
+
+export const getUpdateDnsRecordMutationKey = () => ['updateDnsRecord'] as const;
+
+export const getUpdateDnsRecordMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDnsRecord>>, TError,UpdateDnsRecordMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateDnsRecord>>, TError,UpdateDnsRecordMutationVariables, TContext> => {
+
+const mutationKey = getUpdateDnsRecordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateDnsRecord>>, UpdateDnsRecordMutationVariables> = (props) => {
+          const {networkId,recordId,data} = props ?? {};
+
+          return  updateDnsRecord(networkId,recordId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateDnsRecordMutationResult = NonNullable<Awaited<ReturnType<typeof updateDnsRecord>>>
+    export type UpdateDnsRecordMutationBody = UpdateDnsRecordBody
+    export type UpdateDnsRecordMutationError = unknown
+    export type UpdateDnsRecordMutationVariables = {networkId: string;recordId: string;data: UpdateDnsRecordBody}
+
+    export const useUpdateDnsRecord = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDnsRecord>>, TError,UpdateDnsRecordMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateDnsRecord>>,
+        TError,
+        UpdateDnsRecordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateDnsRecordMutationOptions(options), queryClient);
+    }
+
+export type deleteDnsRecordResponse200 = {
+  data: DeleteDnsRecord200
+  status: 200
+}
+
+export type deleteDnsRecordResponseSuccess = (deleteDnsRecordResponse200) & {
+  headers: Headers;
+};
+;
+
+export type deleteDnsRecordResponse = (deleteDnsRecordResponseSuccess)
+
+export const getDeleteDnsRecordUrl = (networkId: string,
+    recordId: string,) => {
+
+
+
+
+  return `/api/networks/${networkId}/dns/records/${recordId}`
+}
+
+export const deleteDnsRecord = async (networkId: string,
+    recordId: string, options?: Parameters<typeof apiFetch>[1]): Promise<deleteDnsRecordResponse> => {
+
+  return apiFetch<deleteDnsRecordResponse>(getDeleteDnsRecordUrl(networkId,recordId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteDnsRecordMutationKey = () => ['deleteDnsRecord'] as const;
+
+export const getDeleteDnsRecordMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDnsRecord>>, TError,DeleteDnsRecordMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteDnsRecord>>, TError,DeleteDnsRecordMutationVariables, TContext> => {
+
+const mutationKey = getDeleteDnsRecordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteDnsRecord>>, DeleteDnsRecordMutationVariables> = (props) => {
+          const {networkId,recordId} = props ?? {};
+
+          return  deleteDnsRecord(networkId,recordId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteDnsRecordMutationResult = NonNullable<Awaited<ReturnType<typeof deleteDnsRecord>>>
+
+    export type DeleteDnsRecordMutationError = unknown
+    export type DeleteDnsRecordMutationVariables = {networkId: string;recordId: string}
+
+    export const useDeleteDnsRecord = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDnsRecord>>, TError,DeleteDnsRecordMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteDnsRecord>>,
+        TError,
+        DeleteDnsRecordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteDnsRecordMutationOptions(options), queryClient);
+    }
 
 export type renameDeviceResponse200 = {
   data: RenameDevice200

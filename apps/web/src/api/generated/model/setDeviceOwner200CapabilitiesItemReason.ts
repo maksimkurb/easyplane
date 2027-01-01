@@ -17,4 +17,5 @@ export const SetDeviceOwner200CapabilitiesItemReason = {
   version_unknown: 'version_unknown',
   capability_missing: 'capability_missing',
   capability_unknown: 'capability_unknown',
+  os_unsupported: 'os_unsupported',
 } as const;

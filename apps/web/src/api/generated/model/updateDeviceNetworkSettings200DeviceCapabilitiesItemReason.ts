@@ -17,4 +17,5 @@ export const UpdateDeviceNetworkSettings200DeviceCapabilitiesItemReason = {
   version_unknown: 'version_unknown',
   capability_missing: 'capability_missing',
   capability_unknown: 'capability_unknown',
+  os_unsupported: 'os_unsupported',
 } as const;

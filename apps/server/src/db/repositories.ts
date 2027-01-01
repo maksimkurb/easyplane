@@ -9,6 +9,7 @@ import {
   deviceRoutes,
   deviceTags,
   devices,
+  dnsRecords,
   invites,
   networkPeers,
   networkPolicies,
@@ -29,6 +30,7 @@ import {
   type Credential,
   type WireguardClient,
   type DeviceState,
+  type DnsRecordRow,
   type NetworkPeer,
   type User,
   type UserRole,
@@ -344,6 +346,7 @@ export async function updateNetwork(
       | "derpUrls"
       | "secureMode"
       | "p2pOnly"
+      | "steadyConnection"
       | "accessMode"
       | "lanAccessAskedAt"
     >
@@ -1426,19 +1429,61 @@ export async function takenDnsNames(
   networkId: string,
   excludeDeviceId?: string,
 ): Promise<string[]> {
-  const rows = await db
-    .select({ id: devices.id, dnsName: devices.dnsName })
-    .from(devices)
-    .where(
-      and(
-        eq(devices.networkId, networkId),
-        sql`${devices.dnsName} IS NOT NULL`,
-        ...(excludeDeviceId ? [ne(devices.id, excludeDeviceId)] : []),
+  const [rows, records] = await Promise.all([
+    db
+      .select({ id: devices.id, dnsName: devices.dnsName })
+      .from(devices)
+      .where(
+        and(
+          eq(devices.networkId, networkId),
+          sql`${devices.dnsName} IS NOT NULL`,
+          ...(excludeDeviceId ? [ne(devices.id, excludeDeviceId)] : []),
+        ),
       ),
-    );
-  return rows
-    .map((row) => row.dnsName)
-    .filter((name): name is string => typeof name === "string" && name.length > 0);
+    listDnsRecords(db, networkId),
+  ]);
+  return [...rows.map((row) => row.dnsName), ...records.map((row) => row.name)].filter(
+    (name): name is string => typeof name === "string" && name.length > 0,
+  );
+}
+
+export async function listDnsRecords(
+  db: DbExecutor,
+  networkId: string,
+): Promise<DnsRecordRow[]> {
+  return db
+    .select()
+    .from(dnsRecords)
+    .where(eq(dnsRecords.networkId, networkId))
+    .orderBy(asc(dnsRecords.name));
+}
+
+/** Inserts, or updates when `id` is given. Undefined: no such record. */
+export async function saveDnsRecord(
+  db: DbExecutor,
+  id: string | null,
+  values: Omit<typeof dnsRecords.$inferInsert, "id" | "createdAt">,
+): Promise<DnsRecordRow | undefined> {
+  const rows = id
+    ? await db
+        .update(dnsRecords)
+        .set(values)
+        .where(and(eq(dnsRecords.id, id), eq(dnsRecords.networkId, values.networkId)))
+        .returning()
+    : await db.insert(dnsRecords).values(values).returning();
+  return rows[0];
+}
+
+export async function deleteDnsRecord(
+  db: DbExecutor,
+  networkId: string,
+  id: string,
+): Promise<DnsRecordRow | undefined> {
+  const rows = await db
+    .delete(dnsRecords)
+    .where(and(eq(dnsRecords.id, id), eq(dnsRecords.networkId, networkId)))
+    .returning();
+  return rows[0];
 }
 
 export async function findDeviceByDnsName(

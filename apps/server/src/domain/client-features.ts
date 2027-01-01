@@ -25,6 +25,14 @@ export const CLIENT_FEATURES = [
   "wireguardClients",
   /** `derp://` peers and the overlay peers they create. */
   "derp",
+  /** `dns.zone`: names of the network's own, next to the device names. */
+  "dnsRecords",
+  /** UDP FEC and a KCP proxy that recovers lost control packets. */
+  "steadyConnection",
+  /** `disable_kcp_input`: refuse connections wrapped in KCP. */
+  "kcpOptOut",
+  /** `enable_udp_broadcast_relay`, which exists on Windows only. */
+  "lanGames",
 ] as const;
 
 export type ClientFeature = (typeof CLIENT_FEATURES)[number];
@@ -39,11 +47,12 @@ export interface ClientCapabilities {
 
 /**
  * First release with the feature, checked against the upstream sources at each
- * tag. `bit` means the client must also advertise it in its heartbeat.
+ * tag. `bit` means the client must also advertise it in its heartbeat, `os`
+ * that the feature exists on that system only.
  */
 const REGISTRY: Record<
   ClientFeature,
-  { since: string; bit?: keyof ClientCapabilities }
+  { since: string; bit?: keyof ClientCapabilities; os?: "windows" }
 > = {
   // Present since 2.6.3; the panel has only ever sent it from 2.6.4 on.
   relayData: { since: "2.6.4" },
@@ -55,6 +64,12 @@ const REGISTRY: Record<
   instanceErrors: { since: "2.7.0" },
   wireguardClients: { since: "2.7.0" },
   derp: { since: "2.7.2" },
+  dnsRecords: { since: "2.7.1" },
+  // KCP is older, but before 2.7.0 a lost handshake packet hangs the connection
+  // (upstream #2569); FEC came in 2.7.1. One switch, one version.
+  steadyConnection: { since: "2.7.1" },
+  kcpOptOut: { since: "2.6.0" },
+  lanGames: { since: "2.6.4", os: "windows" },
 };
 
 export const ALL_FEATURES_SUPPORTED = Object.fromEntries(
@@ -65,6 +80,8 @@ export const ALL_FEATURES_SUPPORTED = Object.fromEntries(
 export interface ReportedClient {
   easytierVersion: string | null | undefined;
   clientCapabilities?: ClientCapabilities | null;
+  /** As the client sends it: `linux`, `windows`, `macos`, ... */
+  osType?: string;
 }
 
 export interface FeatureStatus {
@@ -77,6 +94,7 @@ export interface FeatureStatus {
     | "version_unknown"
     | "capability_missing"
     | "capability_unknown"
+    | "os_unsupported"
     | null;
 }
 
@@ -96,7 +114,10 @@ export function featureStatus(
   client: ReportedClient,
   feature: ClientFeature,
 ): FeatureStatus {
-  const { since, bit } = REGISTRY[feature];
+  const { since, bit, os } = REGISTRY[feature];
+  if (os && !(client.osType ?? "").toLowerCase().startsWith(os)) {
+    return { status: "unsupported", requiredVersion: since, reason: "os_unsupported" };
+  }
   if (parseEasyTierVersion(client.easytierVersion) === null) {
     return { status: "unknown", requiredVersion: since, reason: "version_unknown" };
   }
@@ -153,8 +174,9 @@ export function networkFeatures(
 ): NetworkFeature[] {
   return CLIENT_FEATURES.map((feature) => {
     const blockedBy = devices.flatMap((device): FeatureBlocker[] => {
-      const { status } = featureStatus(device, feature);
-      return status === "supported"
+      const { status, reason } = featureStatus(device, feature);
+      // A system that can never have the feature is not something to update.
+      return status === "supported" || reason === "os_unsupported"
         ? []
         : [
             {

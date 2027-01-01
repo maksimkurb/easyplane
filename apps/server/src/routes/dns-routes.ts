@@ -8,10 +8,13 @@ import {
   deviceSchema,
   deviceTagsSchema,
   dnsNameSchema,
+  dnsRecordSchema,
   okSchema,
   paramsDeviceSchema,
+  paramsDnsRecordSchema,
   paramsNetworkSchema,
   renameDeviceSchema,
+  saveDnsRecordSchema,
 } from "../app/schemas.js";
 import { DEFAULT_MAGIC_DNS_ZONE, normalizeDnsZone } from "../domain/magic-dns.js";
 import { pushNetworkDevices } from "../services/push-service.js";
@@ -42,6 +45,8 @@ export function registerDnsRoutes(
             clientFlag: z.string(),
             defaultZone: z.string(),
             names: z.array(dnsNameSchema),
+            /** Names added by hand: for a device or for a host in its home LAN. */
+            records: z.array(dnsRecordSchema),
           }),
         },
       },
@@ -65,7 +70,90 @@ export function registerDnsRoutes(
             : `--tld-dns-zone ${network.magicDnsZone}`,
         defaultZone: DEFAULT_MAGIC_DNS_ZONE,
         names,
+        records: await context.networks.dnsRecords(
+          auth.organisation.id,
+          request.params.networkId,
+        ),
       };
+    },
+  );
+
+  const repushNames = (networkId: string) =>
+    pushNetworkDevices(context.db, context.push, networkId, "dns names updated");
+
+  typed.post(
+    "/api/networks/:networkId/dns/records",
+    {
+      schema: {
+        operationId: "createDnsRecord",
+        tags: ["dns"],
+        params: paramsNetworkSchema,
+        body: saveDnsRecordSchema,
+        response: { 201: dnsRecordSchema },
+      },
+    },
+    async (request, reply) => {
+      const auth = requireRole(request, ["admin"]);
+      const { networkId } = request.params;
+      const record = await context.networks.saveDnsRecord(
+        auth.organisation.id,
+        auth.user.id,
+        networkId,
+        null,
+        request.body,
+      );
+      await repushNames(networkId);
+      return reply.code(201).send(record);
+    },
+  );
+
+  typed.put(
+    "/api/networks/:networkId/dns/records/:recordId",
+    {
+      schema: {
+        operationId: "updateDnsRecord",
+        tags: ["dns"],
+        params: paramsDnsRecordSchema,
+        body: saveDnsRecordSchema,
+        response: { 200: dnsRecordSchema },
+      },
+    },
+    async (request) => {
+      const auth = requireRole(request, ["admin"]);
+      const { networkId, recordId } = request.params;
+      const record = await context.networks.saveDnsRecord(
+        auth.organisation.id,
+        auth.user.id,
+        networkId,
+        recordId,
+        request.body,
+      );
+      await repushNames(networkId);
+      return record;
+    },
+  );
+
+  typed.delete(
+    "/api/networks/:networkId/dns/records/:recordId",
+    {
+      schema: {
+        operationId: "deleteDnsRecord",
+        tags: ["dns"],
+        params: paramsDnsRecordSchema,
+        response: { 200: okSchema },
+      },
+    },
+    async (request) => {
+      const auth = requireRole(request, ["admin"]);
+      const { networkId, recordId } = request.params;
+      await context.networks.deleteDnsRecord(
+        auth.organisation.id,
+        auth.user.id,
+        networkId,
+        recordId,
+      );
+      await repushNames(networkId);
+      return { status: "ok" as const };
     },
   );
 

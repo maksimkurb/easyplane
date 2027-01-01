@@ -31,6 +31,7 @@ export type AlignNetworkRendezvousSecret200 = {
   policyMode: AlignNetworkRendezvousSecret200PolicyMode;
   useRendezvous: boolean;
   p2pOnly: boolean;
+  steadyConnection: boolean;
   capabilities: AlignNetworkRendezvousSecret200CapabilitiesItem[];
   derp: AlignNetworkRendezvousSecret200Derp;
   networkSettings: AlignNetworkRendezvousSecret200NetworkSettings;

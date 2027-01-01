@@ -117,6 +117,7 @@ import type { Logger } from "../logger.js";
 import type { DeviceChangedField } from "../realtime/events.js";
 import {
   deviceFeatures,
+  featureStatus,
   featureSupportFor,
   type ClientCapabilities,
   type ConfigFeatureSupport,
@@ -232,6 +233,8 @@ export interface DeviceDto extends DeviceStatus {
    * `exitNodes[0]`), or null. The revision is the source of truth.
    */
   exitNodeDeviceId: string | null;
+  /** LAN games on this device are visible to the network (Windows only). */
+  lanGames: boolean;
   /**
    * True when the client's instance file is read-only (external `-c`): the
    * panel cannot read or overwrite its config (docs/POLICY.md §7.1).
@@ -749,6 +752,7 @@ export class DeviceService {
       tags,
       exitNode,
       exitNodeDeviceId: device.exitDeviceId,
+      lanGames: device.lanGames,
       configManagedLocally: isConfigReadOnly(device.reportedState),
       reportedState: device.reportedState,
       reportedStateAt: device.reportedStateAt?.toISOString() ?? null,
@@ -2237,6 +2241,35 @@ export class DeviceService {
     this.publishDevice(withRevision, "renamed");
     const tags = await this.tagsByDevice(actor.orgId, deviceId);
     return this.dto(withRevision, network, tags.get(deviceId) ?? []);
+  }
+
+  /** Shows this device's LAN games to the network and the other way round. */
+  async setLanGames(actor: RequestActor, deviceId: string, enabled: boolean): Promise<DeviceDto> {
+    const device = await getDevice(this.options.db, actor.orgId, deviceId);
+    if (!device) notFound("device not found");
+    if (device.state !== "approved") invalid("only an approved device can be changed");
+    const support = featureStatus(device, "lanGames");
+    if (enabled && support.status !== "supported") {
+      conflict(
+        support.reason === "os_unsupported"
+          ? "LAN games work on Windows only"
+          : `LAN games need EasyTier ${support.requiredVersion} or newer`,
+        "lan_games_unsupported",
+      );
+    }
+    const updated = await updateDevice(this.options.db, deviceId, { lanGames: enabled });
+    if (!updated) throw new AppError(500, "failed to update device");
+    await this.options.audit.record({
+      orgId: actor.orgId,
+      actorUserId: actor.userId,
+      action: "device.lan_games_updated",
+      targetType: "device",
+      targetId: deviceId,
+      metadata: { enabled },
+    });
+    this.options.push.schedule(deviceId, "lan games updated");
+    this.publishDevice(updated, "lan-games-updated");
+    return this.get(actor, deviceId);
   }
 
   /** Replaces a device's tags (policy subjects of kind `tag:`). */

@@ -31,6 +31,7 @@ export type SwitchNetworkAccessMode200Network = {
   policyMode: SwitchNetworkAccessMode200NetworkPolicyMode;
   useRendezvous: boolean;
   p2pOnly: boolean;
+  steadyConnection: boolean;
   capabilities: SwitchNetworkAccessMode200NetworkCapabilitiesItem[];
   derp: SwitchNetworkAccessMode200NetworkDerp;
   networkSettings: SwitchNetworkAccessMode200NetworkNetworkSettings;

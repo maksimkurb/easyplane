@@ -101,6 +101,8 @@ export const rawPeerConnectionSchema = z.object({
   txBytes: z.string(),
   rxPackets: z.string(),
   txPackets: z.string(),
+  /** Lost packets restored by UDP FEC; null while FEC is off on this link. */
+  restoredPackets: z.string().nullable(),
   isClient: z.boolean(),
   isClosed: z.boolean(),
   direct: z.boolean(),

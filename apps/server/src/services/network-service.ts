@@ -2,22 +2,28 @@ import { randomBytes } from "node:crypto";
 
 import type { DbExecutor } from "../db/repositories.js";
 import {
+  approvedRoutesForNetwork,
   compactNetworkPeerPositions,
+  deleteDnsRecord,
   deleteNetwork,
   getDeviceById,
   deleteNetworkPeer,
+  findWireguardClientByName,
   getDevice,
   getNetwork,
   getNetworkPeer,
   insertNetwork,
   insertNetworkPeer,
   listDevicesInNetwork,
+  listDnsRecords,
   listNetworkPeerRecords,
   listDeviceTags,
   listNetworks,
   listRevisions,
   networkDeviceCounts,
   nextNetworkPeerPosition,
+  saveDnsRecord,
+  takenDnsNames,
   updateDevice,
   updateNetwork,
   updateNetworkPeer,
@@ -31,8 +37,14 @@ import type {
 } from "../db/schema.js";
 import type { RendezvousConfig } from "../env.js";
 import type { Logger } from "../logger.js";
-import { parseCidr } from "../domain/ip.js";
-import { normalizeDnsZone } from "../domain/magic-dns.js";
+import { formatIpv4, parseCidr, parseIpv4 } from "../domain/ip.js";
+import {
+  isValidDnsLabel,
+  lanContains,
+  normalizeDnsZone,
+  resolveDnsRecord,
+  type DnsRecordState,
+} from "../domain/magic-dns.js";
 import {
   dedupePeerUrls,
   isValidPeerUrl,
@@ -89,6 +101,7 @@ export interface NetworkDto {
   useRendezvous: boolean;
   /** Every device is pushed `p2p_only` (advanced; no relay fallback). */
   p2pOnly: boolean;
+  steadyConnection: boolean;
   /** Features every approved device supports, or the devices blocking them. */
   capabilities: NetworkFeature[];
   derp: NetworkDerpDto;
@@ -103,6 +116,18 @@ export interface NetworkDto {
   createdAt: string;
   updatedAt: string;
   deviceCounts: NetworkCounts;
+}
+
+/** One of the network's own names (see `domain/magic-dns.ts`). */
+export interface DnsRecordDto {
+  id: string;
+  name: string;
+  fqdn: string;
+  deviceId: string;
+  deviceName: string;
+  address: string | null;
+  ipv4: string | null;
+  state: DnsRecordState;
 }
 
 export interface NetworkDerpDto {
@@ -214,6 +239,7 @@ function toDto(
     policyMode: network.policyMode,
     useRendezvous: network.useRendezvous,
     p2pOnly: network.p2pOnly,
+    steadyConnection: network.steadyConnection,
     capabilities,
     derp,
     networkSettings: networkDefaults(network),
@@ -910,6 +936,7 @@ export class NetworkService {
       useRendezvous?: boolean;
       derp?: { enabled?: boolean; urls?: string[] };
       p2pOnly?: boolean;
+      steadyConnection?: boolean;
       networkSettings?: Partial<Record<keyof NetworkSettings, number | boolean | string | null>>;
     },
   ): Promise<NetworkDto> {
@@ -1028,6 +1055,9 @@ export class NetworkService {
           values.p2pOnly;
     const p2pChanged =
       requestedP2p !== undefined && requestedP2p !== network.p2pOnly;
+    const steadyChanged =
+      values.steadyConnection !== undefined &&
+      values.steadyConnection !== network.steadyConnection;
     const updated = await updateNetwork(this.db, id, {
       ...(values.name !== undefined ? { name: values.name.trim() } : {}),
       ...(values.ipv4Cidr !== undefined ? { ipv4Cidr: values.ipv4Cidr } : {}),
@@ -1046,6 +1076,9 @@ export class NetworkService {
           }
         : {}),
       ...(requestedP2p !== undefined ? { p2pOnly: requestedP2p } : {}),
+      ...(values.steadyConnection !== undefined
+        ? { steadyConnection: values.steadyConnection }
+        : {}),
       ...(networkSettingsChanged ? { defaultConfig } : {}),
     });
     if (!updated) notFound("network not found");
@@ -1057,6 +1090,8 @@ export class NetworkService {
           ? "network.rendezvous_updated"
           : p2pChanged
             ? "network.p2p_updated"
+            : steadyChanged
+              ? "network.steady_connection_updated"
             : dnsChanged
               ? "network.magicdns_updated"
               : "network.updated";
@@ -1086,6 +1121,7 @@ export class NetworkService {
           ? { derpEnabled: updated.derpEnabled, derpUrls: updated.derpUrls }
           : {}),
         ...(p2pChanged ? { p2pOnly: updated.p2pOnly } : {}),
+        ...(steadyChanged ? { steadyConnection: updated.steadyConnection } : {}),
         ...(networkSettingsChanged
           ? {
               networkSettings: values.networkSettings,
@@ -1438,6 +1474,125 @@ export class NetworkService {
           left.fqdn.localeCompare(right.fqdn) ||
           left.deviceId.localeCompare(right.deviceId),
       );
+  }
+
+  /** The network's own names with what each one points to now. */
+  async dnsRecords(orgId: string, id: string): Promise<DnsRecordDto[]> {
+    const network = await this.requireNetwork(orgId, id);
+    const [rows, devices, routes] = await Promise.all([
+      listDnsRecords(this.db, id),
+      listDevicesInNetwork(this.db, id),
+      approvedRoutesForNetwork(this.db, id),
+    ]);
+    return rows.map((row) => {
+      const device = devices.find((entry) => entry.id === row.deviceId);
+      return {
+        id: row.id,
+        name: row.name,
+        fqdn: `${row.name}.${network.magicDnsZone}`,
+        deviceId: row.deviceId,
+        deviceName: device?.dnsName ?? device?.hostname ?? "",
+        address: row.address,
+        ...resolveDnsRecord(row, device, routes),
+      };
+    });
+  }
+
+  /** Adds a name, or changes the one with `recordId`. The caller repushes. */
+  async saveDnsRecord(
+    orgId: string,
+    userId: string,
+    id: string,
+    recordId: string | null,
+    input: { name: string; deviceId: string; address?: string | null },
+  ): Promise<DnsRecordDto> {
+    await this.requireNetwork(orgId, id);
+    const name = input.name.trim().toLowerCase();
+    if (!isValidDnsLabel(name)) {
+      invalid(
+        "a name may contain only latin letters, digits and dashes and must not start or end with a dash",
+        "dns_name_invalid",
+      );
+    }
+    const device = (await listDevicesInNetwork(this.db, id)).find(
+      (entry) => entry.id === input.deviceId && entry.state === "approved",
+    );
+    if (!device) invalid("the name must point to an approved device of this network");
+    let address: string | null = null;
+    if (input.address) {
+      try {
+        address = formatIpv4(parseIpv4(input.address));
+      } catch {
+        invalid("the address must look like 192.168.50.20", "dns_address_invalid");
+      }
+      if (!lanContains(await approvedRoutesForNetwork(this.db, id), device.id, address)) {
+        invalid(
+          "the address is outside the home network this device shares",
+          "dns_address_outside_lan",
+        );
+      }
+    }
+    const previous = (await listDnsRecords(this.db, id)).find((row) => row.id === recordId);
+    const nameTaken = (): never =>
+      conflict(`the name "${name}" is already used in this network`, "name_taken");
+    const taken = (await takenDnsNames(this.db, id)).map((entry) => entry.toLowerCase());
+    if (name !== previous?.name && taken.includes(name)) nameTaken();
+    if (await findWireguardClientByName(this.db, id, name)) nameTaken();
+    const saved = await saveDnsRecord(this.db, recordId, {
+      networkId: id,
+      name,
+      deviceId: device.id,
+      address,
+    }).catch((error: unknown) => {
+      // Two admins added the same name at once.
+      const cause = (error as { cause?: { code?: string }; code?: string });
+      if ((cause.code ?? cause.cause?.code) === "23505") nameTaken();
+      throw error;
+    });
+    if (!saved) notFound("name not found");
+    await this.dnsRecordsChanged(orgId, userId, id, recordId ? "updated" : "added", {
+      name,
+      ...(previous && previous.name !== name ? { previous: previous.name } : {}),
+      deviceId: device.id,
+      deviceName: device.dnsName ?? device.hostname,
+      address,
+    });
+    return (await this.dnsRecords(orgId, id)).find((row) => row.id === saved.id)!;
+  }
+
+  async deleteDnsRecord(
+    orgId: string,
+    userId: string,
+    id: string,
+    recordId: string,
+  ): Promise<void> {
+    await this.requireNetwork(orgId, id);
+    const removed = await deleteDnsRecord(this.db, id, recordId);
+    if (!removed) notFound("name not found");
+    await this.dnsRecordsChanged(orgId, userId, id, "deleted", { name: removed.name });
+  }
+
+  private async dnsRecordsChanged(
+    orgId: string,
+    userId: string,
+    id: string,
+    what: "added" | "updated" | "deleted",
+    metadata: Record<string, unknown>,
+  ): Promise<void> {
+    await this.audit.record({
+      orgId,
+      actorUserId: userId,
+      action: `network.dns_name_${what}`,
+      targetType: "network",
+      targetId: id,
+      metadata,
+    });
+    this.realtime?.publish({
+      type: "network.updated",
+      orgId,
+      networkId: id,
+      data: { networkId: id, reason: "dns-names-updated" },
+    });
   }
 
   async delete(orgId: string, userId: string, id: string): Promise<void> {

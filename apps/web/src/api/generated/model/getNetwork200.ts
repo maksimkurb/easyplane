@@ -31,6 +31,7 @@ export type GetNetwork200 = {
   policyMode: GetNetwork200PolicyMode;
   useRendezvous: boolean;
   p2pOnly: boolean;
+  steadyConnection: boolean;
   capabilities: GetNetwork200CapabilitiesItem[];
   derp: GetNetwork200Derp;
   networkSettings: GetNetwork200NetworkSettings;

@@ -19,4 +19,8 @@ export const UpdateNetwork200CapabilitiesItemFeature = {
   instanceErrors: 'instanceErrors',
   wireguardClients: 'wireguardClients',
   derp: 'derp',
+  dnsRecords: 'dnsRecords',
+  steadyConnection: 'steadyConnection',
+  kcpOptOut: 'kcpOptOut',
+  lanGames: 'lanGames',
 } as const;

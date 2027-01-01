@@ -99,6 +99,7 @@ export type SetDeviceTags200 = {
   exitNode: SetDeviceTags200ExitNode;
   /** @nullable */
   exitNodeDeviceId: string | null;
+  lanGames: boolean;
   configManagedLocally: boolean;
   reportedState: SetDeviceTags200ReportedState;
   /** @nullable */

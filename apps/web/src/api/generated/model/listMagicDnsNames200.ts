@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.3.0-M3
  */
 import type { ListMagicDnsNames200NamesItem } from './listMagicDnsNames200NamesItem';
+import type { ListMagicDnsNames200RecordsItem } from './listMagicDnsNames200RecordsItem';
 
 export type ListMagicDnsNames200 = {
   enabled: boolean;
@@ -13,4 +14,5 @@ export type ListMagicDnsNames200 = {
   clientFlag: string;
   defaultZone: string;
   names: ListMagicDnsNames200NamesItem[];
+  records: ListMagicDnsNames200RecordsItem[];
 };

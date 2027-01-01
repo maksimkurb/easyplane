@@ -99,6 +99,7 @@ export type RenewDeviceCredential200 = {
   exitNode: RenewDeviceCredential200ExitNode;
   /** @nullable */
   exitNodeDeviceId: string | null;
+  lanGames: boolean;
   configManagedLocally: boolean;
   reportedState: RenewDeviceCredential200ReportedState;
   /** @nullable */

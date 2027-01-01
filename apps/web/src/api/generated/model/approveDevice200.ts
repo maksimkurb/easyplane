@@ -99,6 +99,7 @@ export type ApproveDevice200 = {
   exitNode: ApproveDevice200ExitNode;
   /** @nullable */
   exitNodeDeviceId: string | null;
+  lanGames: boolean;
   configManagedLocally: boolean;
   reportedState: ApproveDevice200ReportedState;
   /** @nullable */

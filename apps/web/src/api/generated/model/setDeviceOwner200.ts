@@ -99,6 +99,7 @@ export type SetDeviceOwner200 = {
   exitNode: SetDeviceOwner200ExitNode;
   /** @nullable */
   exitNodeDeviceId: string | null;
+  lanGames: boolean;
   configManagedLocally: boolean;
   reportedState: SetDeviceOwner200ReportedState;
   /** @nullable */

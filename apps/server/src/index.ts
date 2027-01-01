@@ -340,6 +340,7 @@ export { canonicalAcl } from "./domain/policy/canonical.js";
 export {
   DEFAULT_MAGIC_DNS_ZONE,
   allocateDnsLabel,
+  compileDnsRecords,
   isValidDnsLabel,
   magicDnsName,
   normalizeDnsZone,
