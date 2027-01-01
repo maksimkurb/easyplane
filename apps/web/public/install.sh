@@ -47,6 +47,14 @@ main() {
     fail "neither systemd nor OpenRC was found, so EasyTier cannot be started at boot."
   fi
 
+  # "service install" below overwrites a service with the same name. One that
+  # this script did not create may be somebody's other network.
+  service=$({ systemctl cat easytier.service || cat /etc/init.d/easytier /Library/LaunchDaemons/easytier.plist; } 2>/dev/null || true)
+  case $service in
+    "" | *"$DIR/"*) ;;
+    *) fail "EasyTier already runs here as the service \"easytier\", and this would replace it. If you do not need it, remove it (easytier-cli service uninstall) and run the command again." ;;
+  esac
+
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
   echo "Downloading EasyTier $VERSION..."
