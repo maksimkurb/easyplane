@@ -325,7 +325,7 @@ Only an admin may change the selection, also through `POST /revisions` and
 `/rollback`. Selecting, clearing or rolling back an exit re-pushes the exits the device left
 and entered as well as the device. With the forward chain disabled or
 default-allow nothing is filtered on the exit, as the document says. [source;
-unit tests in `policy-exit-order.test.ts`, not yet exercised on real clients]
+unit tests in `policy-exit-order.test.ts`, checked by hand on real 2.6.4 and 2.7.2 clients]
 
 Group names are namespaced: `tag:<name>` for device labels, `group:<name>` for
 user groups. Each device advertises its own memberships (its tags plus the user
