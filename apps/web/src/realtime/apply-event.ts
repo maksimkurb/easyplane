@@ -125,6 +125,14 @@ function matches(
   const kind = target.slice(0, separator)
   const id = target.slice(separator + 1)
 
+  // The access list names devices, their groups and their home LANs.
+  if (
+    ["network-devices", "network-routes", "network-wireguard"].includes(kind) &&
+    path === `${NETWORK_LIST}/${id}/policy/access`
+  ) {
+    return true
+  }
+
   switch (kind) {
     case "network-settings":
       return path === `${NETWORK_LIST}/${id}`

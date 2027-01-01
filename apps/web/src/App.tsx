@@ -10,6 +10,7 @@ import { DeviceDetailPage } from "@/pages/device-detail-page"
 import { DeviceNetworkPage } from "@/pages/device-network-page"
 import { DevicesPage } from "@/pages/devices-page"
 import { LegacyTopologyRedirect } from "@/pages/legacy-topology-redirect"
+import { NetworkAccessExpertPage } from "@/pages/network-access-expert-page"
 import { NetworkAccessPage } from "@/pages/network-access-page"
 import { NetworkDevicesPage } from "@/pages/network-devices-page"
 import { NetworkImportPage } from "@/pages/network-import-page"
@@ -41,6 +42,11 @@ function App() {
           <Route path="/networks/:id/routes">
             {(params) => (
               <Redirect to={`/networks/${params.id ?? ""}`} />
+            )}
+          </Route>
+          <Route path="/networks/:id/access/expert">
+            {(params) => (
+              <NetworkAccessExpertPage networkId={params.id ?? ""} />
             )}
           </Route>
           <Route path="/networks/:id/access">

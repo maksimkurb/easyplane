@@ -1,4 +1,5 @@
-import { ipv4ToHostCidr, normalizeCidr } from "../routes.js";
+import { cidrContains, ipv4ToHostCidr, normalizeCidr } from "../routes.js";
+import { expandAccess, memberDevices, parseLan } from "./access.js";
 import {
   isIpOrCidr,
   subjectKind,
@@ -68,6 +69,8 @@ export interface PolicySubnetInput {
 }
 
 export interface PolicyUserGroupInput {
+  /** Row id; absent for groups that only exist in the identity provider. */
+  id?: string;
   /** Bare name (`admins`). */
   name: string;
   source: "manual" | "oidc";
@@ -85,6 +88,8 @@ export interface ResolveInput {
   subnets?: readonly PolicySubnetInput[];
   /** User groups (manual rows plus synced IdP groups). */
   userGroups?: readonly PolicyUserGroupInput[];
+  /** Tag id -> tag name; the access list references tags by id. */
+  tagIds?: ReadonlyMap<string, string>;
 }
 
 export type ResolvedDst =
@@ -126,6 +131,8 @@ export interface ResolvedStatement {
   /** Tag and user-group subjects in `to`. */
   dstGroups: string[];
   raw: PolicyRule;
+  /** Written by the access list, not by a person. */
+  fromAccess: boolean;
 }
 
 export interface ResolveResult {
@@ -163,7 +170,7 @@ function normalizeUserGroups(input: ResolveInput): PolicyUserGroupInput[] {
   }));
 }
 
-function matchUser(group: PolicyUserGroupInput, user: PolicyUser): boolean {
+export function matchUser(group: PolicyUserGroupInput, user: PolicyUser): boolean {
   return group.members.some((member) => {
     const value = member.trim().toLowerCase();
     if (value.includes("@")) return value === user.email.toLowerCase();
@@ -181,7 +188,7 @@ export function resolvePolicy(
   const knownTags = new Set([...input.knownTags].map(tagGroupName));
   const approved = input.devices.filter((device) => device.virtualIpv4 !== "");
   const usersById = new Map(input.users.map((user) => [user.id, user]));
-  const document = input.document;
+  const document = expandAccess(input);
   const userGroups = normalizeUserGroups(input);
   const groupsByName = new Map(
     userGroups.map((group) => [userGroupName(group.name), group]),
@@ -204,6 +211,34 @@ export function resolvePolicy(
   const deviceByName = new Map(
     approved.map((device) => [device.hostname.toLowerCase(), device]),
   );
+
+  const deviceById = new Map(approved.map((device) => [device.id, device]));
+  // The id wins: a client picks its own hostname, and one that looks like
+  // another device's id must not receive that device's access.
+  const findDevice = (name: string) =>
+    deviceById.get(name) ?? deviceByName.get(name.toLowerCase());
+
+  /** A router's approved LAN, or a part of it; null when it is not served. */
+  function resolveLan(subject: string) {
+    const lan = parseLan(subject);
+    const served =
+      lan &&
+      deviceById.has(lan.deviceId) &&
+      input.routes.some(
+        (route) =>
+          route.kind === "subnet" &&
+          route.state === "approved" &&
+          route.deviceId === lan.deviceId &&
+          cidrContains(route.cidr, lan.cidr),
+      );
+    if (!served) {
+      const problem = `"${subject}" is not an approved subnet of that device`;
+      if (options.strict) issues.push(problem);
+      else warnings.push(problem);
+      return null;
+    }
+    return { alias: lan.cidr, cidr: lan.cidr, viaDeviceId: lan.deviceId };
+  }
 
   function devicesForGroup(groupName: string): PolicyDevice[] {
     const group = groupsByName.get(groupName);
@@ -268,6 +303,12 @@ export function resolvePolicy(
     switch (kind) {
       case "all":
         return { ...empty, devices: approved };
+      case "members":
+        return { ...empty, devices: memberDevices(input) };
+      case "lan": {
+        const lan = resolveLan(subject);
+        return lan ? { ...empty, subnets: [lan] } : empty;
+      }
       case "tag": {
         if (!knownTags.has(tagGroupName(subject))) {
           if (options.strict) issues.push(`${label}: tag "${subject}" does not exist`);
@@ -291,7 +332,7 @@ export function resolvePolicy(
         const name = subject.startsWith("device:")
           ? subject.slice("device:".length)
           : subject;
-        const device = deviceByName.get(name.toLowerCase());
+        const device = findDevice(name);
         if (!device) {
           if (options.strict) {
             issues.push(`${label}: device "${name}" is not an approved device`);
@@ -370,6 +411,12 @@ export function resolvePolicy(
               fromAll: true,
             })),
         ];
+      case "members":
+        return memberDevices(input).map((device) => ({ kind: "device" as const, device, ports }));
+      case "lan": {
+        const lan = resolveLan(subject);
+        return lan ? [{ kind: "subnet", ...lan, ports }] : [];
+      }
       case "tag": {
         if (!knownTags.has(tagGroupName(subject))) {
           if (options.strict) issues.push(`${label}: tag "${subject}" does not exist`);
@@ -394,7 +441,7 @@ export function resolvePolicy(
         const name = subject.startsWith("device:")
           ? subject.slice("device:".length)
           : subject;
-        const device = deviceByName.get(name.toLowerCase());
+        const device = findDevice(name);
         if (!device) {
           if (options.strict) {
             issues.push(`${label}: device "${name}" is not an approved device`);
@@ -512,6 +559,7 @@ export function resolvePolicy(
       srcGroups: [...srcGroups].sort(),
       dstGroups: [...dstGroups].sort(),
       raw: rule,
+      fromAccess: index >= input.document.rules.length,
     });
   });
 

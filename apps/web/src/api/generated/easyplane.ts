@@ -79,6 +79,7 @@ import type {
   GetLanAccess200,
   GetMe200,
   GetNetwork200,
+  GetNetworkAccess200,
   GetNetworkPolicy200,
   GetNetworkTopology200,
   GetNetworkTopologyParams,
@@ -5751,6 +5752,112 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getValidateNetworkPolicyMutationOptions(options), queryClient);
     }
+
+export type getNetworkAccessResponse200 = {
+  data: GetNetworkAccess200
+  status: 200
+}
+
+export type getNetworkAccessResponseSuccess = (getNetworkAccessResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getNetworkAccessResponse = (getNetworkAccessResponseSuccess)
+
+export const getGetNetworkAccessUrl = (networkId: string,) => {
+
+
+
+
+  return `/api/networks/${networkId}/policy/access`
+}
+
+export const getNetworkAccess = async (networkId: string, options?: Parameters<typeof apiFetch>[1]): Promise<getNetworkAccessResponse> => {
+
+  return apiFetch<getNetworkAccessResponse>(getGetNetworkAccessUrl(networkId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetNetworkAccessQueryKey = (networkId: string,) => {
+    return [
+    `/api/networks/${networkId}/policy/access`
+    ] as const;
+    }
+
+
+export const getGetNetworkAccessQueryOptions = <TData = Awaited<ReturnType<typeof getNetworkAccess>>, TError = unknown>(networkId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNetworkAccess>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetNetworkAccessQueryKey(networkId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getNetworkAccess>>> = ({ signal }) => getNetworkAccess(networkId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: networkId !== null && networkId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getNetworkAccess>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetNetworkAccessQueryResult = NonNullable<Awaited<ReturnType<typeof getNetworkAccess>>>
+export type GetNetworkAccessQueryError = unknown
+
+
+export function useGetNetworkAccess<TData = Awaited<ReturnType<typeof getNetworkAccess>>, TError = unknown>(
+ networkId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNetworkAccess>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNetworkAccess>>,
+          TError,
+          Awaited<ReturnType<typeof getNetworkAccess>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetNetworkAccess<TData = Awaited<ReturnType<typeof getNetworkAccess>>, TError = unknown>(
+ networkId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNetworkAccess>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNetworkAccess>>,
+          TError,
+          Awaited<ReturnType<typeof getNetworkAccess>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetNetworkAccess<TData = Awaited<ReturnType<typeof getNetworkAccess>>, TError = unknown>(
+ networkId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNetworkAccess>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetNetworkAccess<TData = Awaited<ReturnType<typeof getNetworkAccess>>, TError = unknown>(
+ networkId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNetworkAccess>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetNetworkAccessQueryOptions(networkId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type setNetworkPolicyModeResponse200 = {
   data: SetNetworkPolicyMode200

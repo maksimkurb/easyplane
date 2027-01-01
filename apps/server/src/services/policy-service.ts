@@ -37,17 +37,22 @@ import { normalizeDesiredConfig } from "../domain/desired-config.js";
 import { networkBaseConfig } from "../domain/network-settings.js";
 import {
   PolicyValidationError,
+  accessChanges,
+  buildAccessView,
   compilePolicy,
   describePolicy,
   evaluateCidrReachability,
   evaluateReachability,
   normalizePolicyDocument,
   normalizePolicyDocumentWithMeta,
+  parseLan,
   parsePolicyText,
   resolvePolicy,
   SubjectResolutionError,
   tagGroupName,
   userGroupName,
+  type AccessChange,
+  type AccessView,
   type AclDecision,
   type CompileResult,
   type PolicyChainName,
@@ -74,6 +79,8 @@ import type { AuditService } from "./audit.js";
 import type { PushService } from "./push-service.js";
 import type { RequestActor } from "./device-service.js";
 import {
+  accessGroupUses,
+  assertTagChangeAllowed,
   propagateTagChange,
   type CredentialGroupSync,
 } from "./tag-propagation.js";
@@ -115,6 +122,7 @@ export interface CompiledAclSummary {
 
 export type SubjectViewKind =
   | "any"
+  | "members"
   | "device"
   | "tag"
   | "group"
@@ -319,6 +327,7 @@ interface LoadedInput {
   routes: PolicyRouteInput[];
   subnets: PolicySubnetInput[];
   userGroups: PolicyUserGroupInput[];
+  tagIds: Map<string, string>;
   /** Approved device rows (for revision bookkeeping). */
   deviceRows: Awaited<ReturnType<typeof listDevicesForReconcile>>;
   /** WireGuard portal clients of this network (policy subjects, not devices). */
@@ -604,7 +613,7 @@ export class PolicyService {
       );
       if (row) {
         try {
-          document = normalizePolicyDocument(row.document);
+          document = activeDocument(network, row.document);
         } catch {
           document = null;
         }
@@ -637,6 +646,7 @@ export class PolicyService {
       devices,
       users,
       knownTags: tagRows.map((tag) => tag.name),
+      tagIds: new Map(tagRows.map((tag) => [tag.id, tag.name])),
       routes,
       subnets,
       userGroups,
@@ -686,6 +696,7 @@ export class PolicyService {
       membersByGroup.set(member.groupId, list);
     }
     const manual: PolicyUserGroupInput[] = groupRows.map((row) => ({
+      id: row.id,
       name: row.name,
       source: row.source,
       members:
@@ -754,6 +765,7 @@ export class PolicyService {
       routes: loaded.routes,
       subnets: loaded.subnets,
       userGroups: loaded.userGroups,
+      tagIds: loaded.tagIds,
       extraDeclaredGroups: loaded.extraDeclaredGroups,
       exitSelections: loaded.exitSelections,
       overlayCidr: loaded.overlayCidr,
@@ -902,7 +914,7 @@ export class PolicyService {
         ...exitSelectionsFrom(deviceId, exitNodes),
       ];
     }
-    const document = normalizePolicyDocument(row.document);
+    const document = activeDocument(network, row.document);
     return this.compileWith(network, loaded, document).byDevice.get(deviceId)?.acl;
   }
 
@@ -927,6 +939,18 @@ export class PolicyService {
     // yet; resolve against the union so validation of an unsaved edit is
     // useful (the save path creates them).
     const merged = this.mergeDocumentCollections(loaded, document);
+    const unfiltered = loaded.wireguardRows.find(
+      (client) => document.access?.resources[`device:${client.id}`],
+    );
+    if (unfiltered) {
+      // Nothing filters what reaches a WireGuard client. Refuse rather than
+      // store a restriction that does not hold.
+      throw new AppError(
+        400,
+        `"${unfiltered.name}" connects with WireGuard; access to it cannot be restricted`,
+        "access_not_enforceable",
+      );
+    }
     try {
       resolvePolicy(this.resolveInput(merged, document), { strict: true });
     } catch (error) {
@@ -940,6 +964,56 @@ export class PolicyService {
       warnings: compiled.warnings,
       devices: this.summarise(compiled, merged.devices),
       resolved: compiled,
+    };
+  }
+
+  /** What saving this document would change for everybody; losses first. */
+  async accessChanges(
+    actor: RequestActor,
+    networkId: string,
+    document: PolicyDocument,
+  ): Promise<AccessChange[]> {
+    const network = await this.loadNetwork(actor, networkId);
+    const loaded = await this.loadInput(network);
+    const merged = this.mergeDocumentCollections(loaded, document);
+    return accessChanges(
+      this.resolveInput(merged, document),
+      this.activeAcls(network, loaded),
+      this.compileWith(network, merged, document).byDevice,
+    );
+  }
+
+  /** The ACLs devices get now; empty while nothing is filtered. */
+  private activeAcls(network: Network, loaded: LoadedInput): CompileResult["byDevice"] {
+    if (network.policyMode === "open" || !loaded.document) return new Map();
+    return this.compileWith(network, loaded, loaded.document).byDevice;
+  }
+
+  /** "Who may open what" for the access page, and where each group is used. */
+  async accessView(
+    actor: RequestActor,
+    networkId: string,
+  ): Promise<
+    AccessView & {
+      groupUses: Awaited<ReturnType<typeof accessGroupUses>>;
+      people: Array<{ id: string; name: string }>;
+    }
+  > {
+    const network = await this.loadNetwork(actor, networkId);
+    const loaded = await this.loadInput(network);
+    const owners = new Set(loaded.devices.map((device) => device.ownerUserId));
+    return {
+      ...buildAccessView(this.resolveInput(loaded, loaded.document ?? normalizePolicyDocument({})), {
+        version: network.policyVersion,
+        mode: network.policyMode,
+        document: loaded.document,
+        acls: this.activeAcls(network, loaded),
+      }),
+      groupUses: await accessGroupUses(this.db, actor.orgId),
+      // People who own a device here, for `user:<id>` references.
+      people: (await listUsers(this.db, actor.orgId))
+        .filter((user) => owners.has(user.id))
+        .map((user) => ({ id: user.id, name: user.displayName || user.email })),
     };
   }
 
@@ -1141,6 +1215,8 @@ export class PolicyService {
       note?: string;
       mode?: PolicyMode;
       upgradedFromV1?: boolean;
+      /** The version the editor started from; a newer one is not overwritten. */
+      expectedVersion?: number;
     },
   ): Promise<{
     policy: PolicyVersionDto;
@@ -1148,6 +1224,13 @@ export class PolicyService {
     upgradedFromV1: boolean;
   }> {
     const network = await this.loadNetwork(actor, networkId);
+    if (input.expectedVersion !== undefined && input.expectedVersion !== network.policyVersion) {
+      throw new AppError(
+        409,
+        "the access rules were changed meanwhile; reload them and try again",
+        "policy_conflict",
+      );
+    }
     const mode = input.mode ?? input.document.mode ?? "rules";
     const document: PolicyDocument = { ...input.document, mode };
     await this.synchronizeCollections(actor, network, document);
@@ -1553,7 +1636,7 @@ export class PolicyService {
       );
     }
     const result = await this.preview(actor, networkId, {
-      document: normalizePolicyDocument(active.policy.document),
+      document: activeDocument(network, active.policy.document),
       ...input,
     });
     return { ...result, policyVersion: active.version };
@@ -1668,6 +1751,7 @@ export class PolicyService {
   async deleteTag(actor: RequestActor, tagId: string): Promise<void> {
     const tag = (await listTags(this.db, actor.orgId)).find((row) => row.id === tagId);
     if (!tag) notFound("tag not found");
+    await this.assertNotGuestGroup(actor.orgId, `tag:${tagId}`);
     // Collect the members before the row (and its device_tags links) is gone:
     // their credential groups and ACLs both lose the tag.
     const affectedDeviceIds = (await listDeviceTags(this.db, actor.orgId))
@@ -1710,6 +1794,18 @@ export class PolicyService {
     });
   }
 
+  /** Without its group a guest would become an ordinary member. */
+  private async assertNotGuestGroup(orgId: string, ref: string): Promise<void> {
+    const uses = (await accessGroupUses(this.db, orgId)).find((entry) => entry.ref === ref);
+    const guest = uses?.places.find((place) => place.kind === "guests");
+    if (!guest) return;
+    throw new AppError(
+      409,
+      `this group marks guests in "${guest.networkName}"; remove it from the guests first`,
+      "group_marks_guests",
+    );
+  }
+
   /** Drops a deleted tag from every WireGuard client of the organisation. */
   private async removeTagFromWireguardClients(
     orgId: string,
@@ -1749,6 +1845,9 @@ export class PolicyService {
       ...[...before].filter((deviceId) => !after.has(deviceId)),
       ...[...after].filter((deviceId) => !before.has(deviceId)),
     ];
+    if (affectedDeviceIds.length > 0) {
+      await assertTagChangeAllowed(this.db, actor, [tag.name]);
+    }
     await setTagDevices(this.db, tagId, deviceIds);
     await propagateTagChange(
       {
@@ -1896,6 +1995,7 @@ export class PolicyService {
         "read_only",
       );
     }
+    await this.assertNotGuestGroup(actor.orgId, `group:${groupId}`);
     await deleteUserGroup(this.db, actor.orgId, groupId);
     await this.options.audit.record({
       orgId: actor.orgId,
@@ -2358,6 +2458,11 @@ export class PolicyService {
   }
 }
 
+/** The network's mode decides, not the mode the document was last saved with. */
+function activeDocument(network: Network, raw: Record<string, unknown>): PolicyDocument {
+  return { ...normalizePolicyDocument(raw), mode: network.policyMode };
+}
+
 function exitSelectionsFrom(deviceId: string, exitNodes: unknown): PolicyExitSelection[] {
   return Array.isArray(exitNodes)
     ? exitNodes
@@ -2394,6 +2499,29 @@ export function subjectView(
       name: side === "from" ? "Anyone" : "Anywhere",
       display: side === "from" ? "Anyone" : "Anywhere",
       deviceCount: catalog.devices.length,
+    };
+  }
+  if (subject === "autogroup:members") {
+    return {
+      subject,
+      kind: "members",
+      id: subject,
+      name: "Everyone except guests",
+      display: "Everyone except guests",
+      deviceCount: catalog.devices.length,
+    };
+  }
+  const lan = parseLan(subject);
+  if (lan) {
+    const router = catalog.devices.find((entry) => entry.id === lan.deviceId);
+    return {
+      subject,
+      kind: "subnet",
+      id: subject,
+      name: lan.cidr,
+      display: lan.cidr,
+      detail: router ? `${lan.cidr} via ${router.name}` : "unknown subnet",
+      deviceCount: router ? 1 : 0,
     };
   }
   if (subject.startsWith("tag:")) {
@@ -2468,7 +2596,7 @@ export function subjectView(
     ? subject.slice("device:".length)
     : subject;
   const device = catalog.devices.find(
-    (entry) => entry.name.toLowerCase() === name.toLowerCase(),
+    (entry) => entry.id === name || entry.name.toLowerCase() === name.toLowerCase(),
   );
   return {
     subject,

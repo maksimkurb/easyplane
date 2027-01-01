@@ -5,10 +5,12 @@ import { z } from "zod";
 import { requireAuth, requireRole } from "../app/auth-hooks.js";
 import type { AppContext } from "../app/context.js";
 import {
+  accessChangeSchema,
   assignTagSchema,
   compiledAclSchema,
   createTagSchema,
   createUserGroupSchema,
+  networkAccessListSchema,
   paramsNetworkSchema,
   policyCatalogSchema,
   policyModeInputSchema,
@@ -127,28 +129,56 @@ export function registerPolicyRoutes(
             devices: previewSchema.shape.devices,
             summary: policyStateSchema.shape.summary,
             upgradedFromV1: z.boolean(),
+            /** Who would gain or lose access compared with now; losses first. */
+            accessChanges: z.array(accessChangeSchema),
           }),
         },
       },
     },
     async (request) => {
       const auth = requireRole(request, ["admin"]);
-      const { document, upgradedFromV1 } = await resolveDocument(context, request.body);
-      const result = await context.policies.validate(
+      const { document: parsed, upgradedFromV1 } = await resolveDocument(context, request.body);
+      const document = { ...parsed, mode: request.body.mode ?? parsed.mode };
+      const actor = {
+        orgId: auth.organisation.id,
+        userId: auth.user.id,
+        role: auth.user.role,
+      };
+      const result = await context.policies.validate(actor, request.params.networkId, document);
+      return {
+        warnings: result.warnings,
+        devices: result.devices,
+        summary: describePolicy(document),
+        upgradedFromV1,
+        accessChanges: await context.policies.accessChanges(
+          actor,
+          request.params.networkId,
+          document,
+        ),
+      };
+    },
+  );
+
+  typed.get(
+    "/api/networks/:networkId/policy/access",
+    {
+      schema: {
+        operationId: "getNetworkAccess",
+        tags: ["policy"],
+        params: paramsNetworkSchema,
+        response: { 200: networkAccessListSchema },
+      },
+    },
+    async (request) => {
+      const auth = requireAuth(request);
+      return context.policies.accessView(
         {
           orgId: auth.organisation.id,
           userId: auth.user.id,
           role: auth.user.role,
         },
         request.params.networkId,
-        document,
       );
-      return {
-        warnings: result.warnings,
-        devices: result.devices,
-        summary: describePolicy(document),
-        upgradedFromV1,
-      };
     },
   );
 
@@ -184,6 +214,9 @@ export function registerPolicyRoutes(
           document,
           ...(request.body.note !== undefined ? { note: request.body.note } : {}),
           ...(request.body.mode !== undefined ? { mode: request.body.mode } : {}),
+          ...(request.body.expectedVersion !== undefined
+            ? { expectedVersion: request.body.expectedVersion }
+            : {}),
           upgradedFromV1,
         },
       );

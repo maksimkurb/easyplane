@@ -12,8 +12,6 @@ import {
   UsersIcon,
 } from "lucide-react"
 
-import { WireguardIcon } from "@/components/device/wireguard-badge"
-
 import type { AccessSubjects, SubjectChip } from "@/lib/access-policy"
 import { findSubnet, stripSubjectKind, subjectChip } from "@/lib/access-policy"
 import {
@@ -68,6 +66,7 @@ function iconForKind(kind: SubjectChip["kind"]): ReactNode {
       return (
         <SquareTerminalIcon aria-hidden="true" className="size-3.5 flex-none" />
       )
+    case "members":
     case "any":
       return <GlobeIcon aria-hidden="true" className="size-3.5 flex-none" />
     case "device":
@@ -158,90 +157,6 @@ export function SubjectChipView({
           </span>
         </>
       ) : null}
-    </span>
-  )
-}
-
-/** Plain device name; used inside tag cards, not in rule sentences. */
-export function PlainDeviceChip({
-  name,
-  className,
-  wireguard = false,
-}: {
-  name: string
-  className?: string
-  /** The subject is an ordinary WireGuard client served by a hub portal. */
-  wireguard?: boolean
-}) {
-  return (
-    <span
-      className={cn(baseChip, "bg-card ring-1 ring-line", className)}
-      title={wireguard ? `${name} · WireGuard` : name}
-    >
-      {wireguard ? (
-        <WireguardIcon className="size-3.5 flex-none text-fg-3" />
-      ) : (
-        <MonitorIcon
-          aria-hidden="true"
-          className="size-3.5 flex-none text-fg-3"
-        />
-      )}
-      <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
-      {wireguard ? (
-        <span className="flex-none text-[10px] font-medium text-fg-3">
-          WireGuard
-        </span>
-      ) : null}
-    </span>
-  )
-}
-
-export function TagChip({
-  name,
-  className,
-}: {
-  name: string
-  className?: string
-}) {
-  const { t } = useTranslation()
-  return (
-    <span
-      aria-label={t("accessA.picker.tagChip", { name })}
-      className={cn(
-        baseChip,
-        "rounded-[4px] bg-[var(--tag-bg)] text-[var(--tag-fg)] ring-1 ring-[var(--tag-line)]",
-        className
-      )}
-    >
-      <TagIcon aria-hidden="true" className="size-3.5 flex-none" />
-      <span className="min-w-0 font-medium [overflow-wrap:anywhere]">
-        {name}
-      </span>
-    </span>
-  )
-}
-
-export function GroupChip({
-  name,
-  className,
-}: {
-  name: string
-  className?: string
-}) {
-  const { t } = useTranslation()
-  return (
-    <span
-      aria-label={t("accessA.picker.groupChip", { name })}
-      className={cn(
-        baseChip,
-        "rounded-full bg-[var(--ug-bg)] text-[var(--ug-fg)]",
-        className
-      )}
-    >
-      <UsersIcon aria-hidden="true" className="size-3.5 flex-none" />
-      <span className="min-w-0 font-medium [overflow-wrap:anywhere]">
-        {name}
-      </span>
     </span>
   )
 }

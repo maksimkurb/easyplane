@@ -7,7 +7,10 @@ const meta = {
   title: "Pages/NetworkAccess",
   component: NetworkAccessPage,
   args: { networkId: "net-home-lab" },
-  parameters: { layout: "fullscreen", location: "/networks/net-home-lab/access" },
+  parameters: {
+    layout: "fullscreen",
+    location: "/networks/net-home-lab/access",
+  },
   render: (args) => (
     <AppShell>
       <NetworkAccessPage {...args} />

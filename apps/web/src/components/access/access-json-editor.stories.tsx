@@ -22,6 +22,7 @@ const meta = {
   component: AccessJsonEditor,
   args: {
     networkId: "net-home-lab",
+    version: 7,
     document,
     canEdit: true,
     onSaved: () => undefined,

@@ -111,6 +111,7 @@ export interface CompileInput {
   routes: readonly PolicyRouteInput[];
   subnets?: readonly PolicySubnetInput[];
   userGroups?: readonly PolicyUserGroupInput[];
+  tagIds?: ReadonlyMap<string, string>;
   /**
    * Extra EasyTier group names a device must declare (with the derived
    * secret) even though no rule references them. Used for WireGuard portal
@@ -166,6 +167,7 @@ function ruleSuffix(entry: ResolvedStatement, suffix: string): string {
 }
 
 function describe(entry: ResolvedStatement, subjectName: string): string {
+  if (entry.fromAccess) return `${entry.name} -> ${subjectName}`;
   return `${entry.action} ${entry.raw.from.join(", ")} -> ${subjectName} (${entry.raw.to.join(", ")})`;
 }
 

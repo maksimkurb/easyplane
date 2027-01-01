@@ -2,6 +2,7 @@ import { isIP } from "node:net";
 
 import { z } from "zod";
 
+import { parseLan } from "./access.js";
 import { parseHuJson } from "./hujson.js";
 
 /**
@@ -49,6 +50,9 @@ import { parseHuJson } from "./hujson.js";
  * - per-chain defaults, enabled flag and display name.
  * - `subnet:` subjects name an approved subnet route, so a host behind a
  *   router is addressable as a subject instead of a raw CIDR.
+ *
+ * `access` is the simple "who may open what" list (see `access.ts`). It compiles
+ * into allow rules that follow the explicit ones.
  *
  * NOT part of the document: rule `description` and `priority` (list order sets
  * priority) and chain placement (derived per device by the compiler).
@@ -101,6 +105,33 @@ export interface PolicyUserGroupConfig {
   members: string[];
 }
 
+/** What a listed device may use; absent on a resource = everything. */
+export interface PolicyAccessService {
+  protocol: "tcp" | "udp";
+  ports: string[];
+}
+
+export interface PolicyAccessResource {
+  /**
+   * `members` = every device except guests, `everyone` = guests too, or an
+   * explicit list: `device:<id>`, `user:<id>` (all devices of that person),
+   * `tag:<id>`, `group:<id>` / `group:oidc:<name>`, or `members` again (to
+   * add one guest to all the others). An empty list = nobody.
+   */
+  who: "members" | "everyone" | string[];
+  services?: PolicyAccessService[];
+}
+
+/** The access list. It only adds allow rules, after the explicit `rules`. */
+export interface PolicyAccess {
+  /** Devices (or groups) that open nothing unless a resource names them. */
+  guests: string[];
+  /** For resources without an entry. `none` = only the explicit rules decide. */
+  default: "members" | "none";
+  /** Keyed by `device:<id>` or `lan:<router id>:<cidr>`. */
+  resources: Record<string, PolicyAccessResource>;
+}
+
 export interface PolicyDocument {
   version: 2;
   mode: PolicyMode;
@@ -114,6 +145,7 @@ export interface PolicyDocument {
   chains: Record<PolicyChainName, PolicyChainConfig>;
   options: { strictTags: boolean; strictGroups: boolean };
   rules: PolicyRule[];
+  access?: PolicyAccess;
 }
 
 export class PolicyValidationError extends Error {
@@ -148,11 +180,13 @@ function checkSubjectName(subject: string, label: string): string[] {
 
 export type SubjectKind =
   | "all"
+  | "members"
   | "tag"
   | "group"
   | "device"
   | "host"
   | "subnet"
+  | "lan"
   | "cidr"
   | "unknown";
 
@@ -165,6 +199,8 @@ export function subjectKind(subject: string): SubjectKind {
   ) {
     return "all";
   }
+  if (subject === "autogroup:members") return "members";
+  if (subject.startsWith("lan:") && subject.length > 4) return "lan";
   if (subject.startsWith("tag:") && subject.length > 4) return "tag";
   if (subject.startsWith("group:") && subject.length > 6) return "group";
   if (subject.startsWith("device:") && subject.length > 7) return "device";
@@ -324,6 +360,52 @@ const userGroupSchema = z
   })
   .strict();
 
+const accessRefSchema = z
+  .string()
+  .regex(
+    /^(?:(?:device|user|tag|group):[A-Za-z0-9-]{1,64}|group:oidc:.{1,200})$/,
+    "must be device:<id>, user:<id>, tag:<id> or group:<id>",
+  );
+
+const accessSchema = z
+  .object({
+    guests: z.array(accessRefSchema.refine((ref) => !ref.startsWith("user:"), "a guest is a device or a group")).max(2_000).default([]),
+    default: z.enum(["members", "none"]).default("members"),
+    resources: z
+      .record(
+        z
+          .string()
+          .max(160)
+          .refine(
+            (key) => {
+              if (/^device:[A-Za-z0-9-]{1,64}$/.test(key)) return true;
+              const lan = parseLan(key);
+              return lan !== null && key.endsWith(`:${lan.cidr}`);
+            },
+            "must be device:<id> or lan:<router id>:<network>/<prefix>",
+          ),
+        z
+          .object({
+            who: z.union([z.enum(["members", "everyone"]), z.array(z.union([z.literal("members"), accessRefSchema])).max(2_000)]),
+            services: z
+              .array(
+                z
+                  .object({
+                    protocol: z.enum(["tcp", "udp"]),
+                    ports: z.array(z.string().min(1).max(32)).min(1).max(64),
+                  })
+                  .strict(),
+              )
+              .min(1)
+              .max(32)
+              .optional(),
+          })
+          .strict(),
+      )
+      .default({}),
+  })
+  .strict();
+
 export const policyDocumentSchema = z
   .object({
     version: z.literal(2).default(2),
@@ -355,6 +437,7 @@ export const policyDocumentSchema = z
       .strict()
       .default({ strictTags: false, strictGroups: false }),
     rules: z.array(ruleSchema).max(60_000).default([]),
+    access: accessSchema.optional(),
   })
   .strict();
 
@@ -609,6 +692,9 @@ function validateDocument(document: PolicyDocument): string[] {
           issues.push(`${label}: subnets["${alias}"] is not defined`);
         }
       }
+      if (kind === "lan" && !parseLan(subject)) {
+        issues.push(`${label}: "${subject}" must look like lan:<router id>:<cidr>`);
+      }
       if (kind === "cidr") {
         const value = subject.slice("cidr:".length);
         if (!isIpOrCidr(value)) {
@@ -624,6 +710,11 @@ function validateDocument(document: PolicyDocument): string[] {
       }
     }
   });
+  for (const [key, resource] of Object.entries(document.access?.resources ?? {})) {
+    for (const service of resource.services ?? []) {
+      issues.push(...normalizePortList(service.ports, `access.resources["${key}"]`).issues);
+    }
+  }
   return issues;
 }
 

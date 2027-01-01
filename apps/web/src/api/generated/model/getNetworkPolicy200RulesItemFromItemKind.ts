@@ -11,6 +11,7 @@ export type GetNetworkPolicy200RulesItemFromItemKind = typeof GetNetworkPolicy20
 
 export const GetNetworkPolicy200RulesItemFromItemKind = {
   any: 'any',
+  members: 'members',
   device: 'device',
   tag: 'tag',
   group: 'group',

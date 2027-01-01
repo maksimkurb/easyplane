@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next"
 
 import type {
+  GetNetworkAccess200Access,
   GetPolicySubjects200,
   GetPolicySubjects200DevicesItem,
   GetPolicySubjects200HostsItem,
@@ -55,6 +56,8 @@ export type AccessDocument = {
   chains: Record<AccessChainName, AccessChain>
   options: { strictTags: boolean; strictGroups: boolean }
   rules: AccessRule[]
+  /** The simple access list; the rule editor only carries it along. */
+  access?: GetNetworkAccess200Access
 }
 
 export const DEFAULT_CHAINS: Record<AccessChainName, AccessChain> = {
@@ -215,6 +218,9 @@ export function normalizeAccessDocument(raw: unknown): AccessDocument {
       strictGroups: options.strictGroups === true,
     },
     rules,
+    ...(isRecord(source.access)
+      ? { access: source.access as unknown as GetNetworkAccess200Access }
+      : {}),
   }
 }
 
@@ -358,6 +364,7 @@ export function ruleIsSavable(rule: AccessRule): boolean {
 
 export type SubjectKind =
   | "any"
+  | "members"
   | "device"
   | "tag"
   | "group"
@@ -378,6 +385,9 @@ export function stripSubjectKind(subject: string): { kind: SubjectKind; name: st
   if (subject === "*" || subject === "anyone" || subject === "anywhere" || subject === "autogroup:all") {
     return { kind: "any", name: subject }
   }
+  if (subject === "autogroup:members") return { kind: "members", name: subject }
+  // `lan:<router id>:<cidr>` is a subnet addressed by its router.
+  if (subject.startsWith("lan:")) return { kind: "subnet", name: subject }
   for (const kind of ["tag", "group", "subnet", "host", "cidr", "device"] as const) {
     if (subject.startsWith(`${kind}:`)) {
       return { kind, name: subject.slice(kind.length + 1) }
@@ -387,8 +397,11 @@ export function stripSubjectKind(subject: string): { kind: SubjectKind; name: st
 }
 
 export function findDevice(subjects: AccessSubjects, name: string): AccessDevice | undefined {
-  return subjects.devices.find(
-    (device) => device.name.toLowerCase() === name.toLowerCase()
+  return (
+    subjects.devices.find((device) => device.id === name) ??
+    subjects.devices.find(
+      (device) => device.name.toLowerCase() === name.toLowerCase()
+    )
   )
 }
 
@@ -409,6 +422,12 @@ export function findSubnet(
   subjects: AccessSubjects,
   name: string
 ): AccessSubnet | undefined {
+  const lan = /^lan:([^:]+):(.+)$/.exec(name)
+  if (lan) {
+    return subjects.subnets.find(
+      (subnet) => subnet.viaDeviceId === lan[1] && subnet.cidr === lan[2]
+    )
+  }
   return subjects.subnets.find(
     (subnet) => subnet.name.toLowerCase() === name.toLowerCase()
   )
@@ -427,6 +446,9 @@ export function subjectChip(
       label: side === "from" ? "Anyone" : "Anywhere",
     }
   }
+  if (kind === "members") {
+    return { subject, kind: "members", label: "Everyone except guests" }
+  }
   if (kind === "tag") {
     const tag = findTag(subjects, name)
     return { subject, kind: "tag", label: tag?.name ?? name }
@@ -440,7 +462,7 @@ export function subjectChip(
     return {
       subject,
       kind: "subnet",
-      label: subnet?.name ?? name,
+      label: subnet?.name ?? name.replace(/^lan:[^:]+:/, ""),
       ...(subnet ? { detail: subnet.cidr } : {}),
       mono: Boolean(subnet),
     }
@@ -467,7 +489,7 @@ export function subjectChip(
 
 export function deviceSubjects(subjects: AccessSubjects, subject: string): AccessDevice[] {
   const { kind, name } = stripSubjectKind(subject)
-  if (kind === "any") return subjects.devices
+  if (kind === "any" || kind === "members") return subjects.devices
   if (kind === "device") {
     const device = findDevice(subjects, name)
     return device ? [device] : []
@@ -535,7 +557,11 @@ export function isGeneratedRuleName(name: string): boolean {
   if (/^(allow|deny|block|drop)\b/i.test(value) && /->|→/.test(value)) {
     return true
   }
-  return /\b(?:tag|group|subnet|device|cidr|host):/i.test(value)
+  return (
+    // The access list names its rules `access-<resource>`.
+    value.startsWith("access-") ||
+    /\b(?:tag|group|subnet|device|cidr|host):/i.test(value)
+  )
 }
 
 /**

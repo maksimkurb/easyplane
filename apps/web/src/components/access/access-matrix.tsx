@@ -50,11 +50,13 @@ export function AccessMatrix({
   rules,
   chains,
   enforced = true,
+  guestIds,
 }: {
   subjects: AccessSubjects
   rules: AccessRule[]
   chains: Record<AccessChainName, AccessChain>
   enforced?: boolean
+  guestIds?: readonly string[]
 }) {
   const { t } = useTranslation()
   const [scope, setScope] = useState<Scope>(
@@ -63,7 +65,7 @@ export function AccessMatrix({
   const [selected, setSelected] = useState<Selected | null>(null)
   const [expanded, setExpanded] = useState(false)
 
-  const matrix = computeAccessMatrix(subjects, rules, chains)
+  const matrix = computeAccessMatrix(subjects, rules, chains, guestIds)
   const hasGroups = subjects.userGroups.length > 0
   const activeScope: Scope =
     scope === "groups" && !hasGroups

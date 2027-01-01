@@ -15047,6 +15047,7 @@
                                   "type": "string",
                                   "enum": [
                                     "any",
+                                    "members",
                                     "device",
                                     "tag",
                                     "group",
@@ -15111,6 +15112,7 @@
                                   "type": "string",
                                   "enum": [
                                     "any",
+                                    "members",
                                     "device",
                                     "tag",
                                     "group",
@@ -15382,6 +15384,11 @@
                       "rules",
                       "json"
                     ]
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
                   }
                 },
                 "additionalProperties": false
@@ -16231,6 +16238,11 @@
                       "rules",
                       "json"
                     ]
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
                   }
                 },
                 "additionalProperties": false
@@ -16455,13 +16467,560 @@
                     },
                     "upgradedFromV1": {
                       "type": "boolean"
+                    },
+                    "accessChanges": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "device",
+                                  "lan"
+                                ]
+                              },
+                              "deviceId": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "cidr": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "kind",
+                              "deviceId",
+                              "name",
+                              "cidr"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "target": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "device",
+                                  "lan"
+                                ]
+                              },
+                              "deviceId": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "cidr": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "kind",
+                              "deviceId",
+                              "name",
+                              "cidr"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "before": {
+                            "type": "string",
+                            "enum": [
+                              "full",
+                              "partly",
+                              "none"
+                            ]
+                          },
+                          "after": {
+                            "type": "string",
+                            "enum": [
+                              "full",
+                              "partly",
+                              "none"
+                            ]
+                          },
+                          "lost": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "target",
+                          "before",
+                          "after",
+                          "lost"
+                        ],
+                        "additionalProperties": false
+                      }
                     }
                   },
                   "required": [
                     "warnings",
                     "devices",
                     "summary",
-                    "upgradedFromV1"
+                    "upgradedFromV1",
+                    "accessChanges"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/networks/{networkId}/policy/access": {
+      "get": {
+        "operationId": "getNetworkAccess",
+        "tags": [
+          "policy"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "networkId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "open",
+                        "rules",
+                        "json"
+                      ]
+                    },
+                    "enforced": {
+                      "type": "boolean"
+                    },
+                    "configured": {
+                      "type": "boolean"
+                    },
+                    "automaticRule": {
+                      "type": "boolean"
+                    },
+                    "access": {
+                      "type": "object",
+                      "properties": {
+                        "guests": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "default": {
+                          "type": "string",
+                          "enum": [
+                            "members",
+                            "none"
+                          ]
+                        },
+                        "resources": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "object",
+                            "properties": {
+                              "who": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "members",
+                                      "everyone"
+                                    ]
+                                  },
+                                  {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                ]
+                              },
+                              "services": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "protocol": {
+                                      "type": "string",
+                                      "enum": [
+                                        "tcp",
+                                        "udp"
+                                      ]
+                                    },
+                                    "ports": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "protocol",
+                                    "ports"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": [
+                              "who"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "guests",
+                        "default",
+                        "resources"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "guestDeviceIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "resources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "device",
+                              "lan"
+                            ]
+                          },
+                          "deviceId": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "cidr": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "setting": {
+                            "type": "object",
+                            "properties": {
+                              "who": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "members",
+                                      "everyone"
+                                    ]
+                                  },
+                                  {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                ]
+                              },
+                              "services": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "protocol": {
+                                      "type": "string",
+                                      "enum": [
+                                        "tcp",
+                                        "udp"
+                                      ]
+                                    },
+                                    "ports": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "protocol",
+                                    "ports"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": [
+                              "who"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "explicit": {
+                            "type": "boolean"
+                          },
+                          "rules": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "index": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "name": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "action": {
+                                  "type": "string",
+                                  "enum": [
+                                    "allow",
+                                    "deny"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "index",
+                                "name",
+                                "action"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "kind",
+                          "deviceId",
+                          "name",
+                          "cidr",
+                          "setting",
+                          "explicit",
+                          "rules"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "reach": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "deviceId": {
+                            "type": "string"
+                          },
+                          "full": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "partly": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "deviceId",
+                          "full",
+                          "partly"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "rules": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "action": {
+                            "type": "string",
+                            "enum": [
+                              "allow",
+                              "deny"
+                            ]
+                          },
+                          "from": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "to": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "protocol": {
+                            "type": "string",
+                            "enum": [
+                              "any",
+                              "tcp",
+                              "udp",
+                              "icmp",
+                              "icmpv6"
+                            ]
+                          },
+                          "ports": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "sourcePorts": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "stateful": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "enabled",
+                          "action",
+                          "from",
+                          "to",
+                          "protocol",
+                          "ports",
+                          "sourcePorts",
+                          "stateful"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "people": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "groupUses": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "ref": {
+                            "type": "string"
+                          },
+                          "places": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "networkId": {
+                                  "type": "string"
+                                },
+                                "networkName": {
+                                  "type": "string"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "resource",
+                                    "guests",
+                                    "rule"
+                                  ]
+                                },
+                                "target": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "networkId",
+                                "networkName",
+                                "kind",
+                                "target"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "ref",
+                          "places"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "mode",
+                    "enforced",
+                    "configured",
+                    "automaticRule",
+                    "access",
+                    "guestDeviceIds",
+                    "resources",
+                    "reach",
+                    "rules",
+                    "people",
+                    "groupUses"
                   ],
                   "additionalProperties": false
                 }

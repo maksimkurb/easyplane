@@ -2,195 +2,239 @@ import { describe, expect, it } from "vitest"
 import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
+import type { GetNetworkAccess200 } from "@/api/generated/model"
 import { NetworkAccessPage } from "@/pages/network-access-page"
-import { renderWithProviders } from "./test-utils"
-import {
-  DOCUMENT,
-  NETWORK_ID,
-  POLICY,
-  SUBJECTS,
-  USER,
-  VERSIONS,
-} from "./access-fixtures"
+import { ACCESS, DOCUMENT, NETWORK_ID, POLICY, SUBJECTS, USER } from "./access-fixtures"
 import { makeDevice, makeNetwork } from "./network-devices-page.fixtures"
+import { renderWithProviders } from "./test-utils"
 
-const NETWORK = makeNetwork({
-  id: NETWORK_ID,
-  policyVersion: 3,
-  policyMode: "rules",
+const party = (id: string, name: string) => ({
+  key: `device:${id}`,
+  kind: "device",
+  deviceId: id,
+  name,
+  cidr: null,
 })
-const DEVICES = [
-  makeDevice({
-    id: "d-nas",
-    hostname: "nas-01",
-    dnsName: "nas-01",
-    virtualIpv4: "10.144.144.5",
-    tags: ["tag:home"],
-  }),
-  makeDevice({
-    id: "d-vps",
-    hostname: "vps-fra",
-    dnsName: "vps-fra",
-    virtualIpv4: "10.144.144.7",
-    tags: ["tag:eu"],
-  }),
-]
 
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json" },
-  })
+const LOSS = {
+  source: party("d-vps", "vps-fra"),
+  target: party("d-nas", "nas-01"),
+  before: "full",
+  after: "none",
+  lost: true,
 }
 
-function stubApi(role: "admin" | "member" | "viewer") {
-  let mode = "rules"
+type Call = { method: string; url: string; body: Record<string, unknown> }
+
+function stubApi({
+  role = "admin",
+  access = ACCESS,
+  changes = [] as unknown[],
+  saveError,
+  document = DOCUMENT as unknown as Record<string, unknown>,
+}: {
+  role?: "admin" | "member"
+  access?: GetNetworkAccess200
+  changes?: unknown[]
+  saveError?: { error: string; code: string }
+  document?: Record<string, unknown> | null
+} = {}) {
+  const calls: Call[] = []
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { "content-type": "application/json" },
+    })
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
     const method = (init?.method ?? "GET").toUpperCase()
+    if (method !== "GET") {
+      calls.push({ method, url, body: JSON.parse(String(init?.body ?? "{}")) })
+    }
     if (url.endsWith("/api/auth/me")) {
-      return jsonResponse({
-        user: {
-          ...USER,
-          role,
-        },
+      return json({
+        user: { ...USER, role },
         organisation: { id: "org", name: "Home", slug: "home" },
         csrfToken: "csrf",
         providers: [],
       })
     }
-    if (url.endsWith("/api/config")) {
-      return jsonResponse({
-        orgName: "Home",
-        publicUrl: null,
-        publicConfigServerUrl: null,
-        bootstrapAvailable: false,
-        providers: [],
-      })
+    if (url.endsWith("/policy/validate")) {
+      return json({ warnings: [], devices: [], accessChanges: changes })
     }
-    if (url.endsWith("/api/users")) return jsonResponse([USER])
-    if (url.includes("/policy/mode") && method === "POST") {
-      const body = JSON.parse(String(init?.body ?? "{}")) as { mode?: string }
-      mode = body.mode ?? mode
-      return jsonResponse({ version: 3, mode, revisionsCreated: 3 })
+    if (url.endsWith("/policy/access")) return json(access)
+    if (url.endsWith("/policy/subjects")) return json(SUBJECTS)
+    if (url.endsWith("/policy") && method === "PUT") {
+      return saveError ? json(saveError, 409) : json({ policy: {}, mode: "rules" })
     }
-    if (url.includes("/policy/subjects")) return jsonResponse(SUBJECTS)
-    if (url.includes("/policy/versions")) return jsonResponse(VERSIONS)
-    if (url.includes("/policy")) {
-      return jsonResponse({ ...POLICY, mode, document: { ...DOCUMENT, mode } })
+    if (url.endsWith("/policy")) {
+      return json({ ...POLICY, version: access.version, mode: access.mode, document })
     }
-    if (url.includes("/routes"))
-      return jsonResponse({ routes: [], reports: [] })
-    if (url.includes("/invites")) return jsonResponse([])
-    if (url.startsWith("/api/devices")) return jsonResponse(DEVICES)
-    if (url.endsWith(`/api/networks/${NETWORK_ID}`))
-      return jsonResponse(NETWORK)
-    if (url.includes("/tag")) return jsonResponse([])
-    if (url.includes("/user-group")) return jsonResponse([])
-    return jsonResponse([])
+    if (url.includes("/routes")) return json({ routes: [], reports: [] })
+    if (url.startsWith("/api/devices")) {
+      return json([makeDevice({ id: "d-nas", hostname: "nas-01", dnsName: "nas-01" })])
+    }
+    if (url.endsWith(`/api/networks/${NETWORK_ID}`)) {
+      return json(makeNetwork({ id: NETWORK_ID, policyVersion: 3, policyMode: "rules" }))
+    }
+    return json([])
   }) as typeof fetch
+  return calls
 }
 
-describe("NetworkAccessPage", () => {
-  it("shows the policy mode separately from the JSON editing view", async () => {
-    stubApi("admin")
+const saved = (calls: Call[]) => calls.filter((call) => call.method === "PUT")
+
+describe("access page", () => {
+  it("says who can open what, and keeps ordinary devices in one row", async () => {
+    stubApi()
     const user = userEvent.setup({ document })
     renderWithProviders(<NetworkAccessPage networkId={NETWORK_ID} />)
 
-    expect(await screen.findByText("Block SSH to NAS")).toBeInTheDocument()
-    expect(screen.getByRole("radio", { name: "By rules" })).toHaveAttribute(
-      "aria-checked",
-      "true"
-    )
-    expect(screen.getByRole("radio", { name: "Everyone sees everyone" })).toHaveAttribute(
-      "aria-checked",
-      "false"
-    )
-
-    await user.click(screen.getByRole("button", { name: "More" }))
-    await user.click(
-      await screen.findByRole("menuitem", { name: "Edit as JSON" })
-    )
-    const editor = await screen.findByRole("textbox", { name: "JSON / HuJSON" })
-    expect((editor as HTMLTextAreaElement).value).toContain('"version": 2')
-    expect((editor as HTMLTextAreaElement).value).toContain(
-      '"Block SSH to NAS"'
-    )
-    await user.click(screen.getByRole("button", { name: "More" }))
-    await user.click(
-      await screen.findByRole("menuitem", { name: "Back to rules" })
-    )
-    expect(await screen.findByTestId("rules-card")).toBeInTheDocument()
-  })
-
-  it("opens a new rule from the toolbar", async () => {
-    stubApi("admin")
-    const user = userEvent.setup({ document })
-    renderWithProviders(<NetworkAccessPage networkId={NETWORK_ID} />)
-
-    expect(await screen.findByText("Block SSH to NAS")).toBeInTheDocument()
-    expect(within(screen.getByTestId("access-matrix")).getByRole("table")).toBeInTheDocument()
-    await user.click(screen.getByTestId("access-add-rule"))
-    expect(await screen.findByTestId("rule-sheet")).toBeInTheDocument()
-  })
-
-  it("opens the access test and subnets from the toolbar", async () => {
-    stubApi("admin")
-    const user = userEvent.setup({ document })
-    renderWithProviders(<NetworkAccessPage networkId={NETWORK_ID} />)
-
-    await user.click(
-      await screen.findByRole("button", { name: "Check access" })
-    )
     expect(
-      await screen.findByRole("dialog", { name: "Test access" })
+      await screen.findByText(
+        "Except for guests and 1 place, everything is open to everyone"
+      )
     ).toBeInTheDocument()
-    await user.click(screen.getByRole("button", { name: "Close dialog" }))
-
-    await user.click(screen.getByRole("button", { name: "More" }))
-    await user.click(await screen.findByRole("menuitem", { name: "Subnets" }))
-    const subnets = await screen.findByRole("dialog", { name: "Subnets" })
-    expect(within(subnets).getByText("Home LAN")).toBeInTheDocument()
+    const rows = screen.getByTestId("access-rows")
+    const nas = within(rows).getByRole("button", { name: /^nas-01/ })
+    expect(nas).toHaveTextContent("vps-fra")
+    expect(
+      within(rows).getByRole("button", { name: /^Home network router-01/ })
+    ).toHaveTextContent("Everyone except guests")
+    expect(screen.queryByTestId("access-rest")).not.toBeInTheDocument()
+    await user.click(within(rows).getByRole("button", { name: /^2 other devices/ }))
+    expect(
+      within(screen.getByTestId("access-rest")).getByRole("button", { name: /^router-01/ })
+    ).toBeInTheDocument()
+    expect(screen.getByText("Sees only: nas-01")).toBeInTheDocument()
   })
 
-  it("confirms switching the mode, with Cancel as the default", async () => {
-    stubApi("admin")
+  it("previews the exact draft, names who loses access and then saves it", async () => {
+    const calls = stubApi({ changes: [LOSS] })
     const user = userEvent.setup({ document })
     renderWithProviders(<NetworkAccessPage networkId={NETWORK_ID} />)
+    await user.click(await screen.findByRole("button", { name: /^nas-01/ }))
 
-    expect(await screen.findByText("Block SSH to NAS")).toBeInTheDocument()
-    await user.click(screen.getByRole("radio", { name: "Everyone sees everyone" }))
+    const dialog = screen.getByRole("dialog", { name: "Who can open nas-01?" })
+    // Nothing changed yet, so there is nothing to save.
+    expect(within(dialog).getByRole("button", { name: "Open only to selected" })).toBeDisabled()
+    await user.click(within(dialog).getByRole("button", { name: "Remove: vps-fra" }))
+    await user.click(within(dialog).getByRole("checkbox", { name: /^router-01/ }))
+    await user.click(within(dialog).getByRole("button", { name: "Control over SSH" }))
+    await waitFor(() =>
+      expect(within(dialog).getByTestId("access-losses")).toHaveTextContent(
+        "Will lose access to nas-01: vps-fra"
+      )
+    )
+    await user.click(within(dialog).getByRole("button", { name: "Open only to selected" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+
+    const [put] = saved(calls)
+    const body = put!.body as { document: Record<string, unknown> }
+    expect(put!.body).toMatchObject({ mode: "rules", expectedVersion: 3 })
+    expect(body.document.access).toEqual({
+      guests: ["device:d-vps"],
+      default: "members",
+      resources: {
+        "device:d-nas": {
+          who: ["device:d-router"],
+          services: [{ protocol: "tcp", ports: ["22"] }],
+        },
+      },
+    })
+    // Explicit rules stay; group membership is not sent back.
+    expect(body.document.rules).toEqual(DOCUMENT.rules)
+    expect(body.document).not.toHaveProperty("tags")
+    expect(body.document).not.toHaveProperty("userGroups")
+    const previews = calls.filter((call) => call.url.endsWith("/validate"))
+    expect(previews.at(-1)!.body.document).toEqual(body.document)
+  })
+
+  it("replaces the automatic rule only after saying so", async () => {
+    const automatic = {
+      ...ACCESS,
+      configured: false,
+      automaticRule: true,
+      access: { guests: [], default: "members" as const, resources: {} },
+      guestDeviceIds: [],
+    }
+    const calls = stubApi({
+      access: automatic,
+      document: { ...DOCUMENT, rules: [{ action: "allow", from: ["*"], to: ["*"] }] },
+    })
+    const user = userEvent.setup({ document })
+    renderWithProviders(<NetworkAccessPage networkId={NETWORK_ID} />)
+    await user.click(await screen.findByRole("button", { name: "Replace with the list" }))
     const dialog = screen.getByRole("dialog")
-    expect(dialog).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus()
-    await user.click(screen.getByRole("button", { name: "Cancel" }))
-    expect(screen.getByRole("radio", { name: "By rules" })).toHaveAttribute(
-      "aria-checked",
-      "true"
+    expect(await within(dialog).findByText("Nobody loses access.")).toBeInTheDocument()
+    expect(saved(calls)).toEqual([])
+    await user.click(within(dialog).getByRole("button", { name: "Replace with the list" }))
+    await waitFor(() => expect(saved(calls)).toHaveLength(1))
+    expect(saved(calls)[0]!.body.document).toMatchObject({
+      rules: [],
+      access: { default: "members" },
+    })
+  })
+
+  it("keeps the dialog open and explains a conflict", async () => {
+    stubApi({ saveError: { error: "changed", code: "policy_conflict" } })
+    const user = userEvent.setup({ document })
+    renderWithProviders(<NetworkAccessPage networkId={NETWORK_ID} />)
+    await user.click(await screen.findByRole("button", { name: "Remove from guests: vps-fra" }))
+    const dialog = screen.getByRole("dialog")
+    await within(dialog).findByText("Nobody loses access.")
+    await user.click(within(dialog).getByRole("button", { name: "Remove from guests" }))
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Somebody else changed access"
     )
   })
 
-  it.each(["member", "viewer"] as const)(
-    "is read-only for a %s",
-    async (role) => {
-      stubApi(role)
-      renderWithProviders(<NetworkAccessPage networkId={NETWORK_ID} />)
+  it("shows the same answers as a table", async () => {
+    stubApi()
+    const user = userEvent.setup({ document })
+    renderWithProviders(<NetworkAccessPage networkId={NETWORK_ID} />)
+    await user.click(await screen.findByRole("radio", { name: "Table" }))
+    const row = within(screen.getByTestId("access-table")).getByRole("row", { name: /^vps-fra/ })
+    expect(within(row).getAllByRole("cell").map((cell) => cell.textContent)).toEqual([
+      "Yes",
+      "—",
+      "No",
+      "No",
+    ])
+  })
 
-      expect(await screen.findByText("Block SSH to NAS")).toBeInTheDocument()
-      await waitFor(() =>
-        expect(screen.getByRole("radio", { name: "By rules" })).toBeDisabled()
-      )
-      expect(screen.queryByTestId("access-add-rule")).not.toBeInTheDocument()
-      expect(
-        screen.queryByRole("button", { name: "Actions for Block SSH to NAS" })
-      ).not.toBeInTheDocument()
-      for (const toggle of screen.getAllByRole("switch")) {
-        expect(toggle).toHaveAttribute("aria-disabled", "true")
-      }
-      expect(screen.getByTestId("rule-row-1")).toHaveAttribute(
-        "data-disabled",
-        "true"
-      )
-    }
-  )
+  it("shows where a group is used and what its deletion takes away", async () => {
+    const calls = stubApi()
+    const user = userEvent.setup({ document })
+    renderWithProviders(<NetworkAccessPage networkId={NETWORK_ID} />)
+    await user.click(await screen.findByRole("button", { name: /^Groups/ }))
+    await user.click(screen.getByRole("button", { name: /^eu/ }))
+    // A rule needs it: say which, do not offer the deletion.
+    expect(screen.getByRole("button", { name: "Delete group" })).toBeDisabled()
+    expect(screen.getByText(/the group is needed here: Rule “LAN to VPS”/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Back to groups" }))
+    await user.click(screen.getByRole("button", { name: /^home/ }))
+    expect(screen.getByText("Home network router-01", { selector: "[role=dialog] *" })).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Delete group" }))
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "But nas-01 and router-01 will lose the access this group gives: Home network router-01."
+    )
+    expect(calls).toEqual([])
+    await user.click(screen.getByRole("button", { name: "Delete" }))
+    await waitFor(() =>
+      expect(calls).toEqual([expect.objectContaining({ method: "DELETE", url: "/api/tags/t-home" })])
+    )
+  })
+
+  it("is read-only for a member", async () => {
+    stubApi({ role: "member" })
+    renderWithProviders(<NetworkAccessPage networkId={NETWORK_ID} />)
+    const rows = await screen.findByTestId("access-rows")
+    await waitFor(() =>
+      expect(screen.getByText("An admin can change access.")).toBeInTheDocument()
+    )
+    expect(within(rows).queryByRole("button", { name: /^nas-01/ })).not.toBeInTheDocument()
+    expect(screen.queryByText("Make a device a guest")).not.toBeInTheDocument()
+  })
 })

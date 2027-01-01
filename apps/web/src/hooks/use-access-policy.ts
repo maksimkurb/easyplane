@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 
 import {
+  getGetNetworkAccessQueryKey,
   getGetNetworkPolicyQueryKey,
   getGetNetworkQueryKey,
   getGetPolicySubjectsQueryKey,
@@ -14,6 +15,7 @@ import {
   useSaveNetworkPolicy,
   useSetNetworkPolicyMode,
 } from "@/api/generated/easyplane"
+import { apiErrorMessage } from "@/api/client"
 import type { RuleFieldErrors } from "@/components/access/rule-editor"
 import type {
   AccessChain,
@@ -106,6 +108,9 @@ export function useAccessPolicy(networkId: string) {
         queryKey: getGetNetworkPolicyQueryKey(networkId),
       }),
       queryClient.invalidateQueries({
+        queryKey: getGetNetworkAccessQueryKey(networkId),
+      }),
+      queryClient.invalidateQueries({
         queryKey: getListNetworkPolicyVersionsQueryKey(networkId),
       }),
       queryClient.invalidateQueries({
@@ -152,7 +157,7 @@ export function useAccessPolicy(networkId: string) {
         setGeneralError(undefined)
         await refresh()
       } catch (cause) {
-        const message = cause instanceof Error ? cause.message : ""
+        const message = apiErrorMessage(cause, "")
         const mapped = mapSaveError(message)
         if (mapped.field && item.ruleIndex !== undefined) {
           setRuleErrors((current) => ({
@@ -364,7 +369,7 @@ export function useAccessPolicy(networkId: string) {
         lastModeRef.current = "open"
         await refresh()
       } catch (cause) {
-        setGeneralError(cause instanceof Error ? cause.message : "")
+        setGeneralError(apiErrorMessage(cause, ""))
       }
       return
     }
@@ -372,7 +377,8 @@ export function useAccessPolicy(networkId: string) {
       const base = emptyAccessDocument(next)
       const nextDocument: AccessDocument = {
         ...base,
-        rules: [defaultAccessRule()],
+        // Everything stays open, through the list the access page edits.
+        access: { guests: [], default: "members", resources: {} },
       }
       setMode(next)
       submit(nextDocument, next)
@@ -385,7 +391,7 @@ export function useAccessPolicy(networkId: string) {
       lastModeRef.current = next
       await refresh()
     } catch (cause) {
-      setGeneralError(cause instanceof Error ? cause.message : "")
+      setGeneralError(apiErrorMessage(cause, ""))
     }
   }
 

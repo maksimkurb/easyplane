@@ -768,7 +768,7 @@ export const policyVersionSchema = z.object({
 
 export const subjectViewSchema = z.object({
   subject: z.string(),
-  kind: z.enum(["any", "device", "tag", "group", "subnet", "host", "cidr"]),
+  kind: z.enum(["any", "members", "device", "tag", "group", "subnet", "host", "cidr"]),
   id: z.string(),
   name: z.string(),
   display: z.string(),
@@ -959,6 +959,97 @@ export const previewSchema = z.object({
   reachability: reachabilitySchema,
 });
 
+const accessPartySchema = z.object({
+  /** `device:<id>` or `lan:<router id>:<cidr>`. */
+  key: z.string(),
+  kind: z.enum(["device", "lan"]),
+  deviceId: z.string(),
+  name: z.string(),
+  cidr: z.string().nullable(),
+});
+
+const accessLevelSchema = z.enum(["full", "partly", "none"]);
+
+export const accessChangeSchema = z.object({
+  source: accessPartySchema,
+  target: accessPartySchema,
+  before: accessLevelSchema,
+  after: accessLevelSchema,
+  /** Something that works now would stop working. */
+  lost: z.boolean(),
+});
+
+const accessResourceSettingSchema = z.object({
+  who: z.union([z.enum(["members", "everyone"]), z.array(z.string())]),
+  services: z
+    .array(z.object({ protocol: z.enum(["tcp", "udp"]), ports: z.array(z.string()) }))
+    .optional(),
+});
+
+export const networkAccessListSchema = z.object({
+  version: z.number().int(),
+  mode: policyModeSchema,
+  enforced: z.boolean(),
+  configured: z.boolean(),
+  automaticRule: z.boolean(),
+  access: z.object({
+    guests: z.array(z.string()),
+    default: z.enum(["members", "none"]),
+    resources: z.record(z.string(), accessResourceSettingSchema),
+  }),
+  guestDeviceIds: z.array(z.string()),
+  resources: z.array(
+    accessPartySchema.extend({
+      setting: accessResourceSettingSchema,
+      explicit: z.boolean(),
+      rules: z.array(
+        z.object({
+          index: z.number().int(),
+          name: z.string().nullable(),
+          action: z.enum(["allow", "deny"]),
+        }),
+      ),
+    }),
+  ),
+  reach: z.array(
+    z.object({
+      deviceId: z.string(),
+      full: z.array(z.string()),
+      partly: z.array(z.string()),
+    }),
+  ),
+  /** The list as ordinary rules, in the shape of `document.rules`. */
+  rules: z.array(
+    z.object({
+      name: z.string().optional(),
+      enabled: z.boolean(),
+      action: z.enum(["allow", "deny"]),
+      from: z.array(z.string()),
+      to: z.array(z.string()),
+      protocol: z.enum(["any", "tcp", "udp", "icmp", "icmpv6"]),
+      ports: z.array(z.string()),
+      sourcePorts: z.array(z.string()),
+      stateful: z.boolean(),
+    }),
+  ),
+  /** People who own a device of this network, for `user:<id>` references. */
+  people: z.array(z.object({ id: z.string(), name: z.string() })),
+  /** Where tags and people groups are used, across the organisation. */
+  groupUses: z.array(
+    z.object({
+      ref: z.string(),
+      places: z.array(
+        z.object({
+          networkId: z.string(),
+          networkName: z.string(),
+          kind: z.enum(["resource", "guests", "rule"]),
+          target: z.string(),
+        }),
+      ),
+    }),
+  ),
+});
+
 /** Either a parsed document or HuJSON text, validated by the policy module. */
 export const savePolicySchema = z
   .object({
@@ -968,6 +1059,8 @@ export const savePolicySchema = z
     note: z.string().max(500).optional(),
     /** Optional explicit mode; defaults to the document's mode. */
     mode: policyModeSchema.optional(),
+    /** Refuse the save (409 `policy_conflict`) when a newer version exists. */
+    expectedVersion: z.number().int().min(0).optional(),
   })
   .strict()
   .refine(
