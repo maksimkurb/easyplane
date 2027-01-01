@@ -163,6 +163,14 @@ describe("policy model v2 API: rules, subjects, tags, user groups and compiled A
       expect(created.statusCode).toBe(201);
     }
 
+    // Members offer only their own devices.
+    const owned = await test.app.inject({
+      method: "PUT",
+      url: `/api/devices/${devices.router.id}/owner`,
+      headers: headers(admin),
+      payload: { userId: member.userId },
+    });
+    expect(owned.statusCode).toBe(200);
     const route = await test.app.inject({
       method: "POST",
       url: `/api/devices/${devices.router.id}/routes`,

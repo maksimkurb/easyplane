@@ -148,6 +148,28 @@ describe("AuditPage", () => {
     expect(times[0]).toHaveAttribute("title")
   })
 
+  it("says what a route decision was about, without the word route", async () => {
+    stubApi([
+      {
+        ...entries[2]!,
+        id: "r1",
+        action: "route.approved",
+        metadata: { kind: "exit_node" },
+      },
+      {
+        ...entries[2]!,
+        id: "r2",
+        action: "route.rejected",
+        metadata: { kind: "subnet" },
+      },
+    ])
+    renderWithProviders(<AuditPage />)
+    await waitFor(() =>
+      expect(rowTexts().join(" ")).toContain("Admin allowed sharing internet from owrt-h1")
+    )
+    expect(rowTexts().join(" ")).toContain("Admin closed the home network of owrt-h1")
+  })
+
   it("never prints an id of something that is gone", async () => {
     const gone = "3f2b9c1e-7777-4000-8000-000000000001"
     stubApi(
@@ -255,7 +277,7 @@ describe("AuditPage", () => {
     expect(screen.getByText("Today")).toBeInTheDocument()
     expect(screen.getByText("Yesterday")).toBeInTheDocument()
     const reports = rowTexts().filter((row) =>
-      row.includes("reported a route that is not accepted")
+      row.includes("opens a network nobody allowed")
     )
     expect(reports).toHaveLength(1)
   })

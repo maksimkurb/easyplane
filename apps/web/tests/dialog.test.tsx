@@ -52,6 +52,9 @@ describe("Dialog", () => {
 
     const body = document.querySelector('[data-slot="dialog-body"]')
     expect(body).toHaveClass("overflow-y-auto")
+    // A rounded list clips its overflow; without this a small screen squeezes
+    // it to nothing instead of scrolling the body.
+    expect(body).toHaveClass("*:shrink-0")
     expect(body).toContainElement(screen.getByText("Body"))
   })
 

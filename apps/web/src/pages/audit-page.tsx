@@ -258,6 +258,10 @@ export function AuditPage() {
           metadataString(entry, "to") === "anchor"
             ? `${templateKey}_anchor`
             : `${templateKey}_member`
+      } else if (entry.action.startsWith("route.")) {
+        // Sharing internet and opening a home network are different things.
+        const kind = metadataString(entry, "kind")
+        if (kind && i18n.exists(`${templateKey}_${kind}`)) templateKey += `_${kind}`
       }
 
       const markers = {
@@ -385,7 +389,7 @@ export function AuditPage() {
     }
     return grouped
     // `t` and the maps are the only inputs; language changes rebuild sentences.
-  }, [devicesById, entries, networksById, t, usersById])
+  }, [devicesById, entries, i18n, networksById, t, usersById])
 
   const needle = query.trim().toLowerCase()
   const filtered = items.filter((item) => {

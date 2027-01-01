@@ -83,7 +83,7 @@ function DialogContent({
       >
         <div
           data-slot="dialog-body"
-          className="flex min-h-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto overscroll-contain p-4 sm:p-5"
+          className="flex min-h-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto overscroll-contain p-4 *:shrink-0 sm:p-5"
         >
           {children}
         </div>
