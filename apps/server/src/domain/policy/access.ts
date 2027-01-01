@@ -175,10 +175,20 @@ export function expandAccess(input: AccessInput): PolicyDocument {
     settings.set(id, entry);
   }
 
+  const lans = accessTargets(input).filter((target) => target.kind === "lan");
+  const members = new Set(memberDevices(input).map((device) => device.id));
+  /** LAN hosts go with their router: "all but guests" leaves a guest's LAN out. */
+  const homesFor = (who: PolicyAccessResource["who"]): string[] =>
+    access.homes && (who === "everyone" || who.includes("members"))
+      ? lans.filter((lan) => who === "everyone" || members.has(lan.deviceId)).map((lan) => lan.key)
+      : [];
+
   const hostnames = new Map(input.devices.map((device) => [device.id, device.hostname]));
   const rules: PolicyRule[] = [];
   for (const { setting, targets } of settings.values()) {
     const sources = sourceSubjects(setting.who, input, strict);
+    const homes = homesFor(setting.who);
+    if (homes.length > 0) sources.push(homes);
     const to = targets.flatMap((target) =>
       target.kind === "device"
         ? [target.key]

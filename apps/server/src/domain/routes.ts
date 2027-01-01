@@ -214,16 +214,49 @@ export function approvedNetworkSubnetCidrs(
   return [...result].sort();
 }
 
+/** A home LAN address. Docker's default bridge is private too, but no LAN. */
+function isHomeLanIpv4(address: string): boolean {
+  return (
+    ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"].some((cidr) =>
+      cidrContains(cidr, `${address}/32`),
+    ) && !cidrContains("172.17.0.0/16", `${address}/32`)
+  );
+}
+
+/** Which of the reported interface addresses belong to the device's own LANs. */
+export function ownLanAddresses(
+  device: { lanIpv4s: readonly string[] },
+  overlayCidr: string,
+): string[] {
+  return device.lanIpv4s.filter(
+    (ip) => isHomeLanIpv4(ip) && !cidrContains(overlayCidr, `${ip}/32`),
+  );
+}
+
+/**
+ * The device's own LANs. EasyTier reports addresses without a prefix, so the
+ * usual home /24 is assumed.
+ */
+export function ownLanCidrs(
+  device: { lanIpv4s: readonly string[] },
+  overlayCidr: string,
+): string[] {
+  return [
+    ...new Set(ownLanAddresses(device, overlayCidr).map((ip) => normalizeCidr(`${ip}/24`))),
+  ];
+}
+
 /**
  * All approved subnet routes of the network except the device's own. A route
- * that overlaps a LAN the device itself shares is left out too: installing it
- * could take the device's own network away from it.
+ * that overlaps a LAN the device shares or is connected to (`ownLans`) is left
+ * out too: installing it could take the device's own network away from it.
  */
 export function acceptedRoutesFor(
   routes: readonly RouteRecord[],
   deviceId: string,
+  ownLans: readonly string[],
 ): string[] {
-  const own = approvedSubnetCidrs(routes, deviceId);
+  const own = [...approvedSubnetCidrs(routes, deviceId), ...ownLans];
   const result = new Set<string>();
   for (const route of routes) {
     if (

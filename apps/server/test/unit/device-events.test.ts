@@ -34,6 +34,7 @@ function device(overrides: Partial<Device> = {}): Device {
     listenPort: null,
     externalPort: null,
     publicIps: [],
+    lanIpv4s: [],
     isHub: false,
     wgListenPort: null,
     wgPrivateKeyCiphertext: null,

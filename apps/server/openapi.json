@@ -6051,6 +6051,13 @@
                         "nullable": true,
                         "type": "string"
                       },
+                      "ownerName": {
+                        "nullable": true,
+                        "type": "string"
+                      },
+                      "keptOut": {
+                        "type": "boolean"
+                      },
                       "description": {
                         "nullable": true,
                         "type": "string"
@@ -6333,6 +6340,8 @@
                       "virtualIpv4",
                       "inviteId",
                       "ownerUserId",
+                      "ownerName",
+                      "keptOut",
                       "description",
                       "advertisedEndpoints",
                       "listenPort",
@@ -6549,6 +6558,13 @@
                     "ownerUserId": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "ownerName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "keptOut": {
+                      "type": "boolean"
                     },
                     "description": {
                       "nullable": true,
@@ -6832,6 +6848,8 @@
                     "virtualIpv4",
                     "inviteId",
                     "ownerUserId",
+                    "ownerName",
+                    "keptOut",
                     "description",
                     "advertisedEndpoints",
                     "listenPort",
@@ -7123,6 +7141,13 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "ownerName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "keptOut": {
+                      "type": "boolean"
+                    },
                     "description": {
                       "nullable": true,
                       "type": "string"
@@ -7405,6 +7430,8 @@
                     "virtualIpv4",
                     "inviteId",
                     "ownerUserId",
+                    "ownerName",
+                    "keptOut",
                     "description",
                     "advertisedEndpoints",
                     "listenPort",
@@ -7638,6 +7665,13 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "ownerName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "keptOut": {
+                      "type": "boolean"
+                    },
                     "description": {
                       "nullable": true,
                       "type": "string"
@@ -7920,6 +7954,8 @@
                     "virtualIpv4",
                     "inviteId",
                     "ownerUserId",
+                    "ownerName",
+                    "keptOut",
                     "description",
                     "advertisedEndpoints",
                     "listenPort",
@@ -8136,6 +8172,13 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "ownerName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "keptOut": {
+                      "type": "boolean"
+                    },
                     "description": {
                       "nullable": true,
                       "type": "string"
@@ -8418,6 +8461,8 @@
                     "virtualIpv4",
                     "inviteId",
                     "ownerUserId",
+                    "ownerName",
+                    "keptOut",
                     "description",
                     "advertisedEndpoints",
                     "listenPort",
@@ -8634,6 +8679,13 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "ownerName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "keptOut": {
+                      "type": "boolean"
+                    },
                     "description": {
                       "nullable": true,
                       "type": "string"
@@ -8916,6 +8968,8 @@
                     "virtualIpv4",
                     "inviteId",
                     "ownerUserId",
+                    "ownerName",
+                    "keptOut",
                     "description",
                     "advertisedEndpoints",
                     "listenPort",
@@ -9160,6 +9214,13 @@
                         "ownerUserId": {
                           "nullable": true,
                           "type": "string"
+                        },
+                        "ownerName": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "keptOut": {
+                          "type": "boolean"
                         },
                         "description": {
                           "nullable": true,
@@ -9443,6 +9504,8 @@
                         "virtualIpv4",
                         "inviteId",
                         "ownerUserId",
+                        "ownerName",
+                        "keptOut",
                         "description",
                         "advertisedEndpoints",
                         "listenPort",
@@ -9743,6 +9806,13 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "ownerName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "keptOut": {
+                      "type": "boolean"
+                    },
                     "description": {
                       "nullable": true,
                       "type": "string"
@@ -10025,6 +10095,8 @@
                     "virtualIpv4",
                     "inviteId",
                     "ownerUserId",
+                    "ownerName",
+                    "keptOut",
                     "description",
                     "advertisedEndpoints",
                     "listenPort",
@@ -10262,6 +10334,13 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "ownerName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "keptOut": {
+                      "type": "boolean"
+                    },
                     "description": {
                       "nullable": true,
                       "type": "string"
@@ -10544,6 +10623,8 @@
                     "virtualIpv4",
                     "inviteId",
                     "ownerUserId",
+                    "ownerName",
+                    "keptOut",
                     "description",
                     "advertisedEndpoints",
                     "listenPort",
@@ -10800,6 +10881,13 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "ownerName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "keptOut": {
+                      "type": "boolean"
+                    },
                     "description": {
                       "nullable": true,
                       "type": "string"
@@ -11082,6 +11170,8 @@
                     "virtualIpv4",
                     "inviteId",
                     "ownerUserId",
+                    "ownerName",
+                    "keptOut",
                     "description",
                     "advertisedEndpoints",
                     "listenPort",
@@ -11411,6 +11501,13 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "ownerName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "keptOut": {
+                      "type": "boolean"
+                    },
                     "description": {
                       "nullable": true,
                       "type": "string"
@@ -11693,6 +11790,8 @@
                     "virtualIpv4",
                     "inviteId",
                     "ownerUserId",
+                    "ownerName",
+                    "keptOut",
                     "description",
                     "advertisedEndpoints",
                     "listenPort",
@@ -12075,6 +12174,13 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "ownerName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "keptOut": {
+                      "type": "boolean"
+                    },
                     "description": {
                       "nullable": true,
                       "type": "string"
@@ -12357,6 +12463,8 @@
                     "virtualIpv4",
                     "inviteId",
                     "ownerUserId",
+                    "ownerName",
+                    "keptOut",
                     "description",
                     "advertisedEndpoints",
                     "listenPort",
@@ -13108,6 +13216,13 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "ownerName": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "keptOut": {
+                          "type": "boolean"
+                        },
                         "description": {
                           "nullable": true,
                           "type": "string"
@@ -13390,6 +13505,8 @@
                         "virtualIpv4",
                         "inviteId",
                         "ownerUserId",
+                        "ownerName",
+                        "keptOut",
                         "description",
                         "advertisedEndpoints",
                         "listenPort",
@@ -13824,6 +13941,13 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "ownerName": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "keptOut": {
+                          "type": "boolean"
+                        },
                         "description": {
                           "nullable": true,
                           "type": "string"
@@ -14106,6 +14230,8 @@
                         "virtualIpv4",
                         "inviteId",
                         "ownerUserId",
+                        "ownerName",
+                        "keptOut",
                         "description",
                         "advertisedEndpoints",
                         "listenPort",
@@ -14420,6 +14546,13 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "ownerName": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "keptOut": {
+                          "type": "boolean"
+                        },
                         "description": {
                           "nullable": true,
                           "type": "string"
@@ -14702,6 +14835,8 @@
                         "virtualIpv4",
                         "inviteId",
                         "ownerUserId",
+                        "ownerName",
+                        "keptOut",
                         "description",
                         "advertisedEndpoints",
                         "listenPort",
@@ -16648,6 +16783,9 @@
                             "members",
                             "none"
                           ]
+                        },
+                        "homes": {
+                          "type": "boolean"
                         },
                         "resources": {
                           "type": "object",
@@ -19127,6 +19265,13 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "ownerName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "keptOut": {
+                      "type": "boolean"
+                    },
                     "description": {
                       "nullable": true,
                       "type": "string"
@@ -19409,6 +19554,8 @@
                     "virtualIpv4",
                     "inviteId",
                     "ownerUserId",
+                    "ownerName",
+                    "keptOut",
                     "description",
                     "advertisedEndpoints",
                     "listenPort",
@@ -19650,6 +19797,13 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "ownerName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "keptOut": {
+                      "type": "boolean"
+                    },
                     "description": {
                       "nullable": true,
                       "type": "string"
@@ -19932,6 +20086,8 @@
                     "virtualIpv4",
                     "inviteId",
                     "ownerUserId",
+                    "ownerName",
+                    "keptOut",
                     "description",
                     "advertisedEndpoints",
                     "listenPort",
@@ -20170,6 +20326,13 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "ownerName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "keptOut": {
+                      "type": "boolean"
+                    },
                     "description": {
                       "nullable": true,
                       "type": "string"
@@ -20452,6 +20615,8 @@
                     "virtualIpv4",
                     "inviteId",
                     "ownerUserId",
+                    "ownerName",
+                    "keptOut",
                     "description",
                     "advertisedEndpoints",
                     "listenPort",
@@ -20951,6 +21116,12 @@
                           "sameAddresses": {
                             "type": "boolean"
                           },
+                          "withheld": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
                           "lanAddresses": {
                             "type": "array",
                             "items": {
@@ -20963,6 +21134,7 @@
                           "name",
                           "receives",
                           "sameAddresses",
+                          "withheld",
                           "lanAddresses"
                         ],
                         "additionalProperties": false
@@ -21050,6 +21222,12 @@
                           "sameAddresses": {
                             "type": "boolean"
                           },
+                          "withheld": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
                           "lanAddresses": {
                             "type": "array",
                             "items": {
@@ -21062,6 +21240,7 @@
                           "name",
                           "receives",
                           "sameAddresses",
+                          "withheld",
                           "lanAddresses"
                         ],
                         "additionalProperties": false

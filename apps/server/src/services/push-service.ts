@@ -57,6 +57,7 @@ import { compilePeerUrls } from "../domain/peers.js";
 import { tagGroupName } from "../domain/policy/resolve.js";
 import {
   acceptedRoutesFor,
+  ownLanCidrs,
   approvedExitNode,
   approvedSubnetCidrs,
   declaredExitNode,
@@ -80,6 +81,10 @@ export interface PushResult {
   reason?: string;
   revision?: number;
 }
+
+type ApplyResult =
+  | { ok: true; info: manage.NetworkInstanceRunningInfo }
+  | { ok: false; error: string };
 
 export interface PushServiceOptions {
   db: DbExecutor;
@@ -780,7 +785,11 @@ export class PushService {
         approvedExitNode(approvedRoutes, device.id) ||
         declaredExitNode(deviceRoutes, device.id),
       manualRoutes: stored.acceptRoutes
-        ? acceptedRoutesFor(approvedRoutes, device.id)
+        ? acceptedRoutesFor(
+            approvedRoutes,
+            device.id,
+            ownLanCidrs(device, network.ipv4Cidr),
+          )
         : [],
       exitNodes,
       acl: compiledAcl,
@@ -1030,6 +1039,7 @@ export class PushService {
       status: portalFallback ? "pushed-without-portal" : "pushed",
     });
     await this.notifyChanged(deviceId, "config-pushed");
+    await this.observeLan(deviceId, applied.info);
     return { status: "pushed", revision: latest.revision };
   }
 
@@ -1042,7 +1052,7 @@ export class PushService {
     client: ManagedClient,
     instanceId: string,
     config: manage.NetworkConfig,
-  ): Promise<{ ok: true } | { ok: false; error: string }> {
+  ): Promise<ApplyResult> {
     try {
       await client.remote.runNetworkInstance({
         instId: instanceId,
@@ -1087,7 +1097,7 @@ export class PushService {
   private async waitForRunning(
     client: ManagedClient,
     instanceId: string,
-  ): Promise<{ ok: true } | { ok: false; error: string }> {
+  ): Promise<ApplyResult> {
     const attempts = this.options.pollAttempts ?? 15;
     const interval = this.options.pollIntervalMs ?? 400;
     let lastError = "instance did not report running";
@@ -1095,7 +1105,7 @@ export class PushService {
       try {
         const collected = await client.remote.collectNetworkInfo([instanceId]);
         const info = collected.info?.map[instanceId];
-        if (info?.running) return { ok: true };
+        if (info?.running) return { ok: true, info };
         if (info?.errorMsg) lastError = info.errorMsg;
       } catch (error) {
         lastError = error instanceof Error ? error.message : String(error);
@@ -1328,6 +1338,7 @@ export class PushService {
       if (!network) return;
       const managedId = instanceIdFor(network.id, device.id);
       const collected = await client.remote.collectNetworkInfo([]);
+      await this.observeLan(device.id, collected.info?.map[managedId]);
       const entries = Object.entries(collected.info?.map ?? {});
       const ids = entries.map(([id]) => id);
       const metas = ids.length > 0
@@ -1408,6 +1419,40 @@ export class PushService {
         error: error instanceof Error ? error.message : String(error),
       });
     }
+  }
+
+  /**
+   * Remembers which LANs the device is connected to. When that changes what it
+   * may receive (it moved, or its LAN became known), the routes are compiled
+   * again. An empty answer means "not known yet" and keeps the last one.
+   */
+  private async observeLan(
+    deviceId: string,
+    info: manage.NetworkInstanceRunningInfo | undefined,
+  ): Promise<void> {
+    const lanIpv4s = [
+      ...new Set(
+        (info?.myNodeInfo?.ips?.interfaceIpv4s ?? []).map((ip) => formatIpv4(ip.addr >>> 0)),
+      ),
+    ].sort();
+    if (lanIpv4s.length === 0) return;
+    const before = await getDeviceById(this.options.db, deviceId);
+    if (!before || before.lanIpv4s.join() === lanIpv4s.join()) return;
+    const device = await updateDevice(this.options.db, deviceId, { lanIpv4s });
+    const network = await getNetworkById(this.options.db, before.networkId);
+    if (!device || !network) return;
+    const routes = await approvedRoutesForNetwork(this.options.db, network.id);
+    const receives = (row: Device) =>
+      acceptedRoutesFor(routes, row.id, ownLanCidrs(row, network.ipv4Cidr)).join();
+    if (receives(before) === receives(device)) return;
+    await this.options.revisions?.record({
+      actor: { orgId: device.orgId, source: "system", note: "system:own_lan_changed" },
+      device,
+      network,
+      backfillLegacy: true,
+    });
+    this.schedule(deviceId, "own LAN changed");
+    await this.notifyChanged(deviceId, "own-lan-changed");
   }
 
   /** Periodic convergence check for every online, approved device. */

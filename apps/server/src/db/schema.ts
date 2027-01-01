@@ -382,6 +382,15 @@ export const devices = pgTable(
       .notNull()
       .default(sql`'{}'::text[]`),
     /**
+     * IPv4 addresses of the device's own interfaces, as it last reported them.
+     * Empty while unknown. A home network with the same addresses is never
+     * routed to the device (`ownLanCidrs`).
+     */
+    lanIpv4s: text("lan_ipv4s")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /**
      * A hub is a device other devices dial. Only approved hubs contribute
      * endpoints to a network's compiled peer list, and a hub never receives
      * its own endpoints (so it cannot dial itself).

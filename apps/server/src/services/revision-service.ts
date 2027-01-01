@@ -439,6 +439,7 @@ export class RevisionService {
         virtualIpv4: device.virtualIpv4,
         isHub: device.isHub,
         listenPort: device.listenPort,
+        lanIpv4s: device.lanIpv4s,
       },
       config,
       policyVersion,

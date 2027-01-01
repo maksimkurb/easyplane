@@ -216,6 +216,9 @@ export function buildAccessView(
   const access = document?.access ?? {
     ...DEFAULT_ACCESS,
     default: filtered && !automaticRule ? ("none" as const) : ("members" as const),
+    // In an open network the hosts of a home LAN reach every device. Keep that
+    // for whatever stays open; where rules already filter, they were closed.
+    ...(filtered ? {} : { homes: true }),
   };
   const effective = { ...input, document: { ...(document ?? EMPTY_DOCUMENT), access } };
   const names = namesOf(input);

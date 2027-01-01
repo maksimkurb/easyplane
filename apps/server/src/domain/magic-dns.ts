@@ -10,6 +10,9 @@
 
 export const DEFAULT_MAGIC_DNS_ZONE = "et.net.";
 
+/** EasyTier cuts a hostname here (`MAX_HOSTNAME_LENGTH`), so a longer name lies. */
+export const DEVICE_NAME_MAX_LENGTH = 32;
+
 const LABEL_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
 /** Lowercases, strips a trailing dot and validates a DNS zone. */
@@ -41,7 +44,7 @@ export function normalizeDnsZone(raw: string): string {
  *
  * EasyTier itself accepts almost anything and only logs an error for an
  * invalid record name, so the control plane normalises it: lowercase,
- * non-alphanumerics collapsed to "-", at most 63 characters.
+ * non-alphanumerics collapsed to "-", at most what EasyTier keeps.
  */
 export function toDnsLabel(raw: string): string {
   const label = raw
@@ -50,9 +53,14 @@ export function toDnsLabel(raw: string): string {
     .replace(/[^a-z0-9-]+/g, "-")
     .replace(/-+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, 63)
+    .slice(0, DEVICE_NAME_MAX_LENGTH)
     .replace(/-+$/g, "");
   return label;
+}
+
+/** The name EasyTier really uses for a stored one (older ones may be longer). */
+export function effectiveDeviceName(name: string): string {
+  return name.toLowerCase().slice(0, DEVICE_NAME_MAX_LENGTH);
 }
 
 export function isValidDnsLabel(value: string): boolean {
@@ -61,7 +69,7 @@ export function isValidDnsLabel(value: string): boolean {
 
 /**
  * Allocates a unique label inside one network: the requested label when free,
- * otherwise `label`, `label-2`, `label-3`, ... `taken` must be lowercase.
+ * otherwise `label`, `label-2`, `label-3`, ...
  */
 export function allocateDnsLabel(
   requested: string,
@@ -69,10 +77,10 @@ export function allocateDnsLabel(
   fallback = "device",
 ): string {
   const base = toDnsLabel(requested) || fallback;
-  const used = new Set(Array.from(taken, (entry) => entry.toLowerCase()));
+  const used = new Set(Array.from(taken, effectiveDeviceName));
   if (!used.has(base)) return base;
   for (let suffix = 2; suffix < 10_000; suffix += 1) {
-    const candidate = `${base.slice(0, 63 - String(suffix).length - 1)}-${suffix}`;
+    const candidate = `${base.slice(0, DEVICE_NAME_MAX_LENGTH - String(suffix).length - 1)}-${suffix}`;
     if (!used.has(candidate)) return candidate;
   }
   throw new Error(`cannot allocate a unique DNS name for "${requested}"`);

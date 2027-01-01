@@ -46,6 +46,9 @@ export type UpdateDeviceDescription200 = {
   /** @nullable */
   ownerUserId: string | null;
   /** @nullable */
+  ownerName: string | null;
+  keptOut: boolean;
+  /** @nullable */
   description: string | null;
   advertisedEndpoints: string[];
   /**

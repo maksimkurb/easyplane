@@ -8,6 +8,7 @@ import {
   approvedSubnetCidrs,
   declaredExitNode,
   declaredSubnetCidrs,
+  ownLanCidrs,
   type RouteRecord,
 } from "./routes.js";
 import { effectiveListenerUrls } from "./hub.js";
@@ -90,6 +91,7 @@ export interface RevisionSnapshotInput {
     virtualIpv4: string | null;
     isHub: boolean;
     listenPort: number | null;
+    lanIpv4s: readonly string[];
   };
   config: DesiredConfig;
   policyVersion: number | null;
@@ -157,7 +159,11 @@ export function buildRevisionSnapshot(
       ]),
     ].sort(),
     routes: input.config.acceptRoutes
-      ? acceptedRoutesFor(input.approvedRoutes, input.device.id)
+      ? acceptedRoutesFor(
+          input.approvedRoutes,
+          input.device.id,
+          ownLanCidrs(input.device, input.network.ipv4Cidr),
+        )
       : [],
     exitNodes: [...input.exitNodes],
     exitNodeEnabled:

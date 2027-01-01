@@ -25,7 +25,8 @@ describe("MagicDNS zone and label rules", () => {
   it("turns client hostnames into valid DNS labels", () => {
     expect(toDnsLabel("Core WS #1")).toBe("core-ws-1");
     expect(toDnsLabel("___")).toBe("");
-    expect(toDnsLabel("A".repeat(80)).length).toBeLessThanOrEqual(63);
+    // EasyTier cuts a hostname at 32 characters.
+    expect(toDnsLabel("A".repeat(80))).toHaveLength(32);
     expect(isValidDnsLabel("core-ws-1")).toBe(true);
     expect(isValidDnsLabel("-bad")).toBe(false);
   });
@@ -37,6 +38,9 @@ describe("MagicDNS zone and label rules", () => {
     // Case-insensitive, because DNS is.
     expect(allocateDnsLabel("Core", ["core"])).toBe("core-2");
     expect(allocateDnsLabel("", [])).toBe("device");
+    // An older, longer name occupies what EasyTier keeps of it.
+    const long = "a".repeat(40);
+    expect(allocateDnsLabel(long, [long])).toBe(`${"a".repeat(30)}-2`);
   });
 
   it("builds the fqdn used in the UI", () => {

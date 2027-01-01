@@ -7,6 +7,7 @@ import {
   findDeviceByDnsName,
   findDeviceInNetwork,
   findUserById,
+  listUsers,
   getCredentialByDevice,
   getDevice,
   getDeviceById,
@@ -91,11 +92,13 @@ import {
   type DesiredConfig,
 } from "../domain/desired-config.js";
 import { allocateIpv4, cidrPrefix, parseCidr, parseIpv4 } from "../domain/ip.js";
-import { acceptedRoutesFor, cidrContains } from "../domain/routes.js";
+import { acceptedRoutesFor, ownLanAddresses, ownLanCidrs } from "../domain/routes.js";
 import { evaluateInvite } from "../domain/invite.js";
 import {
   DEFAULT_MAGIC_DNS_ZONE,
+  DEVICE_NAME_MAX_LENGTH,
   allocateDnsLabel,
+  effectiveDeviceName,
   isValidDnsLabel,
   normalizeDnsZone,
   toDnsLabel,
@@ -178,6 +181,9 @@ export interface DeviceDto extends DeviceStatus {
   virtualIpv4: string | null;
   inviteId: string | null;
   ownerUserId: string | null;
+  ownerName: string | null;
+  /** Online for the panel, but a DERP network refuses this EasyTier version. */
+  keptOut: boolean;
   /** Short human note about the device ("Роутер в гараже"); null when unset. */
   description: string | null;
   /** Peer URLs other devices dial to reach this one. */
@@ -328,18 +334,14 @@ export interface LanAccessDto {
     name: string;
     receives: boolean;
     sameAddresses: boolean;
+    /** Shared home networks kept away from it for that reason. */
+    withheld: string[];
     lanAddresses: string[];
   }[];
 }
 
-/** A home LAN address. Docker's default bridge is private too, but no LAN. */
-function isHomeLanIpv4(address: string): boolean {
-  return (
-    ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"].some((cidr) =>
-      cidrContains(cidr, `${address}/32`),
-    ) && !cidrContains("172.17.0.0/16", `${address}/32`)
-  );
-}
+const userName = (user: { displayName: string; email: string }) =>
+  user.displayName || user.email;
 
 export interface ExitNodeOptionsDto {
   /** Current selection, even when it is no longer eligible. */
@@ -649,9 +651,10 @@ export class DeviceService {
       credential === undefined
         ? await getCredentialByDevice(this.options.db, device.id)
         : credential;
-    const [routes, wireguardClientCount] = await Promise.all([
+    const [routes, wireguardClientCount, owner] = await Promise.all([
       listDeviceRoutes(this.options.db, device.id),
       countWireguardClientsForHub(this.options.db, device.id),
+      device.ownerUserId ? findUserById(this.options.db, device.ownerUserId) : undefined,
     ]);
     return this.toDto(
       device,
@@ -661,6 +664,7 @@ export class DeviceService {
       new Date(),
       exitNodeStateFor(routes, device.id),
       wireguardClientCount,
+      owner ? userName(owner) : null,
     );
   }
 
@@ -672,6 +676,7 @@ export class DeviceService {
     now = new Date(),
     exitNode: "none" | "proposed" | "approved" = "none",
     wireguardClientCount = 0,
+    ownerName: string | null = null,
   ): DeviceDto {
     const drift = readDriftState(device.reportedState);
     const status = computeDeviceStatus({
@@ -684,7 +689,7 @@ export class DeviceService {
       lastPushError: device.lastPushError,
       driftPending: drift !== null,
     });
-    const portalMode = device.isHub ? portalModeForDevice(device) : "unknown";
+    const portalMode = portalModeForDevice(device);
     const portalSnapshot = readPortalSnapshot(device.reportedState);
     const portalApplyError = readPortalApplyError(device.reportedState);
     const portalUnsupported = portalSnapshot?.state === "unsupported";
@@ -726,6 +731,11 @@ export class DeviceService {
       virtualIpv4: device.virtualIpv4,
       inviteId: device.inviteId,
       ownerUserId: device.ownerUserId,
+      ownerName,
+      keptOut:
+        device.state === "approved" &&
+        network !== undefined &&
+        derpHoldReason(network, device) !== null,
       description: device.description,
       advertisedEndpoints: device.advertisedEndpoints,
       listenPort: device.listenPort,
@@ -1018,6 +1028,9 @@ export class DeviceService {
       list.push(route);
       orgRoutes.set(route.deviceId, list);
     }
+    const owners = new Map(
+      (await listUsers(this.options.db, actor.orgId)).map((user) => [user.id, userName(user)]),
+    );
     const wireguardCounts = new Map<string, number>();
     for (const client of await listOrgWireguardClients(this.options.db, actor.orgId)) {
       wireguardCounts.set(
@@ -1034,6 +1047,7 @@ export class DeviceService {
         new Date(),
         exitNodeStateFor(orgRoutes.get(device.id) ?? [], device.id),
         wireguardCounts.get(device.id) ?? 0,
+        device.ownerUserId ? (owners.get(device.ownerUserId) ?? null) : null,
       ),
     );
   }
@@ -1693,14 +1707,10 @@ export class DeviceService {
     return this.dto(updated, network, tags.get(deviceId) ?? []);
   }
 
-  /**
-   * Who sees the home networks shared in this network. `interfaceIps` is what
-   * each device last reported about its own interfaces, when known.
-   */
+  /** Who sees the home networks shared in this network. */
   async getLanAccess(
     actor: RequestActor,
     networkId: string,
-    interfaceIps: ReadonlyMap<string, readonly string[]> = new Map(),
   ): Promise<LanAccessDto> {
     const network = await getNetworkById(this.options.db, networkId);
     if (!network || network.orgId !== actor.orgId) notFound("network not found");
@@ -1712,18 +1722,21 @@ export class DeviceService {
     for (const device of devices) {
       if (device.state !== "approved") continue;
       const [latest] = await listRevisions(this.options.db, device.id);
-      const addresses = (interfaceIps.get(device.id) ?? []).filter(
-        (ip) => isHomeLanIpv4(ip) && !cidrContains(network.ipv4Cidr, `${ip}/32`),
+      const received = acceptedRoutesFor(
+        routes,
+        device.id,
+        ownLanCidrs(device, network.ipv4Cidr),
       );
-      const shared = acceptedRoutesFor(routes, device.id);
+      const withheld = acceptedRoutesFor(routes, device.id, []).filter(
+        (cidr) => !received.includes(cidr),
+      );
       result.push({
         deviceId: device.id,
         name: device.dnsName ?? device.hostname,
         receives: latest?.config.acceptRoutes === true,
-        sameAddresses: addresses.some((ip) =>
-          shared.some((cidr) => cidrContains(cidr, `${ip}/32`)),
-        ),
-        lanAddresses: addresses,
+        sameAddresses: withheld.length > 0,
+        withheld,
+        lanAddresses: ownLanAddresses(device, network.ipv4Cidr),
       });
     }
     return { asked: network.lanAccessAskedAt !== null, devices: result };
@@ -2207,13 +2220,17 @@ export class DeviceService {
     const network = await getNetworkById(this.options.db, device.networkId);
     if (!network) notFound("network not found");
     const label = requested.trim().toLowerCase();
-    if (!isValidDnsLabel(label)) {
+    // A longer name from before the limit may be saved again unchanged.
+    if (
+      !isValidDnsLabel(label) ||
+      (label.length > DEVICE_NAME_MAX_LENGTH && label !== device.dnsName)
+    ) {
       invalid(
-        "DNS name must be 1-63 lowercase letters, digits or dashes and must not start or end with a dash",
+        `DNS name must be 1-${DEVICE_NAME_MAX_LENGTH} lowercase letters, digits or dashes and must not start or end with a dash`,
       );
     }
     const taken = await takenDnsNames(this.options.db, network.id, device.id);
-    if (taken.some((name) => name.toLowerCase() === label)) {
+    if (taken.some((name) => effectiveDeviceName(name) === effectiveDeviceName(label))) {
       conflict(`the name "${label}" is already used in this network`, "name_taken");
     }
     const previous = device.dnsName;

@@ -338,6 +338,13 @@ export const deviceSchema = z.object({
   virtualIpv4: z.string().nullable(),
   inviteId: z.string().nullable(),
   ownerUserId: z.string().nullable(),
+  /** The owner's name, for people who may not list the accounts. */
+  ownerName: z.string().nullable(),
+  /**
+   * Connected to the panel but refused by the network: it uses a DERP server,
+   * which this EasyTier version does not support.
+   */
+  keptOut: z.boolean(),
   /** Short human note about the device; null when unset. */
   description: z.string().nullable(),
   advertisedEndpoints: z.array(z.string()),
@@ -995,6 +1002,8 @@ export const networkAccessListSchema = z.object({
   access: z.object({
     guests: z.array(z.string()),
     default: z.enum(["members", "none"]),
+    /** Hosts of a home LAN may open what is open to everybody. */
+    homes: z.boolean().optional(),
     resources: z.record(z.string(), accessResourceSettingSchema),
   }),
   guestDeviceIds: z.array(z.string()),
@@ -1252,8 +1261,10 @@ export const lanAccessSchema = z.object({
       deviceId: z.string(),
       name: z.string(),
       receives: z.boolean(),
-      /** One of its own interfaces is inside a shared home network. */
+      /** One of its own LANs has the same addresses as a shared home network. */
       sameAddresses: z.boolean(),
+      /** Shared home networks that are not routed to it for that reason. */
+      withheld: z.array(z.string()),
       /** Private interface addresses it last reported; empty when unknown. */
       lanAddresses: z.array(z.string()),
     }),

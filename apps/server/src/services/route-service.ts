@@ -27,7 +27,7 @@ import {
   type RouteReport,
   type RouteSource,
 } from "../domain/routes.js";
-import { AppError, conflict, invalid, notFound } from "./errors.js";
+import { AppError, conflict, forbidden, invalid, notFound } from "./errors.js";
 import type { RealtimeHub } from "../realtime/hub.js";
 import type { AuditService } from "./audit.js";
 import { pushNetworkDevices, type PushService } from "./push-service.js";
@@ -173,6 +173,9 @@ export class RouteService {
   ): Promise<DeviceRouteDto> {
     const device = await getDevice(this.db, actor.orgId, deviceId);
     if (!device) notFound("device not found");
+    if (actor.role !== "admin" && device.ownerUserId !== actor.userId) {
+      forbidden("a member can only offer their own devices");
+    }
     if (device.state !== "approved") {
       conflict("only approved devices can request routes");
     }
@@ -308,10 +311,9 @@ export class RouteService {
         orgId: actor.orgId,
         userId: actor.userId,
         source: "system",
-        note:
-          route.kind === "exit_node"
-            ? `exit node offer ${input.state}`
-            : `subnet route ${input.state}`,
+        note: `system:${route.kind === "exit_node" ? "exit" : "lan"}_${input.state}|${
+          device.dnsName ?? device.hostname
+        }`,
       },
     );
     this.options.realtime?.publish({

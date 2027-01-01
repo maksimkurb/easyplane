@@ -134,6 +134,13 @@
       "when": 1798819864466,
       "tag": "0018_lan_access_default",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798825729151,
+      "tag": "0019_device_lan_addresses",
+      "breakpoints": true
     }
   ]
 }

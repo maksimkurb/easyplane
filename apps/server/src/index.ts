@@ -358,6 +358,7 @@ export {
   declaredSubnetCidrs,
   isDeclaredRouteAdvertised,
   mergePeerObservations,
+  ownLanCidrs,
   cidrsOverlap,
   ipv4ToHostCidr,
   normalizeCidr,
