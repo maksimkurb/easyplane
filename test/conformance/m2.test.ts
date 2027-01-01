@@ -117,6 +117,17 @@ describe("M2 conformance: ACL enforcement, MagicDNS and routes on real easytier-
     return authed(member, { "x-csrf-token": member.csrfToken });
   }
 
+  // Members offer only their own devices.
+  async function giveToMember(deviceId: string): Promise<void> {
+    const owned = await test.app.inject({
+      method: "PUT",
+      url: `/api/devices/${deviceId}/owner`,
+      headers: headers(),
+      payload: { userId: member.userId },
+    });
+    expect(owned.statusCode).toBe(200);
+  }
+
   async function getDevices(): Promise<DeviceDto[]> {
     const response = await test.app.inject({
       method: "GET",
@@ -583,6 +594,7 @@ describe("M2 conformance: ACL enforcement, MagicDNS and routes on real easytier-
 
   it("pushes only approved subnet and exit-node routes", async () => {
     // A member requests a subnet route for core-a. It stays pending and is not pushed.
+    await giveToMember(devices.a!.id);
     const request = await test.app.inject({
       method: "POST",
       url: `/api/devices/${devices.a!.id}/routes`,
@@ -701,6 +713,7 @@ describe("M2 conformance: ACL enforcement, MagicDNS and routes on real easytier-
     expect(flagged!.proxyCidrs).toContain("10.255.131.0/24");
 
     // Exit-node approval changes enable_exit_node on the wire.
+    await giveToMember(devices.c!.id);
     const exitRequest = await test.app.inject({
       method: "POST",
       url: `/api/devices/${devices.c!.id}/routes`,
