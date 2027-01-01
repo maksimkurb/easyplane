@@ -163,14 +163,17 @@ describe("policy model v2 API: rules, subjects, tags, user groups and compiled A
       expect(created.statusCode).toBe(201);
     }
 
-    // Members offer only their own devices.
-    const owned = await test.app.inject({
-      method: "PUT",
-      url: `/api/devices/${devices.router.id}/owner`,
-      headers: headers(admin),
-      payload: { userId: member.userId },
-    });
-    expect(owned.statusCode).toBe(200);
+    // Members offer only their own devices; nobody owns it in the tests below.
+    const setOwner = async (userId: string | null) => {
+      const owned = await test.app.inject({
+        method: "PUT",
+        url: `/api/devices/${devices.router.id}/owner`,
+        headers: headers(admin),
+        payload: { userId },
+      });
+      expect(owned.statusCode).toBe(200);
+    };
+    await setOwner(member.userId);
     const route = await test.app.inject({
       method: "POST",
       url: `/api/devices/${devices.router.id}/routes`,
@@ -178,6 +181,7 @@ describe("policy model v2 API: rules, subjects, tags, user groups and compiled A
       payload: { kind: "subnet", cidr: "192.168.55.0/24" },
     });
     expect(route.statusCode).toBe(201);
+    await setOwner(null);
     const approved = await test.app.inject({
       method: "POST",
       url: `/api/routes/${(route.json() as { id: string }).id}/decision`,
