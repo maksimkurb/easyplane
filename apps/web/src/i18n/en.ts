@@ -941,6 +941,60 @@ export const enTranslation = {
     undone: "Change undone",
   },
   // Network pages: home, settings, adding a device, decisions, QR phones.
+  /** Steady connection, own names, LAN games: network settings. */
+  extras: {
+    steady: {
+      title: "Steady connection",
+      detail:
+        "Fewer drops and stutters on a bad connection. Uses more traffic. Devices reconnect briefly when you switch it.",
+      helps: "Right now {{percent}}% is lost between {{from}} and {{to}}, this will help there.",
+      older: "{{list}}: connection stays as before",
+      olderText:
+        "Everything works, but losses are not repaired. Needs EasyTier {{version}} or newer.",
+      source: "Apps won't see who connected",
+      sourceText:
+        "For example, a NAS will write its own address to its log instead of the laptop's. The access list works as usual.",
+      nobody: "No device can use it yet: EasyTier {{version}} or newer is needed.",
+    },
+    games: {
+      section: "Games",
+      title: "See each other's games, as if in one room",
+      detail:
+        "For games that look for neighbours on the local network. Turn it on on every Windows computer you play on. EasyTier has to run as administrator there.",
+      needs: "Needs EasyTier {{version}} or newer, now {{current}}.",
+      unknown: "The EasyTier version is unknown, so this is off for now.",
+      on: "Games on {{name}} are visible in the network",
+      off: "Games on {{name}} are no longer visible",
+    },
+    names: {
+      title: "Your own names",
+      empty: "None yet",
+      emptyText: "Name a printer, a camera or a NAS so you don't have to remember numbers.",
+      lan: "Home network of {{device}}, {{address}}",
+      device: "Another name for {{device}}",
+      lanClosed: "Doesn't open: {{address}} is not in an open home network of {{device}}.",
+      inactive: "Doesn't open: {{device}} is not part of the network now.",
+      add: "Add a name",
+      edit: "Change the name {{name}}",
+      remove: "Delete the name {{name}}",
+      removed: "Name {{name}} deleted",
+      saved: "Name {{name}} saved",
+      addTitle: "New name",
+      editTitle: "Change name",
+      name: "Name",
+      nameHint: "Latin letters, digits and dashes, for example printer.",
+      target: "What it opens",
+      targetLan: "Home network of {{device}}",
+      address: "Address in the home network",
+      addressHint: "From {{range}}. Your router's settings usually show it.",
+      noLan:
+        "To name a printer or a camera, first open the home network on the router's page.",
+      older: "These names don't open on {{list}}; addresses still work. Needs EasyTier {{version}} or newer.",
+      phones: "On phones connected with a QR code names don't open, only addresses.",
+    },
+    restored: "{{count}} restored",
+  },
+
   networkUi: {
     on: "On",
     off: "Off",
@@ -1207,7 +1261,7 @@ export const enTranslation = {
       deleteTitle: "Delete network “{{name}}”?",
       deleteType: "To delete, type the network name",
     },
-    connection: { quality: "When a direct connection fails" },
+    connection: { quality: "Connection quality" },
     meeting: {
       title: "Where devices find each other",
       add: "Add a meeting point",
@@ -1406,6 +1460,9 @@ export const enTranslation = {
       conflict: "This can't be done right now. Reload the page and see what changed.",
       rate_limited: "Too many attempts. Wait a minute.",
       name_taken: "This name is already taken in the network.",
+      dns_address_invalid: "Check the address. It looks like 192.168.50.20",
+      dns_address_outside_lan: "This address is not in an open home network of the device.",
+      lan_games_unsupported: "Not possible on this device: it needs Windows and a newer EasyTier.",
       name_invalid: "A name can use latin letters, digits and dashes.",
       network_name_taken: "A network with this EasyTier name already exists.",
       network_range_in_use:
@@ -1644,6 +1701,11 @@ export const enTranslation = {
       auth_logout: "{{actor}} signed out",
       auth_bootstrap: "{{actor}} created an administrator account",
 
+      network_steady_connection_updated: '{{actor}} changed "Steady connection" in {{target}}',
+      network_dns_name_added: "{{actor}} added a name in {{target}}",
+      network_dns_name_updated: "{{actor}} changed a name in {{target}}",
+      network_dns_name_deleted: "{{actor}} deleted a name in {{target}}",
+      device_lan_games_updated: "{{actor}} changed game visibility on {{target}}",
       network_lan_access_updated: "{{actor}} chose who sees home networks in {{target}}",
       network_created: "{{actor}} created the network {{target}}",
       network_imported: "{{actor}} imported the network {{target}}",
@@ -2413,6 +2475,8 @@ export const enTranslation = {
       features: {
         wireguardClients: "Connect phones with a QR code",
         dnsDomain: "Your own ending for device names",
+        dnsRecords: "Your own names for a printer, a camera or a NAS",
+        steadyConnection: "Steady connection on a bad internet link",
         derp: "Backup path via server",
       },
     },

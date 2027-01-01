@@ -1,4 +1,4 @@
-import { acl, common, manage } from "@easyplane/proto";
+import { acl, common, coreConfig, manage } from "@easyplane/proto";
 
 import { buildMinimalNetworkConfig } from "../config/network-config.js";
 import { credentialPublicKey } from "../security/credential-keys.js";
@@ -6,7 +6,7 @@ import { managedCredentialsMatch } from "./credentials.js";
 import { vpnPortalConfigMatches, describeVpnPortalMismatch } from "./wireguard.js";
 import { cidrPrefix, parseIpv4 } from "./ip.js";
 import { ALL_FEATURES_SUPPORTED, type ConfigFeatureSupport } from "./client-features.js";
-import { DEFAULT_MAGIC_DNS_ZONE } from "./magic-dns.js";
+import { DEFAULT_MAGIC_DNS_ZONE, type CompiledDnsRecord } from "./magic-dns.js";
 import { sameExitNodeList } from "./exit-nodes.js";
 import { canonicalAcl } from "./policy/canonical.js";
 import { z } from "zod";
@@ -192,6 +192,12 @@ export interface BuildNetworkConfigOptions {
   magicDnsEnabled?: boolean;
   /** Domain MagicDNS answers in (`dns.domain`); older clients use `et.net.`. */
   magicDnsZone?: string;
+  /** The network's own names, served in `magicDnsZone`. */
+  dnsRecords?: readonly CompiledDnsRecord[];
+  /** Network switch: KCP for TCP connections plus UDP FEC. */
+  steadyConnection?: boolean;
+  /** Device switch: relay local UDP broadcasts (Windows). */
+  lanGames?: boolean;
   /** Approved subnet CIDRs this device proxies. */
   proxyCidrs?: string[];
   /** Approved exit-node mode. */
@@ -283,8 +289,29 @@ export function buildNetworkConfig(
   return {
     ...base,
     ...(support.dnsDomain && options.magicDnsEnabled && options.magicDnsZone
-      ? { dns: { domain: options.magicDnsZone } }
+      ? {
+          dns: {
+            domain: options.magicDnsZone,
+            ...(support.dnsRecords && options.dnsRecords?.length
+              ? { zone: dnsZone(options.magicDnsZone, options.dnsRecords) }
+              : {}),
+          },
+        }
       : {}),
+    // The KCP half stays on for devices with an internet exit: EasyTier wraps
+    // only connections to a peer's address or its home network, never those
+    // that leave through an exit. #3096 (fixed after 2.7.2) is about what a
+    // receiver accepts, and receiving is on with or without this switch.
+    ...(options.steadyConnection
+      ? support.steadyConnection
+        ? { enableKcpProxy: true, enableUdpFec: true, enableUdpFecKcp: true }
+        : support.kcpOptOut
+          ? // Others would wrap connections to this old client in a KCP that
+            // hangs when a handshake packet is lost; keep them plain TCP.
+            { disableKcpInput: true }
+          : {}
+      : {}),
+    ...(support.lanGames && options.lanGames ? { enableUdpBroadcastRelay: true } : {}),
     ...(options.managedCredentials !== undefined
       ? { managedCredentials: options.managedCredentials }
       : {}),
@@ -371,6 +398,60 @@ function dnsDomain(config: manage.NetworkConfig): string {
   return (config.dns?.domain ?? DEFAULT_MAGIC_DNS_ZONE).toLowerCase().replace(/\.$/, "");
 }
 
+const DNS_RECORD_TTL = 60;
+
+function dnsZone(
+  origin: string,
+  records: readonly CompiledDnsRecord[],
+): coreConfig.RepeatedDnsZoneConfigRaw {
+  return {
+    items: [
+      {
+        origin,
+        ttl: DNS_RECORD_TTL,
+        records: {
+          items: records.map((record) => ({
+            name: record.name,
+            type: coreConfig.DnsRecordType.A,
+            value: record.ipv4,
+          })),
+        },
+      },
+    ],
+  };
+}
+
+/** Order-free view of the static records; no zone equals an empty one. */
+function dnsRecordKeys(config: manage.NetworkConfig): string[] {
+  return (config.dns?.zone?.items ?? [])
+    .flatMap((zone) =>
+      (zone.records?.items ?? []).map((record) =>
+        [zone.origin.toLowerCase().replace(/\.$/, ""), record.name, record.type, record.value].join("|"),
+      ),
+    )
+    .sort();
+}
+
+/** Switches compared as booleans: clients leave an unset one out. */
+function connectionSwitches(
+  config: manage.NetworkConfig,
+  support: ConfigFeatureSupport,
+): Record<string, boolean> {
+  return {
+    ...(support.steadyConnection
+      ? {
+          enableKcpProxy: Boolean(config.enableKcpProxy),
+          enableUdpFec: Boolean(config.enableUdpFec),
+          enableUdpFecKcp: Boolean(config.enableUdpFecKcp),
+        }
+      : {}),
+    ...(support.kcpOptOut ? { disableKcpInput: Boolean(config.disableKcpInput) } : {}),
+    ...(support.lanGames
+      ? { enableUdpBroadcastRelay: Boolean(config.enableUdpBroadcastRelay) }
+      : {}),
+  };
+}
+
 /**
  * EasyTier keeps the first 32 characters of a hostname, and 2.6.x leaves the
  * field out when it equals the machine's own hostname. Neither is drift.
@@ -418,6 +499,19 @@ export function configMatchesDesired(
   // Only meaningful while MagicDNS is on; without a domain the client answers
   // in EasyTier's default one, so an unset value is not drift.
   if (support.dnsDomain && desired.enableMagicDns && dnsDomain(remote) !== dnsDomain(desired)) {
+    return false;
+  }
+  if (
+    support.dnsRecords &&
+    desired.enableMagicDns &&
+    JSON.stringify(dnsRecordKeys(remote)) !== JSON.stringify(dnsRecordKeys(desired))
+  ) {
+    return false;
+  }
+  if (
+    JSON.stringify(connectionSwitches(remote, support)) !==
+    JSON.stringify(connectionSwitches(desired, support))
+  ) {
     return false;
   }
   if (Boolean(remote.enableExitNode) !== Boolean(desired.enableExitNode)) {
@@ -588,6 +682,14 @@ export function describeConfigMismatch(
   if (support.dnsDomain && desired.enableMagicDns) {
     check("dns.domain", dnsDomain(remote), dnsDomain(desired));
   }
+  if (support.dnsRecords && desired.enableMagicDns) {
+    check("dns.zone", dnsRecordKeys(remote), dnsRecordKeys(desired));
+  }
+  check(
+    "connectionSwitches",
+    connectionSwitches(remote, support),
+    connectionSwitches(desired, support),
+  );
   check("enableExitNode", Boolean(remote.enableExitNode), Boolean(desired.enableExitNode));
   if (desired.mtu !== undefined) {
     check("mtu", remote.mtu ?? 1380, desired.mtu);

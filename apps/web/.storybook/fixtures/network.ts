@@ -219,6 +219,28 @@ export const magicDns: ListMagicDnsNames200 = {
     reportedHostname: device.hostname,
     renamed: Boolean(device.magicDnsName),
   })),
+  records: [
+    {
+      id: "name-printer",
+      name: "printer",
+      fqdn: "printer.home.easytier.",
+      deviceId: "dev-nas-01",
+      deviceName: "nas-01",
+      address: "192.168.50.20",
+      ipv4: "192.168.50.20",
+      state: "active",
+    },
+    {
+      id: "name-files",
+      name: "files",
+      fqdn: "files.home.easytier.",
+      deviceId: "dev-nas-01",
+      deviceName: "nas-01",
+      address: null,
+      ipv4: "10.42.0.11",
+      state: "active",
+    },
+  ],
 }
 
 export const invites: ListInvites200Item[] = [
@@ -540,6 +562,7 @@ export const deviceTopology: GetDeviceTopology200 = {
         txBytes: "92033024",
         rxPackets: "182310",
         txPackets: "91002",
+        restoredPackets: null,
         isClient: false,
         isClosed: false,
         direct: true,
@@ -558,6 +581,7 @@ export const deviceTopology: GetDeviceTopology200 = {
         txBytes: "1024000",
         rxPackets: "2000",
         txPackets: "1000",
+        restoredPackets: null,
         isClient: false,
         isClosed: false,
         direct: true,
@@ -754,6 +778,10 @@ export const deviceNetworkSettings: GetDeviceNetworkSettings200 = {
     instanceErrors: true,
     wireguardClients: true,
     derp: true,
+    dnsRecords: true,
+    steadyConnection: true,
+    kcpOptOut: true,
+    lanGames: false,
   },
   connection: {
     isHub: false,

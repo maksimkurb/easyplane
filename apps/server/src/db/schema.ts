@@ -241,6 +241,8 @@ export const networks = pgTable(
      * combinations that need a relay cannot connect at all.
      */
     p2pOnly: boolean("p2p_only").notNull().default(false),
+    /** KCP for TCP connections plus UDP FEC (clients >= 2.7.1). */
+    steadyConnection: boolean("steady_connection").notNull().default(false),
     /**
      * When an admin decided which already connected devices see the shared home
      * networks. Null only for networks older than that default, so the question
@@ -436,6 +438,8 @@ export const devices = pgTable(
       .notNull()
       .default(sql`'{}'::jsonb`),
     reportedStateAt: timestamp("reported_state_at", { withTimezone: true }),
+    /** Relay local UDP broadcasts so LAN games find each other (Windows). */
+    lanGames: boolean("lan_games").notNull().default(false),
     /** Latest desired config revision number (null until approved). */
     desiredRevision: integer("desired_revision"),
     /** Revision the client last confirmed running. */
@@ -540,6 +544,33 @@ export const networkPeers = pgTable(
     index("network_peers_network_idx").on(table.networkId),
   ],
 );
+
+/**
+ * The network's own names next to the device names. `address` is a host in
+ * the home network the device shares; null means the device itself.
+ */
+export const dnsRecords = pgTable(
+  "dns_records",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    networkId: uuid("network_id")
+      .notNull()
+      .references(() => networks.id, { onDelete: "cascade" }),
+    /** Lowercase DNS label, unique per network, also against device names. */
+    name: text("name").notNull(),
+    deviceId: uuid("device_id")
+      .notNull()
+      .references(() => devices.id, { onDelete: "cascade" }),
+    address: text("address"),
+    createdAt,
+  },
+  (table) => [
+    uniqueIndex("dns_records_network_name_uq").on(table.networkId, table.name),
+    index("dns_records_device_idx").on(table.deviceId),
+  ],
+);
+
+export type DnsRecordRow = typeof dnsRecords.$inferSelect;
 
 /**
  * An ordinary WireGuard client that joins the overlay through one hub's

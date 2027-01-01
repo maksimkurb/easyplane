@@ -307,6 +307,9 @@ export function DeviceDrawer({
                             {peer.lossPercent !== null
                               ? `${peer.lossPercent}%`
                               : t("common.none")}
+                            {peer.restoredPackets !== null
+                              ? ` · ${t("extras.restored", { count: Number(peer.restoredPackets) })}`
+                              : null}
                           </TableCell>
                           <TableCell className="text-[10px]">
                             {peer.isClient

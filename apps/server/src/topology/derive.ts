@@ -132,6 +132,8 @@ export interface RawPeerConnection {
   txBytes: string;
   rxPackets: string;
   txPackets: string;
+  /** Lost packets restored by UDP FEC; null while FEC is off on this link. */
+  restoredPackets: string | null;
   isClient: boolean;
   isClosed: boolean;
   direct: boolean;
@@ -446,6 +448,7 @@ export function deriveTopology(
             txBytes: (conn.stats?.txBytes ?? 0n).toString(),
             rxPackets: (conn.stats?.rxPackets ?? 0n).toString(),
             txPackets: (conn.stats?.txPackets ?? 0n).toString(),
+            restoredPackets: conn.fec?.active ? conn.fec.recovered.toString() : null,
             isClient: conn.isClient,
             isClosed: conn.isClosed,
             direct: peer.directlyConnectedConns.length > 0,
@@ -773,6 +776,7 @@ type instance_conn = {
   lossRate: number;
   networkName: string;
   stats?: instance_stats | undefined;
+  fec?: { active: boolean; recovered: bigint } | undefined;
   tunnel?: common.TunnelInfo | undefined;
 };
 

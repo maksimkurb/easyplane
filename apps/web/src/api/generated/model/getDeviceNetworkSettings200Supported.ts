@@ -16,4 +16,8 @@ export type GetDeviceNetworkSettings200Supported = {
   instanceErrors: boolean;
   wireguardClients: boolean;
   derp: boolean;
+  dnsRecords: boolean;
+  steadyConnection: boolean;
+  kcpOptOut: boolean;
+  lanGames: boolean;
 };

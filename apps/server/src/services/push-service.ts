@@ -8,6 +8,8 @@ import {
   getDeviceById,
   getNetworkById,
   listDeviceRoutes,
+  listDevicesInNetwork,
+  listDnsRecords,
   listNetworkPeerRecords,
   listRevisions,
   listWireguardClientsForHub,
@@ -27,6 +29,7 @@ import {
   effectiveP2pOnly,
 } from "../domain/network-settings.js";
 import { featureSupportFor, type ConfigFeatureSupport } from "../domain/client-features.js";
+import { compileDnsRecords, type CompiledDnsRecord } from "../domain/magic-dns.js";
 import { derpHoldReason, usesSecureMode } from "../domain/derp.js";
 import {
   desiredFingerprint,
@@ -545,11 +548,13 @@ export class PushService {
     portalFingerprint: string | null;
     support: ConfigFeatureSupport;
   }> {
-    const [approvedRoutes, deviceRoutes, compiledAcl, peerRecords] = await Promise.all([
+    const [approvedRoutes, deviceRoutes, compiledAcl, peerRecords, dnsRows, members] = await Promise.all([
       approvedRoutesForNetwork(this.options.db, network.id),
       listDeviceRoutes(this.options.db, device.id),
       this.aclFor(network, device),
       listNetworkPeerRecords(this.options.db, network.id),
+      listDnsRecords(this.options.db, network.id),
+      listDevicesInNetwork(this.options.db, network.id),
     ]);
     const exitNodes = this.options.deviations
       ? await this.options.deviations.effectiveExitNodes(
@@ -642,6 +647,7 @@ export class PushService {
       peerUrls,
       exitNodes,
       { managedCredentials, memberCredentialSecret, role },
+      compileDnsRecords(dnsRows, members, approvedRoutes),
       vpnPortal,
     );
     const support = featureSupportFor(device);
@@ -733,6 +739,7 @@ export class PushService {
       memberCredentialSecret?: string;
       role: "anchor" | "member";
     },
+    dnsRecords: CompiledDnsRecord[],
     vpnPortalConfig?: manage.VpnPortalConfig,
   ): manage.NetworkConfig {
     const stored = effectiveDesiredConfig(
@@ -772,6 +779,9 @@ export class PushService {
       ipv4Cidr: network.ipv4Cidr,
       magicDnsEnabled: network.magicDnsEnabled,
       magicDnsZone: network.magicDnsZone,
+      dnsRecords,
+      steadyConnection: network.steadyConnection,
+      lanGames: device.lanGames,
       // A device's own config always carries its declared routes, pending or
       // approved, so a local edit is never erased by a push (the panel adopts
       // the declaration). Receivers only ever get approved routes.

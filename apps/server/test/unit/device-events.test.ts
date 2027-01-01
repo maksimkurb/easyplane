@@ -27,6 +27,7 @@ function device(overrides: Partial<Device> = {}): Device {
     inviteId: null,
     virtualIpv4: "10.144.144.2",
     exitDeviceId: null,
+    lanGames: false,
     dnsName: "node-1",
     ownerUserId: null,
     description: null,

@@ -102,6 +102,7 @@ export type RevokeDeviceCredential200 = {
   exitNode: RevokeDeviceCredential200ExitNode;
   /** @nullable */
   exitNodeDeviceId: string | null;
+  lanGames: boolean;
   configManagedLocally: boolean;
   reportedState: RevokeDeviceCredential200ReportedState;
   /** @nullable */

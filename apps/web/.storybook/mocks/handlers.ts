@@ -289,6 +289,7 @@ export const handlers = [
             clientFlag: "--dns 100.64.0.1",
             defaultZone: "easytier.",
             names: [],
+            records: [],
           }
     )
   ),

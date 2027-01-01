@@ -28,5 +28,6 @@ export type UpdateNetworkBody = {
   useRendezvous?: boolean;
   derp?: UpdateNetworkBodyDerp;
   p2pOnly?: boolean;
+  steadyConnection?: boolean;
   networkSettings?: UpdateNetworkBodyNetworkSettings;
 };

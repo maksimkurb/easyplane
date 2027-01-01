@@ -102,6 +102,7 @@ export type RevertDeviceDeviation200 = {
   exitNode: RevertDeviceDeviation200ExitNode;
   /** @nullable */
   exitNodeDeviceId: string | null;
+  lanGames: boolean;
   configManagedLocally: boolean;
   reportedState: RevertDeviceDeviation200ReportedState;
   /** @nullable */

@@ -741,6 +741,9 @@
                       "p2pOnly": {
                         "type": "boolean"
                       },
+                      "steadyConnection": {
+                        "type": "boolean"
+                      },
                       "capabilities": {
                         "type": "array",
                         "items": {
@@ -757,7 +760,11 @@
                                 "portForwardComments",
                                 "instanceErrors",
                                 "wireguardClients",
-                                "derp"
+                                "derp",
+                                "dnsRecords",
+                                "steadyConnection",
+                                "kcpOptOut",
+                                "lanGames"
                               ]
                             },
                             "available": {
@@ -1110,6 +1117,7 @@
                       "policyMode",
                       "useRendezvous",
                       "p2pOnly",
+                      "steadyConnection",
                       "capabilities",
                       "derp",
                       "networkSettings",
@@ -1212,6 +1220,9 @@
                     "p2pOnly": {
                       "type": "boolean"
                     },
+                    "steadyConnection": {
+                      "type": "boolean"
+                    },
                     "capabilities": {
                       "type": "array",
                       "items": {
@@ -1228,7 +1239,11 @@
                               "portForwardComments",
                               "instanceErrors",
                               "wireguardClients",
-                              "derp"
+                              "derp",
+                              "dnsRecords",
+                              "steadyConnection",
+                              "kcpOptOut",
+                              "lanGames"
                             ]
                           },
                           "available": {
@@ -1581,6 +1596,7 @@
                     "policyMode",
                     "useRendezvous",
                     "p2pOnly",
+                    "steadyConnection",
                     "capabilities",
                     "derp",
                     "networkSettings",
@@ -1666,6 +1682,9 @@
                     "p2pOnly": {
                       "type": "boolean"
                     },
+                    "steadyConnection": {
+                      "type": "boolean"
+                    },
                     "capabilities": {
                       "type": "array",
                       "items": {
@@ -1682,7 +1701,11 @@
                               "portForwardComments",
                               "instanceErrors",
                               "wireguardClients",
-                              "derp"
+                              "derp",
+                              "dnsRecords",
+                              "steadyConnection",
+                              "kcpOptOut",
+                              "lanGames"
                             ]
                           },
                           "available": {
@@ -2035,6 +2058,7 @@
                     "policyMode",
                     "useRendezvous",
                     "p2pOnly",
+                    "steadyConnection",
                     "capabilities",
                     "derp",
                     "networkSettings",
@@ -2104,6 +2128,9 @@
                     "additionalProperties": false
                   },
                   "p2pOnly": {
+                    "type": "boolean"
+                  },
+                  "steadyConnection": {
                     "type": "boolean"
                   },
                   "networkSettings": {
@@ -2216,6 +2243,9 @@
                     "p2pOnly": {
                       "type": "boolean"
                     },
+                    "steadyConnection": {
+                      "type": "boolean"
+                    },
                     "capabilities": {
                       "type": "array",
                       "items": {
@@ -2232,7 +2262,11 @@
                               "portForwardComments",
                               "instanceErrors",
                               "wireguardClients",
-                              "derp"
+                              "derp",
+                              "dnsRecords",
+                              "steadyConnection",
+                              "kcpOptOut",
+                              "lanGames"
                             ]
                           },
                           "available": {
@@ -2585,6 +2619,7 @@
                     "policyMode",
                     "useRendezvous",
                     "p2pOnly",
+                    "steadyConnection",
                     "capabilities",
                     "derp",
                     "networkSettings",
@@ -2936,6 +2971,9 @@
                         "p2pOnly": {
                           "type": "boolean"
                         },
+                        "steadyConnection": {
+                          "type": "boolean"
+                        },
                         "capabilities": {
                           "type": "array",
                           "items": {
@@ -2952,7 +2990,11 @@
                                   "portForwardComments",
                                   "instanceErrors",
                                   "wireguardClients",
-                                  "derp"
+                                  "derp",
+                                  "dnsRecords",
+                                  "steadyConnection",
+                                  "kcpOptOut",
+                                  "lanGames"
                                 ]
                               },
                               "available": {
@@ -3305,6 +3347,7 @@
                         "policyMode",
                         "useRendezvous",
                         "p2pOnly",
+                        "steadyConnection",
                         "capabilities",
                         "derp",
                         "networkSettings",
@@ -3522,6 +3565,9 @@
                     "p2pOnly": {
                       "type": "boolean"
                     },
+                    "steadyConnection": {
+                      "type": "boolean"
+                    },
                     "capabilities": {
                       "type": "array",
                       "items": {
@@ -3538,7 +3584,11 @@
                               "portForwardComments",
                               "instanceErrors",
                               "wireguardClients",
-                              "derp"
+                              "derp",
+                              "dnsRecords",
+                              "steadyConnection",
+                              "kcpOptOut",
+                              "lanGames"
                             ]
                           },
                           "available": {
@@ -3891,6 +3941,7 @@
                     "policyMode",
                     "useRendezvous",
                     "p2pOnly",
+                    "steadyConnection",
                     "capabilities",
                     "derp",
                     "networkSettings",
@@ -5362,6 +5413,9 @@
                     "p2pOnly": {
                       "type": "boolean"
                     },
+                    "steadyConnection": {
+                      "type": "boolean"
+                    },
                     "capabilities": {
                       "type": "array",
                       "items": {
@@ -5378,7 +5432,11 @@
                               "portForwardComments",
                               "instanceErrors",
                               "wireguardClients",
-                              "derp"
+                              "derp",
+                              "dnsRecords",
+                              "steadyConnection",
+                              "kcpOptOut",
+                              "lanGames"
                             ]
                           },
                           "available": {
@@ -5731,6 +5789,7 @@
                     "policyMode",
                     "useRendezvous",
                     "p2pOnly",
+                    "steadyConnection",
                     "capabilities",
                     "derp",
                     "networkSettings",
@@ -5982,7 +6041,11 @@
                                 "portForwardComments",
                                 "instanceErrors",
                                 "wireguardClients",
-                                "derp"
+                                "derp",
+                                "dnsRecords",
+                                "steadyConnection",
+                                "kcpOptOut",
+                                "lanGames"
                               ]
                             },
                             "status": {
@@ -6003,7 +6066,8 @@
                                 "version_too_old",
                                 "version_unknown",
                                 "capability_missing",
-                                "capability_unknown"
+                                "capability_unknown",
+                                "os_unsupported"
                               ]
                             }
                           },
@@ -6259,6 +6323,9 @@
                         "nullable": true,
                         "type": "string"
                       },
+                      "lanGames": {
+                        "type": "boolean"
+                      },
                       "configManagedLocally": {
                         "type": "boolean"
                       },
@@ -6365,6 +6432,7 @@
                       "tags",
                       "exitNode",
                       "exitNodeDeviceId",
+                      "lanGames",
                       "configManagedLocally",
                       "reportedState",
                       "reportedStateAt",
@@ -6490,7 +6558,11 @@
                               "portForwardComments",
                               "instanceErrors",
                               "wireguardClients",
-                              "derp"
+                              "derp",
+                              "dnsRecords",
+                              "steadyConnection",
+                              "kcpOptOut",
+                              "lanGames"
                             ]
                           },
                           "status": {
@@ -6511,7 +6583,8 @@
                               "version_too_old",
                               "version_unknown",
                               "capability_missing",
-                              "capability_unknown"
+                              "capability_unknown",
+                              "os_unsupported"
                             ]
                           }
                         },
@@ -6767,6 +6840,9 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "lanGames": {
+                      "type": "boolean"
+                    },
                     "configManagedLocally": {
                       "type": "boolean"
                     },
@@ -6873,6 +6949,7 @@
                     "tags",
                     "exitNode",
                     "exitNodeDeviceId",
+                    "lanGames",
                     "configManagedLocally",
                     "reportedState",
                     "reportedStateAt",
@@ -7072,7 +7149,11 @@
                               "portForwardComments",
                               "instanceErrors",
                               "wireguardClients",
-                              "derp"
+                              "derp",
+                              "dnsRecords",
+                              "steadyConnection",
+                              "kcpOptOut",
+                              "lanGames"
                             ]
                           },
                           "status": {
@@ -7093,7 +7174,8 @@
                               "version_too_old",
                               "version_unknown",
                               "capability_missing",
-                              "capability_unknown"
+                              "capability_unknown",
+                              "os_unsupported"
                             ]
                           }
                         },
@@ -7349,6 +7431,9 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "lanGames": {
+                      "type": "boolean"
+                    },
                     "configManagedLocally": {
                       "type": "boolean"
                     },
@@ -7455,6 +7540,7 @@
                     "tags",
                     "exitNode",
                     "exitNodeDeviceId",
+                    "lanGames",
                     "configManagedLocally",
                     "reportedState",
                     "reportedStateAt",
@@ -7596,7 +7682,11 @@
                               "portForwardComments",
                               "instanceErrors",
                               "wireguardClients",
-                              "derp"
+                              "derp",
+                              "dnsRecords",
+                              "steadyConnection",
+                              "kcpOptOut",
+                              "lanGames"
                             ]
                           },
                           "status": {
@@ -7617,7 +7707,8 @@
                               "version_too_old",
                               "version_unknown",
                               "capability_missing",
-                              "capability_unknown"
+                              "capability_unknown",
+                              "os_unsupported"
                             ]
                           }
                         },
@@ -7873,6 +7964,9 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "lanGames": {
+                      "type": "boolean"
+                    },
                     "configManagedLocally": {
                       "type": "boolean"
                     },
@@ -7979,6 +8073,7 @@
                     "tags",
                     "exitNode",
                     "exitNodeDeviceId",
+                    "lanGames",
                     "configManagedLocally",
                     "reportedState",
                     "reportedStateAt",
@@ -8103,7 +8198,11 @@
                               "portForwardComments",
                               "instanceErrors",
                               "wireguardClients",
-                              "derp"
+                              "derp",
+                              "dnsRecords",
+                              "steadyConnection",
+                              "kcpOptOut",
+                              "lanGames"
                             ]
                           },
                           "status": {
@@ -8124,7 +8223,8 @@
                               "version_too_old",
                               "version_unknown",
                               "capability_missing",
-                              "capability_unknown"
+                              "capability_unknown",
+                              "os_unsupported"
                             ]
                           }
                         },
@@ -8380,6 +8480,9 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "lanGames": {
+                      "type": "boolean"
+                    },
                     "configManagedLocally": {
                       "type": "boolean"
                     },
@@ -8486,6 +8589,7 @@
                     "tags",
                     "exitNode",
                     "exitNodeDeviceId",
+                    "lanGames",
                     "configManagedLocally",
                     "reportedState",
                     "reportedStateAt",
@@ -8610,7 +8714,11 @@
                               "portForwardComments",
                               "instanceErrors",
                               "wireguardClients",
-                              "derp"
+                              "derp",
+                              "dnsRecords",
+                              "steadyConnection",
+                              "kcpOptOut",
+                              "lanGames"
                             ]
                           },
                           "status": {
@@ -8631,7 +8739,8 @@
                               "version_too_old",
                               "version_unknown",
                               "capability_missing",
-                              "capability_unknown"
+                              "capability_unknown",
+                              "os_unsupported"
                             ]
                           }
                         },
@@ -8887,6 +8996,9 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "lanGames": {
+                      "type": "boolean"
+                    },
                     "configManagedLocally": {
                       "type": "boolean"
                     },
@@ -8993,6 +9105,7 @@
                     "tags",
                     "exitNode",
                     "exitNodeDeviceId",
+                    "lanGames",
                     "configManagedLocally",
                     "reportedState",
                     "reportedStateAt",
@@ -9146,7 +9259,11 @@
                                   "portForwardComments",
                                   "instanceErrors",
                                   "wireguardClients",
-                                  "derp"
+                                  "derp",
+                                  "dnsRecords",
+                                  "steadyConnection",
+                                  "kcpOptOut",
+                                  "lanGames"
                                 ]
                               },
                               "status": {
@@ -9167,7 +9284,8 @@
                                   "version_too_old",
                                   "version_unknown",
                                   "capability_missing",
-                                  "capability_unknown"
+                                  "capability_unknown",
+                                  "os_unsupported"
                                 ]
                               }
                             },
@@ -9423,6 +9541,9 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "lanGames": {
+                          "type": "boolean"
+                        },
                         "configManagedLocally": {
                           "type": "boolean"
                         },
@@ -9529,6 +9650,7 @@
                         "tags",
                         "exitNode",
                         "exitNodeDeviceId",
+                        "lanGames",
                         "configManagedLocally",
                         "reportedState",
                         "reportedStateAt",
@@ -9553,6 +9675,541 @@
                   "required": [
                     "device",
                     "needsSecretRotation"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/{deviceId}/lan-games": {
+      "put": {
+        "operationId": "setDeviceLanGames",
+        "tags": [
+          "devices"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "enabled"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "deviceId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "networkId": {
+                      "type": "string"
+                    },
+                    "networkName": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "approved",
+                        "blocked"
+                      ]
+                    },
+                    "online": {
+                      "type": "string",
+                      "enum": [
+                        "online",
+                        "offline"
+                      ]
+                    },
+                    "sync": {
+                      "type": "string",
+                      "enum": [
+                        "not-applicable",
+                        "in-sync",
+                        "stale",
+                        "error"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "machineId": {
+                      "type": "string"
+                    },
+                    "hostname": {
+                      "type": "string"
+                    },
+                    "dnsName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "magicDnsName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "magicDnsZone": {
+                      "type": "string"
+                    },
+                    "magicDnsEnabled": {
+                      "type": "boolean"
+                    },
+                    "easytierVersion": {
+                      "type": "string"
+                    },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "feature": {
+                            "type": "string",
+                            "enum": [
+                              "relayData",
+                              "compression",
+                              "portForwards",
+                              "socks5",
+                              "dnsDomain",
+                              "portForwardComments",
+                              "instanceErrors",
+                              "wireguardClients",
+                              "derp",
+                              "dnsRecords",
+                              "steadyConnection",
+                              "kcpOptOut",
+                              "lanGames"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "supported",
+                              "unsupported",
+                              "unknown"
+                            ]
+                          },
+                          "requiredVersion": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "version_too_old",
+                              "version_unknown",
+                              "capability_missing",
+                              "capability_unknown",
+                              "os_unsupported"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "feature",
+                          "status",
+                          "requiredVersion",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "os": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "distribution": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "version",
+                        "distribution"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "sourceIp": {
+                      "type": "string"
+                    },
+                    "virtualIpv4": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "inviteId": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "ownerUserId": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "ownerName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "keptOut": {
+                      "type": "boolean"
+                    },
+                    "description": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "advertisedEndpoints": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "listenPort": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "externalPort": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "publicIps": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "isHub": {
+                      "type": "boolean"
+                    },
+                    "wgListenPort": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "wireguardClientCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "wgPortalMode": {
+                      "type": "string",
+                      "enum": [
+                        "per-client",
+                        "legacy",
+                        "unknown"
+                      ]
+                    },
+                    "wgPortalState": {
+                      "type": "string",
+                      "enum": [
+                        "disabled",
+                        "starting",
+                        "running",
+                        "unsupported",
+                        "error"
+                      ],
+                      "description": "WireGuard portal lifecycle state as last observed by the panel"
+                    },
+                    "wgPortalError": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "wgLegacyClientCidr": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "driftReason": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "driftAttempts": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "driftRetryAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "anchor",
+                        "member"
+                      ]
+                    },
+                    "effectiveRole": {
+                      "type": "string",
+                      "enum": [
+                        "anchor",
+                        "member"
+                      ]
+                    },
+                    "knowsSecret": {
+                      "type": "boolean"
+                    },
+                    "accessMode": {
+                      "type": "string",
+                      "enum": [
+                        "shared_secret",
+                        "credentials"
+                      ]
+                    },
+                    "credential": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "networkId": {
+                          "type": "string"
+                        },
+                        "deviceId": {
+                          "type": "string"
+                        },
+                        "credentialId": {
+                          "type": "string"
+                        },
+                        "publicKey": {
+                          "type": "string"
+                        },
+                        "groups": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "allowRelay": {
+                          "type": "boolean"
+                        },
+                        "allowedProxyCidrs": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "reusable": {
+                          "type": "boolean"
+                        },
+                        "expiry": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "revoked",
+                            "expired"
+                          ]
+                        },
+                        "revocationReason": {
+                          "type": "string"
+                        },
+                        "revokedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "networkId",
+                        "deviceId",
+                        "credentialId",
+                        "publicKey",
+                        "groups",
+                        "allowRelay",
+                        "allowedProxyCidrs",
+                        "reusable",
+                        "expiry",
+                        "status",
+                        "revocationReason",
+                        "revokedAt",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "tags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "exitNode": {
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "proposed",
+                        "approved"
+                      ]
+                    },
+                    "exitNodeDeviceId": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "lanGames": {
+                      "type": "boolean"
+                    },
+                    "configManagedLocally": {
+                      "type": "boolean"
+                    },
+                    "reportedState": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    },
+                    "reportedStateAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "desiredRevision": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "appliedRevision": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "policyVersion": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "appliedAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "lastPushAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "lastPushError": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "instanceError": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "lastSeenAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "approvedAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "blockedAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "networkId",
+                    "networkName",
+                    "state",
+                    "online",
+                    "sync",
+                    "label",
+                    "machineId",
+                    "hostname",
+                    "dnsName",
+                    "magicDnsName",
+                    "magicDnsZone",
+                    "magicDnsEnabled",
+                    "easytierVersion",
+                    "capabilities",
+                    "os",
+                    "sourceIp",
+                    "virtualIpv4",
+                    "inviteId",
+                    "ownerUserId",
+                    "ownerName",
+                    "keptOut",
+                    "description",
+                    "advertisedEndpoints",
+                    "listenPort",
+                    "externalPort",
+                    "publicIps",
+                    "isHub",
+                    "wgListenPort",
+                    "wireguardClientCount",
+                    "wgPortalMode",
+                    "wgPortalState",
+                    "wgPortalError",
+                    "wgLegacyClientCidr",
+                    "driftReason",
+                    "driftAttempts",
+                    "driftRetryAt",
+                    "role",
+                    "effectiveRole",
+                    "knowsSecret",
+                    "accessMode",
+                    "credential",
+                    "tags",
+                    "exitNode",
+                    "exitNodeDeviceId",
+                    "lanGames",
+                    "configManagedLocally",
+                    "reportedState",
+                    "reportedStateAt",
+                    "desiredRevision",
+                    "appliedRevision",
+                    "policyVersion",
+                    "appliedAt",
+                    "lastPushAt",
+                    "lastPushError",
+                    "instanceError",
+                    "lastSeenAt",
+                    "approvedAt",
+                    "blockedAt",
+                    "createdAt"
                   ],
                   "additionalProperties": false
                 }
@@ -9737,7 +10394,11 @@
                               "portForwardComments",
                               "instanceErrors",
                               "wireguardClients",
-                              "derp"
+                              "derp",
+                              "dnsRecords",
+                              "steadyConnection",
+                              "kcpOptOut",
+                              "lanGames"
                             ]
                           },
                           "status": {
@@ -9758,7 +10419,8 @@
                               "version_too_old",
                               "version_unknown",
                               "capability_missing",
-                              "capability_unknown"
+                              "capability_unknown",
+                              "os_unsupported"
                             ]
                           }
                         },
@@ -10014,6 +10676,9 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "lanGames": {
+                      "type": "boolean"
+                    },
                     "configManagedLocally": {
                       "type": "boolean"
                     },
@@ -10120,6 +10785,7 @@
                     "tags",
                     "exitNode",
                     "exitNodeDeviceId",
+                    "lanGames",
                     "configManagedLocally",
                     "reportedState",
                     "reportedStateAt",
@@ -10265,7 +10931,11 @@
                               "portForwardComments",
                               "instanceErrors",
                               "wireguardClients",
-                              "derp"
+                              "derp",
+                              "dnsRecords",
+                              "steadyConnection",
+                              "kcpOptOut",
+                              "lanGames"
                             ]
                           },
                           "status": {
@@ -10286,7 +10956,8 @@
                               "version_too_old",
                               "version_unknown",
                               "capability_missing",
-                              "capability_unknown"
+                              "capability_unknown",
+                              "os_unsupported"
                             ]
                           }
                         },
@@ -10542,6 +11213,9 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "lanGames": {
+                      "type": "boolean"
+                    },
                     "configManagedLocally": {
                       "type": "boolean"
                     },
@@ -10648,6 +11322,7 @@
                     "tags",
                     "exitNode",
                     "exitNodeDeviceId",
+                    "lanGames",
                     "configManagedLocally",
                     "reportedState",
                     "reportedStateAt",
@@ -10812,7 +11487,11 @@
                               "portForwardComments",
                               "instanceErrors",
                               "wireguardClients",
-                              "derp"
+                              "derp",
+                              "dnsRecords",
+                              "steadyConnection",
+                              "kcpOptOut",
+                              "lanGames"
                             ]
                           },
                           "status": {
@@ -10833,7 +11512,8 @@
                               "version_too_old",
                               "version_unknown",
                               "capability_missing",
-                              "capability_unknown"
+                              "capability_unknown",
+                              "os_unsupported"
                             ]
                           }
                         },
@@ -11089,6 +11769,9 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "lanGames": {
+                      "type": "boolean"
+                    },
                     "configManagedLocally": {
                       "type": "boolean"
                     },
@@ -11195,6 +11878,7 @@
                     "tags",
                     "exitNode",
                     "exitNodeDeviceId",
+                    "lanGames",
                     "configManagedLocally",
                     "reportedState",
                     "reportedStateAt",
@@ -11432,7 +12116,11 @@
                               "portForwardComments",
                               "instanceErrors",
                               "wireguardClients",
-                              "derp"
+                              "derp",
+                              "dnsRecords",
+                              "steadyConnection",
+                              "kcpOptOut",
+                              "lanGames"
                             ]
                           },
                           "status": {
@@ -11453,7 +12141,8 @@
                               "version_too_old",
                               "version_unknown",
                               "capability_missing",
-                              "capability_unknown"
+                              "capability_unknown",
+                              "os_unsupported"
                             ]
                           }
                         },
@@ -11709,6 +12398,9 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "lanGames": {
+                      "type": "boolean"
+                    },
                     "configManagedLocally": {
                       "type": "boolean"
                     },
@@ -11815,6 +12507,7 @@
                     "tags",
                     "exitNode",
                     "exitNodeDeviceId",
+                    "lanGames",
                     "configManagedLocally",
                     "reportedState",
                     "reportedStateAt",
@@ -12105,7 +12798,11 @@
                               "portForwardComments",
                               "instanceErrors",
                               "wireguardClients",
-                              "derp"
+                              "derp",
+                              "dnsRecords",
+                              "steadyConnection",
+                              "kcpOptOut",
+                              "lanGames"
                             ]
                           },
                           "status": {
@@ -12126,7 +12823,8 @@
                               "version_too_old",
                               "version_unknown",
                               "capability_missing",
-                              "capability_unknown"
+                              "capability_unknown",
+                              "os_unsupported"
                             ]
                           }
                         },
@@ -12382,6 +13080,9 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "lanGames": {
+                      "type": "boolean"
+                    },
                     "configManagedLocally": {
                       "type": "boolean"
                     },
@@ -12488,6 +13189,7 @@
                     "tags",
                     "exitNode",
                     "exitNodeDeviceId",
+                    "lanGames",
                     "configManagedLocally",
                     "reportedState",
                     "reportedStateAt",
@@ -12765,6 +13467,18 @@
                         },
                         "derp": {
                           "type": "boolean"
+                        },
+                        "dnsRecords": {
+                          "type": "boolean"
+                        },
+                        "steadyConnection": {
+                          "type": "boolean"
+                        },
+                        "kcpOptOut": {
+                          "type": "boolean"
+                        },
+                        "lanGames": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -12776,7 +13490,11 @@
                         "portForwardComments",
                         "instanceErrors",
                         "wireguardClients",
-                        "derp"
+                        "derp",
+                        "dnsRecords",
+                        "steadyConnection",
+                        "kcpOptOut",
+                        "lanGames"
                       ],
                       "additionalProperties": false
                     },
@@ -13147,7 +13865,11 @@
                                   "portForwardComments",
                                   "instanceErrors",
                                   "wireguardClients",
-                                  "derp"
+                                  "derp",
+                                  "dnsRecords",
+                                  "steadyConnection",
+                                  "kcpOptOut",
+                                  "lanGames"
                                 ]
                               },
                               "status": {
@@ -13168,7 +13890,8 @@
                                   "version_too_old",
                                   "version_unknown",
                                   "capability_missing",
-                                  "capability_unknown"
+                                  "capability_unknown",
+                                  "os_unsupported"
                                 ]
                               }
                             },
@@ -13424,6 +14147,9 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "lanGames": {
+                          "type": "boolean"
+                        },
                         "configManagedLocally": {
                           "type": "boolean"
                         },
@@ -13530,6 +14256,7 @@
                         "tags",
                         "exitNode",
                         "exitNodeDeviceId",
+                        "lanGames",
                         "configManagedLocally",
                         "reportedState",
                         "reportedStateAt",
@@ -13872,7 +14599,11 @@
                                   "portForwardComments",
                                   "instanceErrors",
                                   "wireguardClients",
-                                  "derp"
+                                  "derp",
+                                  "dnsRecords",
+                                  "steadyConnection",
+                                  "kcpOptOut",
+                                  "lanGames"
                                 ]
                               },
                               "status": {
@@ -13893,7 +14624,8 @@
                                   "version_too_old",
                                   "version_unknown",
                                   "capability_missing",
-                                  "capability_unknown"
+                                  "capability_unknown",
+                                  "os_unsupported"
                                 ]
                               }
                             },
@@ -14149,6 +14881,9 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "lanGames": {
+                          "type": "boolean"
+                        },
                         "configManagedLocally": {
                           "type": "boolean"
                         },
@@ -14255,6 +14990,7 @@
                         "tags",
                         "exitNode",
                         "exitNodeDeviceId",
+                        "lanGames",
                         "configManagedLocally",
                         "reportedState",
                         "reportedStateAt",
@@ -14477,7 +15213,11 @@
                                   "portForwardComments",
                                   "instanceErrors",
                                   "wireguardClients",
-                                  "derp"
+                                  "derp",
+                                  "dnsRecords",
+                                  "steadyConnection",
+                                  "kcpOptOut",
+                                  "lanGames"
                                 ]
                               },
                               "status": {
@@ -14498,7 +15238,8 @@
                                   "version_too_old",
                                   "version_unknown",
                                   "capability_missing",
-                                  "capability_unknown"
+                                  "capability_unknown",
+                                  "os_unsupported"
                                 ]
                               }
                             },
@@ -14754,6 +15495,9 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "lanGames": {
+                          "type": "boolean"
+                        },
                         "configManagedLocally": {
                           "type": "boolean"
                         },
@@ -14860,6 +15604,7 @@
                         "tags",
                         "exitNode",
                         "exitNodeDeviceId",
+                        "lanGames",
                         "configManagedLocally",
                         "reportedState",
                         "reportedStateAt",
@@ -19077,6 +19822,56 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "records": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "fqdn": {
+                            "type": "string"
+                          },
+                          "deviceId": {
+                            "type": "string"
+                          },
+                          "deviceName": {
+                            "type": "string"
+                          },
+                          "address": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "ipv4": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "active",
+                              "lan_closed",
+                              "device_inactive"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "fqdn",
+                          "deviceId",
+                          "deviceName",
+                          "address",
+                          "ipv4",
+                          "state"
+                        ],
+                        "additionalProperties": false
+                      }
                     }
                   },
                   "required": [
@@ -19084,7 +19879,288 @@
                     "zone",
                     "clientFlag",
                     "defaultZone",
-                    "names"
+                    "names",
+                    "records"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/networks/{networkId}/dns/records": {
+      "post": {
+        "operationId": "createDnsRecord",
+        "tags": [
+          "dns"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 63
+                  },
+                  "deviceId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "address": {
+                    "nullable": true,
+                    "type": "string",
+                    "minLength": 7,
+                    "maxLength": 15
+                  }
+                },
+                "required": [
+                  "name",
+                  "deviceId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "networkId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "fqdn": {
+                      "type": "string"
+                    },
+                    "deviceId": {
+                      "type": "string"
+                    },
+                    "deviceName": {
+                      "type": "string"
+                    },
+                    "address": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "ipv4": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "active",
+                        "lan_closed",
+                        "device_inactive"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "fqdn",
+                    "deviceId",
+                    "deviceName",
+                    "address",
+                    "ipv4",
+                    "state"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/networks/{networkId}/dns/records/{recordId}": {
+      "put": {
+        "operationId": "updateDnsRecord",
+        "tags": [
+          "dns"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 63
+                  },
+                  "deviceId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "address": {
+                    "nullable": true,
+                    "type": "string",
+                    "minLength": 7,
+                    "maxLength": 15
+                  }
+                },
+                "required": [
+                  "name",
+                  "deviceId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "networkId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "recordId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "fqdn": {
+                      "type": "string"
+                    },
+                    "deviceId": {
+                      "type": "string"
+                    },
+                    "deviceName": {
+                      "type": "string"
+                    },
+                    "address": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "ipv4": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "active",
+                        "lan_closed",
+                        "device_inactive"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "fqdn",
+                    "deviceId",
+                    "deviceName",
+                    "address",
+                    "ipv4",
+                    "state"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteDnsRecord",
+        "tags": [
+          "dns"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "networkId",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "recordId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "status"
                   ],
                   "additionalProperties": false
                 }
@@ -19216,7 +20292,11 @@
                               "portForwardComments",
                               "instanceErrors",
                               "wireguardClients",
-                              "derp"
+                              "derp",
+                              "dnsRecords",
+                              "steadyConnection",
+                              "kcpOptOut",
+                              "lanGames"
                             ]
                           },
                           "status": {
@@ -19237,7 +20317,8 @@
                               "version_too_old",
                               "version_unknown",
                               "capability_missing",
-                              "capability_unknown"
+                              "capability_unknown",
+                              "os_unsupported"
                             ]
                           }
                         },
@@ -19493,6 +20574,9 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "lanGames": {
+                      "type": "boolean"
+                    },
                     "configManagedLocally": {
                       "type": "boolean"
                     },
@@ -19599,6 +20683,7 @@
                     "tags",
                     "exitNode",
                     "exitNodeDeviceId",
+                    "lanGames",
                     "configManagedLocally",
                     "reportedState",
                     "reportedStateAt",
@@ -19748,7 +20833,11 @@
                               "portForwardComments",
                               "instanceErrors",
                               "wireguardClients",
-                              "derp"
+                              "derp",
+                              "dnsRecords",
+                              "steadyConnection",
+                              "kcpOptOut",
+                              "lanGames"
                             ]
                           },
                           "status": {
@@ -19769,7 +20858,8 @@
                               "version_too_old",
                               "version_unknown",
                               "capability_missing",
-                              "capability_unknown"
+                              "capability_unknown",
+                              "os_unsupported"
                             ]
                           }
                         },
@@ -20025,6 +21115,9 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "lanGames": {
+                      "type": "boolean"
+                    },
                     "configManagedLocally": {
                       "type": "boolean"
                     },
@@ -20131,6 +21224,7 @@
                     "tags",
                     "exitNode",
                     "exitNodeDeviceId",
+                    "lanGames",
                     "configManagedLocally",
                     "reportedState",
                     "reportedStateAt",
@@ -20277,7 +21371,11 @@
                               "portForwardComments",
                               "instanceErrors",
                               "wireguardClients",
-                              "derp"
+                              "derp",
+                              "dnsRecords",
+                              "steadyConnection",
+                              "kcpOptOut",
+                              "lanGames"
                             ]
                           },
                           "status": {
@@ -20298,7 +21396,8 @@
                               "version_too_old",
                               "version_unknown",
                               "capability_missing",
-                              "capability_unknown"
+                              "capability_unknown",
+                              "os_unsupported"
                             ]
                           }
                         },
@@ -20554,6 +21653,9 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "lanGames": {
+                      "type": "boolean"
+                    },
                     "configManagedLocally": {
                       "type": "boolean"
                     },
@@ -20660,6 +21762,7 @@
                     "tags",
                     "exitNode",
                     "exitNodeDeviceId",
+                    "lanGames",
                     "configManagedLocally",
                     "reportedState",
                     "reportedStateAt",
@@ -22314,6 +23417,10 @@
                                 "txPackets": {
                                   "type": "string"
                                 },
+                                "restoredPackets": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
                                 "isClient": {
                                   "type": "boolean"
                                 },
@@ -22340,6 +23447,7 @@
                                 "txBytes",
                                 "rxPackets",
                                 "txPackets",
+                                "restoredPackets",
                                 "isClient",
                                 "isClosed",
                                 "direct",
@@ -22845,6 +23953,10 @@
                               "txPackets": {
                                 "type": "string"
                               },
+                              "restoredPackets": {
+                                "nullable": true,
+                                "type": "string"
+                              },
                               "isClient": {
                                 "type": "boolean"
                               },
@@ -22871,6 +23983,7 @@
                               "txBytes",
                               "rxPackets",
                               "txPackets",
+                              "restoredPackets",
                               "isClient",
                               "isClosed",
                               "direct",

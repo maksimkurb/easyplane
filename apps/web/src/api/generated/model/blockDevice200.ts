@@ -102,6 +102,7 @@ export type BlockDevice200 = {
   exitNode: BlockDevice200ExitNode;
   /** @nullable */
   exitNodeDeviceId: string | null;
+  lanGames: boolean;
   configManagedLocally: boolean;
   reportedState: BlockDevice200ReportedState;
   /** @nullable */

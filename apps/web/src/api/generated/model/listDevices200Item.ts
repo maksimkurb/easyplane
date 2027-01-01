@@ -102,6 +102,7 @@ export type ListDevices200Item = {
   exitNode: ListDevices200ItemExitNode;
   /** @nullable */
   exitNodeDeviceId: string | null;
+  lanGames: boolean;
   configManagedLocally: boolean;
   reportedState: ListDevices200ItemReportedState;
   /** @nullable */

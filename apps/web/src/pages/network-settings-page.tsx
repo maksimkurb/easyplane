@@ -19,17 +19,20 @@ import {
   RendezvousDetails,
 } from "@/components/network-rendezvous-card"
 import { BackupPathSetting } from "@/components/network/backup-path-setting"
+import { LanGamesSection } from "@/components/network/lan-games-section"
 import { NetworkConnectionSettings } from "@/components/network/network-connection-settings"
 import { NetworkSecuritySettings } from "@/components/network/network-security-card"
 import {
   NetworkShell,
   type NetworkShellData,
 } from "@/components/network/network-shell"
+import { OwnNamesSection } from "@/components/network/own-names-section"
 import {
   SettingLine,
   SettingSwitch,
   UnsavedChangesBar,
 } from "@/components/network/settings-layout"
+import { SteadyConnectionSetting } from "@/components/network/steady-connection-setting"
 import { CopyInline } from "@/components/shared/copy-inline"
 import { Button } from "@/components/ui/button"
 import {
@@ -143,11 +146,13 @@ function SettingsTab({
               <NetworkRendezvousCard network={network} />
             </NetworkPeersCard>
             <InsetSection title={t("networkUi.connection.quality")}>
+              <SteadyConnectionSetting devices={data.devices} network={network} />
               <BackupPathSetting devices={data.devices} network={network} />
             </InsetSection>
+            <LanGamesSection devices={data.devices} />
           </>
         ) : null}
-        {section === "names" ? <NamesSection network={network} /> : null}
+        {section === "names" ? <NamesSection data={data} /> : null}
         {section === "security" ? (
           <NetworkSecuritySettings
             invites={data.invites}
@@ -365,7 +370,8 @@ function DeleteNetworkDialog({
 
 const ZONE = /^[a-z0-9-]+(\.[a-z0-9-]+)+\.?$/i
 
-function NamesSection({ network }: { network: GetNetwork200 }) {
+function NamesSection({ data }: { data: NetworkShellData }) {
+  const { network } = data
   const { t, i18n } = useTranslation()
   const { isAdmin } = useAuth()
   const { apply, pending } = useNetworkPatch(network.id)
@@ -453,7 +459,14 @@ function NamesSection({ network }: { network: GetNetwork200 }) {
         </form>
       </InsetSection>
       {network.magicDnsEnabled ? (
-        <NetworkMagicDnsCard networkId={network.id} />
+        <>
+          <OwnNamesSection
+            devices={data.devices}
+            network={network}
+            routes={data.routes}
+          />
+          <NetworkMagicDnsCard networkId={network.id} />
+        </>
       ) : null}
     </>
   )

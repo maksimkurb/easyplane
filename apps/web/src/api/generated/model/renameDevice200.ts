@@ -102,6 +102,7 @@ export type RenameDevice200 = {
   exitNode: RenameDevice200ExitNode;
   /** @nullable */
   exitNodeDeviceId: string | null;
+  lanGames: boolean;
   configManagedLocally: boolean;
   reportedState: RenameDevice200ReportedState;
   /** @nullable */

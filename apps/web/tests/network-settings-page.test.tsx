@@ -35,6 +35,7 @@ const NETWORK = {
   policyMode: "open",
   useRendezvous: false,
   p2pOnly: false,
+  steadyConnection: false,
   access: {
     mode: "shared_secret",
     anchors: 0,
@@ -123,7 +124,10 @@ function stubApi() {
         clientFlag: "--tld-dns-zone et.net",
         defaultZone: "et.net",
         names: [],
+        records: [],
       }
+    } else if (url.endsWith(`/api/networks/${NETWORK_ID}/topology`)) {
+      body = { nodes: [], links: [] }
     } else if (url.endsWith(`/api/networks/${NETWORK_ID}/peers`)) {
       body = { peers: [] }
     } else if (url.endsWith(`/api/networks/${NETWORK_ID}/invites`)) {

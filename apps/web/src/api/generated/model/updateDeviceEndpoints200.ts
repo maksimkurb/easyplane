@@ -102,6 +102,7 @@ export type UpdateDeviceEndpoints200 = {
   exitNode: UpdateDeviceEndpoints200ExitNode;
   /** @nullable */
   exitNodeDeviceId: string | null;
+  lanGames: boolean;
   configManagedLocally: boolean;
   reportedState: UpdateDeviceEndpoints200ReportedState;
   /** @nullable */

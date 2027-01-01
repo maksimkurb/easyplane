@@ -1,3 +1,5 @@
+import { approvedSubnetCidrs, cidrContains, ipv4ToHostCidr, type RouteRecord } from "./routes.js";
+
 /**
  * MagicDNS naming rules.
  *
@@ -84,6 +86,70 @@ export function allocateDnsLabel(
     if (!used.has(candidate)) return candidate;
   }
   throw new Error(`cannot allocate a unique DNS name for "${requested}"`);
+}
+
+/** One A record of the network's own, ready for `dns.zone`. */
+export interface CompiledDnsRecord {
+  name: string;
+  ipv4: string;
+}
+
+/**
+ * `lan_closed`: the home network is not shared (any more), so the address is
+ * out of reach. `device_inactive`: the device is blocked or has no address.
+ */
+export type DnsRecordState = "active" | "lan_closed" | "device_inactive";
+
+/**
+ * What a name points to right now. A second name for a device stores no
+ * address, so it follows the device when that is re-addressed; this is why
+ * A records are enough and CNAME is not offered.
+ */
+export function resolveDnsRecord(
+  record: { deviceId: string; address: string | null },
+  device: { state: string; virtualIpv4: string | null } | undefined,
+  approvedRoutes: readonly RouteRecord[],
+): { ipv4: string | null; state: DnsRecordState } {
+  if (device?.state !== "approved" || !device.virtualIpv4) {
+    return { ipv4: record.address, state: "device_inactive" };
+  }
+  if (record.address === null) return { ipv4: device.virtualIpv4, state: "active" };
+  return {
+    ipv4: record.address,
+    state: lanContains(approvedRoutes, record.deviceId, record.address)
+      ? "active"
+      : "lan_closed",
+  };
+}
+
+/** Whether the device shares a home network with this address in it. */
+export function lanContains(
+  approvedRoutes: readonly RouteRecord[],
+  deviceId: string,
+  address: string,
+): boolean {
+  return approvedSubnetCidrs(approvedRoutes, deviceId).some((cidr) => cidrContains(cidr, ipv4ToHostCidr(address)));
+}
+
+/** Names that work now, without one a device took in the meantime. */
+export function compileDnsRecords(
+  records: ReadonlyArray<{ name: string; deviceId: string; address: string | null }>,
+  devices: ReadonlyArray<{
+    id: string;
+    state: string;
+    dnsName: string | null;
+    virtualIpv4: string | null;
+  }>,
+  approvedRoutes: readonly RouteRecord[],
+): CompiledDnsRecord[] {
+  const byId = new Map(devices.map((device) => [device.id, device]));
+  const taken = new Set(devices.map((device) => device.dnsName?.toLowerCase()));
+  return records.flatMap((record) => {
+    const { ipv4, state } = resolveDnsRecord(record, byId.get(record.deviceId), approvedRoutes);
+    return state === "active" && ipv4 !== null && !taken.has(record.name)
+      ? [{ name: record.name, ipv4 }]
+      : [];
+  });
 }
 
 export interface ResolvedName {

@@ -167,6 +167,7 @@ export function registerNetworkRoutes(
         network.useRendezvous !== before.useRendezvous ||
         derpChanged ||
         network.p2pOnly !== before.p2pOnly ||
+        network.steadyConnection !== before.steadyConnection ||
         JSON.stringify(network.defaultConfig) !==
           JSON.stringify(before.defaultConfig)
       ) {

@@ -31,6 +31,7 @@ export type ListNetworks200Item = {
   policyMode: ListNetworks200ItemPolicyMode;
   useRendezvous: boolean;
   p2pOnly: boolean;
+  steadyConnection: boolean;
   capabilities: ListNetworks200ItemCapabilitiesItem[];
   derp: ListNetworks200ItemDerp;
   networkSettings: ListNetworks200ItemNetworkSettings;

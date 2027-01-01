@@ -31,6 +31,7 @@ export type CommitNetworkImport201 = {
   policyMode: CommitNetworkImport201PolicyMode;
   useRendezvous: boolean;
   p2pOnly: boolean;
+  steadyConnection: boolean;
   capabilities: CommitNetworkImport201CapabilitiesItem[];
   derp: CommitNetworkImport201Derp;
   networkSettings: CommitNetworkImport201NetworkSettings;

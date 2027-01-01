@@ -102,6 +102,7 @@ export type RollbackDeviceRevision201Device = {
   exitNode: RollbackDeviceRevision201DeviceExitNode;
   /** @nullable */
   exitNodeDeviceId: string | null;
+  lanGames: boolean;
   configManagedLocally: boolean;
   reportedState: RollbackDeviceRevision201DeviceReportedState;
   /** @nullable */
