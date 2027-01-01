@@ -372,6 +372,15 @@ function dnsDomain(config: manage.NetworkConfig): string {
 }
 
 /**
+ * EasyTier keeps the first 32 characters of a hostname, and 2.6.x leaves the
+ * field out when it equals the machine's own hostname. Neither is drift.
+ */
+function sameHostname(remote: string | undefined, desired: string | undefined): boolean {
+  const kept = (name: string) => [...name].slice(0, 32).join("");
+  return remote === undefined || kept(remote) === kept(desired ?? "");
+}
+
+/**
  * Semantic comparison of the config the client reports
  * (GetNetworkInstanceConfig) against what we pushed.
  *
@@ -391,7 +400,7 @@ export function configMatchesDesired(
   // path), so compare the normalised value: this also detects a device that
   // still runs a shared-secret config after the network switched modes.
   if ((remote.networkSecret ?? "") !== (desired.networkSecret ?? "")) return false;
-  if (remote.hostname !== desired.hostname) return false;
+  if (!sameHostname(remote.hostname, desired.hostname)) return false;
   if (Boolean(remote.dhcp) !== Boolean(desired.dhcp)) return false;
   if (Boolean(remote.noTun) !== Boolean(desired.noTun)) return false;
   // `proxy_forward_by_system` is an `optional bool` the client echoes back in
@@ -565,7 +574,9 @@ export function describeConfigMismatch(
   if ((remote.networkSecret ?? "") !== (desired.networkSecret ?? "")) {
     reasons.push("networkSecret differs");
   }
-  check("hostname", remote.hostname, desired.hostname);
+  if (!sameHostname(remote.hostname, desired.hostname)) {
+    check("hostname", remote.hostname, desired.hostname);
+  }
   check("dhcp", Boolean(remote.dhcp), Boolean(desired.dhcp));
   check("noTun", Boolean(remote.noTun), Boolean(desired.noTun));
   check(

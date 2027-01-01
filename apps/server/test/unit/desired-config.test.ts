@@ -42,6 +42,19 @@ describe("config comparison", () => {
     expect(configMatchesDesired({ ...wanted, hostname: "other" }, wanted)).toBe(false);
   });
 
+  // Measured: 2.6.4 leaves out a name equal to the machine's own, and both
+  // 2.6.4 and 2.7.2 cut it at 32 characters. Either one repushed forever.
+  it("accepts a hostname the client omits or cuts at 32 characters", () => {
+    const wanted = { ...desired(), hostname: "node-a-with-a-name-over-32-characters" };
+    expect(configMatchesDesired({ ...wanted, hostname: undefined }, wanted)).toBe(true);
+    const cut = { ...wanted, hostname: "node-a-with-a-name-over-32-chara" };
+    expect(configMatchesDesired(cut, wanted)).toBe(true);
+    expect(describeConfigMismatch(cut, wanted)).toEqual([]);
+    expect(
+      configMatchesDesired({ ...wanted, hostname: "node-a-with-another-name" }, wanted),
+    ).toBe(false);
+  });
+
   it("compares the IPv4 address semantically", () => {
     const wanted = desired();
     expect(
