@@ -28,6 +28,8 @@ import type {
   AddUserGroupMember200,
   AddUserGroupMemberBody,
   AlignNetworkRendezvousSecret200,
+  AnswerLanAccess200,
+  AnswerLanAccessBody,
   ApproveDevice200,
   ApproveDeviceBody,
   AssignTagDevices200,
@@ -74,6 +76,7 @@ import type {
   GetDeviceTopology200,
   GetDeviceTopologyParams,
   GetDeviceWireguardPortalConfig200,
+  GetLanAccess200,
   GetMe200,
   GetNetwork200,
   GetNetworkPolicy200,
@@ -7497,6 +7500,193 @@ export function useListNetworkRoutes<TData = Awaited<ReturnType<typeof listNetwo
 
 
 
+
+export type getLanAccessResponse200 = {
+  data: GetLanAccess200
+  status: 200
+}
+
+export type getLanAccessResponseSuccess = (getLanAccessResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getLanAccessResponse = (getLanAccessResponseSuccess)
+
+export const getGetLanAccessUrl = (networkId: string,) => {
+
+
+
+
+  return `/api/networks/${networkId}/lan-access`
+}
+
+export const getLanAccess = async (networkId: string, options?: Parameters<typeof apiFetch>[1]): Promise<getLanAccessResponse> => {
+
+  return apiFetch<getLanAccessResponse>(getGetLanAccessUrl(networkId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetLanAccessQueryKey = (networkId: string,) => {
+    return [
+    `/api/networks/${networkId}/lan-access`
+    ] as const;
+    }
+
+
+export const getGetLanAccessQueryOptions = <TData = Awaited<ReturnType<typeof getLanAccess>>, TError = unknown>(networkId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLanAccess>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetLanAccessQueryKey(networkId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getLanAccess>>> = ({ signal }) => getLanAccess(networkId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: networkId !== null && networkId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getLanAccess>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetLanAccessQueryResult = NonNullable<Awaited<ReturnType<typeof getLanAccess>>>
+export type GetLanAccessQueryError = unknown
+
+
+export function useGetLanAccess<TData = Awaited<ReturnType<typeof getLanAccess>>, TError = unknown>(
+ networkId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLanAccess>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLanAccess>>,
+          TError,
+          Awaited<ReturnType<typeof getLanAccess>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetLanAccess<TData = Awaited<ReturnType<typeof getLanAccess>>, TError = unknown>(
+ networkId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLanAccess>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLanAccess>>,
+          TError,
+          Awaited<ReturnType<typeof getLanAccess>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetLanAccess<TData = Awaited<ReturnType<typeof getLanAccess>>, TError = unknown>(
+ networkId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLanAccess>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetLanAccess<TData = Awaited<ReturnType<typeof getLanAccess>>, TError = unknown>(
+ networkId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLanAccess>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetLanAccessQueryOptions(networkId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type answerLanAccessResponse200 = {
+  data: AnswerLanAccess200
+  status: 200
+}
+
+export type answerLanAccessResponseSuccess = (answerLanAccessResponse200) & {
+  headers: Headers;
+};
+;
+
+export type answerLanAccessResponse = (answerLanAccessResponseSuccess)
+
+export const getAnswerLanAccessUrl = (networkId: string,) => {
+
+
+
+
+  return `/api/networks/${networkId}/lan-access`
+}
+
+export const answerLanAccess = async (networkId: string,
+    answerLanAccessBody: AnswerLanAccessBody, options?: Parameters<typeof apiFetch>[1]): Promise<answerLanAccessResponse> => {
+
+  return apiFetch<answerLanAccessResponse>(getAnswerLanAccessUrl(networkId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(answerLanAccessBody)
+  }
+);}
+
+
+
+
+
+export const getAnswerLanAccessMutationKey = () => ['answerLanAccess'] as const;
+
+export const getAnswerLanAccessMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof answerLanAccess>>, TError,AnswerLanAccessMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof answerLanAccess>>, TError,AnswerLanAccessMutationVariables, TContext> => {
+
+const mutationKey = getAnswerLanAccessMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof answerLanAccess>>, AnswerLanAccessMutationVariables> = (props) => {
+          const {networkId,data} = props ?? {};
+
+          return  answerLanAccess(networkId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AnswerLanAccessMutationResult = NonNullable<Awaited<ReturnType<typeof answerLanAccess>>>
+    export type AnswerLanAccessMutationBody = AnswerLanAccessBody
+    export type AnswerLanAccessMutationError = unknown
+    export type AnswerLanAccessMutationVariables = {networkId: string;data: AnswerLanAccessBody}
+
+    export const useAnswerLanAccess = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof answerLanAccess>>, TError,AnswerLanAccessMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof answerLanAccess>>,
+        TError,
+        AnswerLanAccessMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAnswerLanAccessMutationOptions(options), queryClient);
+    }
 
 export type listDeviceRoutesResponse200 = {
   data: ListDeviceRoutes200Item[]

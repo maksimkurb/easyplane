@@ -14,5 +14,6 @@ export type GetDeviceNetworkSettings200Supported = {
   dnsDomain: boolean;
   portForwardComments: boolean;
   instanceErrors: boolean;
+  wireguardClients: boolean;
   derp: boolean;
 };

@@ -345,6 +345,7 @@ export async function updateNetwork(
       | "secureMode"
       | "p2pOnly"
       | "accessMode"
+      | "lanAccessAskedAt"
     >
   >,
 ): Promise<typeof networks.$inferSelect | undefined> {

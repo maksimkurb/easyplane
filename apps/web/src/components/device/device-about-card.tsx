@@ -12,7 +12,13 @@ import {
 import type { GetDevice200 } from "@/api/generated/model"
 import { useAuth } from "@/auth/auth-context"
 import { DeviceTagsDialog } from "@/components/device/device-tags-dialog"
-import { InsetRow, InsetSection } from "@/components/device/device-inset"
+import {
+  InsetRow,
+  InsetSection,
+  InsetSetting,
+  InsetValueRow,
+} from "@/components/device/device-inset"
+import { CopyInline } from "@/components/shared/copy-inline"
 import { Chip } from "@/components/ui/chip"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -22,20 +28,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { versionSummary } from "@/lib/client-version"
 import { deviceDisplayName, tagLabel } from "@/lib/device-status"
 
-export function DeviceOwnerCard({
+/** Who the device is. The version gets its own card while it limits something. */
+export function DeviceAboutCard({
   device,
+  onRename,
   className,
 }: {
   device: GetDevice200
+  onRename: () => void
   className?: string
 }) {
   const { t } = useTranslation()
-  const { isAdmin } = useAuth()
+  const { isAdmin, canManage, me } = useAuth()
+  const version = versionSummary(device)
   const queryClient = useQueryClient()
   const users = useListUsers({ query: { enabled: isAdmin } })
-  const owner = users.data?.data.find((user) => user.id === device.ownerUserId)
   const ownerLoading = users.isLoading || users.isPending
 
   const setOwner = useSetDeviceOwner({
@@ -54,14 +64,20 @@ export function DeviceOwnerCard({
     },
   })
 
+  const mine = device.ownerUserId !== null && device.ownerUserId === me?.user.id
+
   return (
-    <InsetSection
-      className={className}
-      title={t("redesign.device.ownerAndTags")}
-    >
-      <InsetRow>
-        {isAdmin ? (
-          ownerLoading ? (
+    <InsetSection className={className} title={t("devicePage.sections.about")}>
+      {canManage ? (
+        <InsetValueRow
+          label={t("devicePage.about.name")}
+          onClick={onRename}
+          value={deviceDisplayName(device)}
+        />
+      ) : null}
+      {isAdmin ? (
+        <InsetSetting label={t("devicePage.about.owner")}>
+          {ownerLoading ? (
             <Skeleton className="h-4 w-28" />
           ) : (
             <Select
@@ -82,8 +98,8 @@ export function DeviceOwnerCard({
               value={device.ownerUserId ?? "__none"}
             >
               <SelectTrigger
-                aria-label={t("redesign.device.ownerAndTags")}
-                className="h-9 w-full border-0 bg-transparent px-1 text-left text-[13.5px] font-normal shadow-none hover:bg-surface-2"
+                aria-label={t("devicePage.about.owner")}
+                className="h-9 w-auto max-w-44 border-0 bg-transparent px-1 text-right text-[13.5px] font-normal shadow-none hover:bg-surface-2"
                 size="sm"
               >
                 <SelectValue />
@@ -99,15 +115,28 @@ export function DeviceOwnerCard({
                 ))}
               </SelectContent>
             </Select>
-          )
-        ) : (
-          <span className="min-w-0 flex-1 truncate text-[13.5px]">
-            {owner?.displayName || owner?.email || t("redesign.device.noOwner")}
-          </span>
-        )}
-      </InsetRow>
-
+          )}
+        </InsetSetting>
+      ) : mine ? (
+        // Only an admin may read the list of people.
+        <InsetSetting label={t("devicePage.about.owner")}>
+          <span className="text-[13.5px] text-fg-2">{t("devicePage.about.you")}</span>
+        </InsetSetting>
+      ) : null}
       <TagsRow device={device} />
+      {version.state === "current" ? (
+        <InsetSetting hint={t("devicePage.version.all")} label="EasyTier">
+          <span className="text-[13.5px] text-fg-2">{device.easytierVersion}</span>
+        </InsetSetting>
+      ) : null}
+      {device.virtualIpv4 ? (
+        <InsetSetting label={t("redesign.device.address")}>
+          <CopyInline
+            label={t("redesign.device.address")}
+            value={device.virtualIpv4}
+          />
+        </InsetSetting>
+      ) : null}
     </InsetSection>
   )
 }
@@ -119,7 +148,8 @@ function TagsRow({ device }: { device: GetDevice200 }) {
 
   return (
     <InsetRow className="flex-wrap gap-2">
-      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+      <span className="text-[13.5px] font-medium">{t("devicePage.about.groups")}</span>
+      <span className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1.5">
         {device.tags.length === 0 ? (
           <span className="text-[13px] text-fg-3">—</span>
         ) : (

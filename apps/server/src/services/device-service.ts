@@ -35,6 +35,7 @@ import {
   takenDnsNames,
   touchInvite,
   updateDevice,
+  updateNetwork,
   usedVirtualIps,
 } from "../db/repositories.js";
 import type {
@@ -90,6 +91,7 @@ import {
   type DesiredConfig,
 } from "../domain/desired-config.js";
 import { allocateIpv4, cidrPrefix, parseCidr, parseIpv4 } from "../domain/ip.js";
+import { acceptedRoutesFor, cidrContains } from "../domain/routes.js";
 import { evaluateInvite } from "../domain/invite.js";
 import {
   DEFAULT_MAGIC_DNS_ZONE,
@@ -317,6 +319,26 @@ export interface ExitNodeTargetDto {
   ipv4: string | null;
   /** False while a selected target no longer meets the consent rules. */
   eligible: boolean;
+}
+
+export interface LanAccessDto {
+  asked: boolean;
+  devices: {
+    deviceId: string;
+    name: string;
+    receives: boolean;
+    sameAddresses: boolean;
+    lanAddresses: string[];
+  }[];
+}
+
+/** A home LAN address. Docker's default bridge is private too, but no LAN. */
+function isHomeLanIpv4(address: string): boolean {
+  return (
+    ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"].some((cidr) =>
+      cidrContains(cidr, `${address}/32`),
+    ) && !cidrContains("172.17.0.0/16", `${address}/32`)
+  );
 }
 
 export interface ExitNodeOptionsDto {
@@ -1190,6 +1212,8 @@ export class DeviceService {
       // The allocated address is identity: the first revision carries it even
       // when old network defaults still hold another device's value.
       config.virtualIpv4 = address;
+      // A new device sees the home networks others share without being asked.
+      config.acceptRoutes = true;
       const recorded = await this.recordPanelRevision(
         actor,
         { ...device, dnsName, virtualIpv4: address },
@@ -1667,6 +1691,94 @@ export class DeviceService {
     this.publishDevice(updated, "exit-node-updated");
     const tags = await this.tagsByDevice(actor.orgId, deviceId);
     return this.dto(updated, network, tags.get(deviceId) ?? []);
+  }
+
+  /**
+   * Who sees the home networks shared in this network. `interfaceIps` is what
+   * each device last reported about its own interfaces, when known.
+   */
+  async getLanAccess(
+    actor: RequestActor,
+    networkId: string,
+    interfaceIps: ReadonlyMap<string, readonly string[]> = new Map(),
+  ): Promise<LanAccessDto> {
+    const network = await getNetworkById(this.options.db, networkId);
+    if (!network || network.orgId !== actor.orgId) notFound("network not found");
+    const [devices, routes] = await Promise.all([
+      listDevicesInNetwork(this.options.db, networkId),
+      approvedRoutesForNetwork(this.options.db, networkId),
+    ]);
+    const result: LanAccessDto["devices"] = [];
+    for (const device of devices) {
+      if (device.state !== "approved") continue;
+      const [latest] = await listRevisions(this.options.db, device.id);
+      const addresses = (interfaceIps.get(device.id) ?? []).filter(
+        (ip) => isHomeLanIpv4(ip) && !cidrContains(network.ipv4Cidr, `${ip}/32`),
+      );
+      const shared = acceptedRoutesFor(routes, device.id);
+      result.push({
+        deviceId: device.id,
+        name: device.dnsName ?? device.hostname,
+        receives: latest?.config.acceptRoutes === true,
+        sameAddresses: addresses.some((ip) =>
+          shared.some((cidr) => cidrContains(cidr, `${ip}/32`)),
+        ),
+        lanAddresses: addresses,
+      });
+    }
+    return { asked: network.lanAccessAskedAt !== null, devices: result };
+  }
+
+  /**
+   * The one-time answer for devices connected before home networks became
+   * visible by default. Only the listed devices change; an empty list is "not
+   * now". Nobody loses access here.
+   */
+  async answerLanAccess(
+    actor: RequestActor,
+    networkId: string,
+    deviceIds: readonly string[],
+  ): Promise<void> {
+    const network = await getNetworkById(this.options.db, networkId);
+    if (!network || network.orgId !== actor.orgId) notFound("network not found");
+    const devices = (await listDevicesInNetwork(this.options.db, networkId)).filter(
+      (device) => device.state === "approved",
+    );
+    const chosen = [...new Set(deviceIds)].map(
+      (id) =>
+        devices.find((device) => device.id === id) ??
+        invalid("every device must be an approved device of this network"),
+    );
+    for (const device of chosen) {
+      const [latest] = await listRevisions(this.options.db, device.id);
+      if (!latest || latest.config.acceptRoutes === true) continue;
+      const config = normalizeDesiredConfig(latest.config, {
+        networkLength: cidrPrefix(network.ipv4Cidr),
+      });
+      config.acceptRoutes = true;
+      await this.recordPanelRevision(
+        actor,
+        device,
+        network,
+        config,
+        "settings:lan_access",
+        "settings",
+      );
+      this.options.push.schedule(device.id, "home networks shown");
+      this.publishDevice(
+        (await getDevice(this.options.db, actor.orgId, device.id)) ?? device,
+        "lan-access-updated",
+      );
+    }
+    await updateNetwork(this.options.db, networkId, { lanAccessAskedAt: new Date() });
+    await this.options.audit.record({
+      orgId: actor.orgId,
+      actorUserId: actor.userId,
+      action: "network.lan_access_updated",
+      targetType: "network",
+      targetId: networkId,
+      metadata: { deviceIds: chosen.map((device) => device.id) },
+    });
   }
 
   /**

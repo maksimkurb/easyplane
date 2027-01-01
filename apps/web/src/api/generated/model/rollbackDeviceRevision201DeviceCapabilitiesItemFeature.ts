@@ -17,5 +17,6 @@ export const RollbackDeviceRevision201DeviceCapabilitiesItemFeature = {
   dnsDomain: 'dnsDomain',
   portForwardComments: 'portForwardComments',
   instanceErrors: 'instanceErrors',
+  wireguardClients: 'wireguardClients',
   derp: 'derp',
 } as const;

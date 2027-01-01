@@ -17,5 +17,6 @@ export const CreateNetwork201CapabilitiesItemFeature = {
   dnsDomain: 'dnsDomain',
   portForwardComments: 'portForwardComments',
   instanceErrors: 'instanceErrors',
+  wireguardClients: 'wireguardClients',
   derp: 'derp',
 } as const;

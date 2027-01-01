@@ -756,6 +756,7 @@
                                 "dnsDomain",
                                 "portForwardComments",
                                 "instanceErrors",
+                                "wireguardClients",
                                 "derp"
                               ]
                             },
@@ -1226,6 +1227,7 @@
                               "dnsDomain",
                               "portForwardComments",
                               "instanceErrors",
+                              "wireguardClients",
                               "derp"
                             ]
                           },
@@ -1679,6 +1681,7 @@
                               "dnsDomain",
                               "portForwardComments",
                               "instanceErrors",
+                              "wireguardClients",
                               "derp"
                             ]
                           },
@@ -2228,6 +2231,7 @@
                               "dnsDomain",
                               "portForwardComments",
                               "instanceErrors",
+                              "wireguardClients",
                               "derp"
                             ]
                           },
@@ -2947,6 +2951,7 @@
                                   "dnsDomain",
                                   "portForwardComments",
                                   "instanceErrors",
+                                  "wireguardClients",
                                   "derp"
                                 ]
                               },
@@ -3532,6 +3537,7 @@
                               "dnsDomain",
                               "portForwardComments",
                               "instanceErrors",
+                              "wireguardClients",
                               "derp"
                             ]
                           },
@@ -5371,6 +5377,7 @@
                               "dnsDomain",
                               "portForwardComments",
                               "instanceErrors",
+                              "wireguardClients",
                               "derp"
                             ]
                           },
@@ -5974,6 +5981,7 @@
                                 "dnsDomain",
                                 "portForwardComments",
                                 "instanceErrors",
+                                "wireguardClients",
                                 "derp"
                               ]
                             },
@@ -6472,6 +6480,7 @@
                               "dnsDomain",
                               "portForwardComments",
                               "instanceErrors",
+                              "wireguardClients",
                               "derp"
                             ]
                           },
@@ -7044,6 +7053,7 @@
                               "dnsDomain",
                               "portForwardComments",
                               "instanceErrors",
+                              "wireguardClients",
                               "derp"
                             ]
                           },
@@ -7558,6 +7568,7 @@
                               "dnsDomain",
                               "portForwardComments",
                               "instanceErrors",
+                              "wireguardClients",
                               "derp"
                             ]
                           },
@@ -8055,6 +8066,7 @@
                               "dnsDomain",
                               "portForwardComments",
                               "instanceErrors",
+                              "wireguardClients",
                               "derp"
                             ]
                           },
@@ -8552,6 +8564,7 @@
                               "dnsDomain",
                               "portForwardComments",
                               "instanceErrors",
+                              "wireguardClients",
                               "derp"
                             ]
                           },
@@ -9078,6 +9091,7 @@
                                   "dnsDomain",
                                   "portForwardComments",
                                   "instanceErrors",
+                                  "wireguardClients",
                                   "derp"
                                 ]
                               },
@@ -9659,6 +9673,7 @@
                               "dnsDomain",
                               "portForwardComments",
                               "instanceErrors",
+                              "wireguardClients",
                               "derp"
                             ]
                           },
@@ -10177,6 +10192,7 @@
                               "dnsDomain",
                               "portForwardComments",
                               "instanceErrors",
+                              "wireguardClients",
                               "derp"
                             ]
                           },
@@ -10714,6 +10730,7 @@
                               "dnsDomain",
                               "portForwardComments",
                               "instanceErrors",
+                              "wireguardClients",
                               "derp"
                             ]
                           },
@@ -11324,6 +11341,7 @@
                               "dnsDomain",
                               "portForwardComments",
                               "instanceErrors",
+                              "wireguardClients",
                               "derp"
                             ]
                           },
@@ -11987,6 +12005,7 @@
                               "dnsDomain",
                               "portForwardComments",
                               "instanceErrors",
+                              "wireguardClients",
                               "derp"
                             ]
                           },
@@ -12633,6 +12652,9 @@
                         "instanceErrors": {
                           "type": "boolean"
                         },
+                        "wireguardClients": {
+                          "type": "boolean"
+                        },
                         "derp": {
                           "type": "boolean"
                         }
@@ -12645,6 +12667,7 @@
                         "dnsDomain",
                         "portForwardComments",
                         "instanceErrors",
+                        "wireguardClients",
                         "derp"
                       ],
                       "additionalProperties": false
@@ -13015,6 +13038,7 @@
                                   "dnsDomain",
                                   "portForwardComments",
                                   "instanceErrors",
+                                  "wireguardClients",
                                   "derp"
                                 ]
                               },
@@ -13730,6 +13754,7 @@
                                   "dnsDomain",
                                   "portForwardComments",
                                   "instanceErrors",
+                                  "wireguardClients",
                                   "derp"
                                 ]
                               },
@@ -14325,6 +14350,7 @@
                                   "dnsDomain",
                                   "portForwardComments",
                                   "instanceErrors",
+                                  "wireguardClients",
                                   "derp"
                                 ]
                               },
@@ -18472,6 +18498,7 @@
                               "dnsDomain",
                               "portForwardComments",
                               "instanceErrors",
+                              "wireguardClients",
                               "derp"
                             ]
                           },
@@ -18994,6 +19021,7 @@
                               "dnsDomain",
                               "portForwardComments",
                               "instanceErrors",
+                              "wireguardClients",
                               "derp"
                             ]
                           },
@@ -19513,6 +19541,7 @@
                               "dnsDomain",
                               "portForwardComments",
                               "instanceErrors",
+                              "wireguardClients",
                               "derp"
                             ]
                           },
@@ -20308,6 +20337,181 @@
                   "required": [
                     "routes",
                     "reports"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/networks/{networkId}/lan-access": {
+      "get": {
+        "operationId": "getLanAccess",
+        "tags": [
+          "routes"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "networkId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "asked": {
+                      "type": "boolean"
+                    },
+                    "devices": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "deviceId": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "receives": {
+                            "type": "boolean"
+                          },
+                          "sameAddresses": {
+                            "type": "boolean"
+                          },
+                          "lanAddresses": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "deviceId",
+                          "name",
+                          "receives",
+                          "sameAddresses",
+                          "lanAddresses"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "asked",
+                    "devices"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "answerLanAccess",
+        "tags": [
+          "routes"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "deviceIds": {
+                    "maxItems": 1000,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  }
+                },
+                "required": [
+                  "deviceIds"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "networkId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "asked": {
+                      "type": "boolean"
+                    },
+                    "devices": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "deviceId": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "receives": {
+                            "type": "boolean"
+                          },
+                          "sameAddresses": {
+                            "type": "boolean"
+                          },
+                          "lanAddresses": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "deviceId",
+                          "name",
+                          "receives",
+                          "sameAddresses",
+                          "lanAddresses"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "asked",
+                    "devices"
                   ],
                   "additionalProperties": false
                 }

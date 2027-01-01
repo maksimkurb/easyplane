@@ -1,3 +1,5 @@
+import type { TFunction } from "i18next"
+
 import type { ListDeviceRevisions200Item } from "@/api/generated/model"
 
 type Revision = Pick<
@@ -60,4 +62,41 @@ export function groupRevisions(
   })
   flush()
   return rows
+}
+
+/** One revision in words; server notes are codes, not sentences. */
+export function revisionLabel(
+t: TFunction,
+revision: Pick<Revision, "note" | "source"> & {
+  rollbackOfRevision?: number | null
+}
+): string {
+  if (revision.source === "approval")
+    return t("device.history.change.approval")
+  if (revision.source === "rollback") {
+    return t("device.history.change.rollback", {
+      revision: revision.rollbackOfRevision ?? "?",
+    })
+  }
+  if (revision.source === "system") {
+    return revision.note?.trim() || t("device.history.change.system")
+  }
+  const note = revision.note?.trim()
+  if (revision.source === "settings" && note) {
+    const [code, ...args] = note.replace(/^settings:/, "").split("|")
+    return t(`device.history.settings.${code}`, {
+      defaultValue: t("device.history.change.manual"),
+      a: args[0] ?? "",
+      b: args[1] ?? "",
+    })
+  }
+  if (!note) return t("device.history.change.manual")
+  // The policy compiler used to write raw "policy vN" notes; describe them.
+  const policy = /^policy\b(?:\s*v?(\d+))?/i.exec(note)
+  if (policy) {
+    return policy[1]
+      ? t("device.history.change.policy", { version: policy[1] })
+      : t("device.history.change.policyShort")
+  }
+  return note
 }

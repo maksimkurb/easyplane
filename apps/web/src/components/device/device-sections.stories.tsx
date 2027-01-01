@@ -1,13 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 
-import { DeviceOwnerCard } from "@/components/device/device-owner-card"
+import { DeviceAboutCard } from "@/components/device/device-about-card"
 import { DeviceRoleCard } from "@/components/device/device-role-card"
 import { DeviceSharesCard } from "@/components/device/device-shares-card"
 import { DeviceUsesCard } from "@/components/device/device-uses-card"
-import {
-  detailDevice,
-  deviceRoutes,
-} from "../../../.storybook/fixtures/devices"
+import { detailDevice } from "../../../.storybook/fixtures/devices"
 import { revisions } from "../../../.storybook/fixtures/network"
 
 /**
@@ -17,13 +14,13 @@ import { revisions } from "../../../.storybook/fixtures/network"
 const meta = {
   title: "Components/Device/DeviceSections",
   component: DeviceSharesCard,
-  args: { device: detailDevice, routes: deviceRoutes },
+  args: { device: detailDevice },
   render: (args) => (
     <div className="flex max-w-2xl flex-col gap-6">
       <DeviceSharesCard {...args} />
       <DeviceUsesCard device={detailDevice} revisions={revisions} />
       <DeviceRoleCard device={detailDevice} />
-      <DeviceOwnerCard device={detailDevice} />
+      <DeviceAboutCard device={detailDevice} onRename={() => undefined} />
     </div>
   ),
 } satisfies Meta<typeof DeviceSharesCard>
@@ -32,7 +29,3 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
-
-export const NothingShared: Story = {
-  args: { routes: [] },
-}

@@ -83,3 +83,57 @@ export function InsetButtonRow({
     </button>
   )
 }
+
+/** One outcome: what it does, one line about the consequence, one control. */
+export function InsetSetting({
+  label,
+  hint,
+  children,
+  nested,
+  muted,
+}: {
+  label: ReactNode
+  hint?: ReactNode
+  children?: ReactNode
+  /** A question that only exists while the row above is on. */
+  nested?: boolean
+  muted?: boolean
+}) {
+  return (
+    <InsetRow className={cn("flex-wrap sm:flex-nowrap", nested && "pl-8 sm:pl-10")}>
+      <div className="min-w-0 flex-1 basis-40">
+        <p className={cn("text-[13.5px] font-medium", muted && "text-fg-3")}>
+          {label}
+        </p>
+        {hint ? (
+          <p className="mt-0.5 text-[13px] text-pretty break-words text-fg-3">
+            {hint}
+          </p>
+        ) : null}
+      </div>
+      {children}
+    </InsetRow>
+  )
+}
+
+/** Label on the left, current value and a chevron on the right. */
+export function InsetValueRow({
+  label,
+  value,
+  onClick,
+  nested,
+}: {
+  label: string
+  value: string
+  onClick: () => void
+  nested?: boolean
+}) {
+  return (
+    <InsetButtonRow className={nested ? "pl-8 sm:pl-10" : undefined} onClick={onClick}>
+      <span className="flex-none text-[13.5px] font-medium">{label}</span>
+      <span className="min-w-0 flex-1 truncate text-right text-[13.5px] text-fg-2">
+        {value}
+      </span>
+    </InsetButtonRow>
+  )
+}

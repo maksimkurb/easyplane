@@ -21,6 +21,8 @@ export const CLIENT_FEATURES = [
   "portForwardComments",
   /** `failed_network_instances` in the heartbeat. */
   "instanceErrors",
+  /** Named WireGuard portal clients: phones that join with a QR code. */
+  "wireguardClients",
   /** `derp://` peers and the overlay peers they create. */
   "derp",
 ] as const;
@@ -51,6 +53,7 @@ const REGISTRY: Record<
   dnsDomain: { since: "2.7.1" },
   portForwardComments: { since: "2.7.2", bit: "portForwardComments" },
   instanceErrors: { since: "2.7.0" },
+  wireguardClients: { since: "2.7.0" },
   derp: { since: "2.7.2" },
 };
 

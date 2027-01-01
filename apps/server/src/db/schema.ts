@@ -241,6 +241,14 @@ export const networks = pgTable(
      * combinations that need a relay cannot connect at all.
      */
     p2pOnly: boolean("p2p_only").notNull().default(false),
+    /**
+     * When an admin decided which already connected devices see the shared home
+     * networks. Null only for networks older than that default, so the question
+     * is asked once; new networks never need it.
+     */
+    lanAccessAskedAt: timestamp("lan_access_asked_at", {
+      withTimezone: true,
+    }).defaultNow(),
     /** Non-secret defaults merged into every device's desired config. */
     defaultConfig: jsonb("default_config")
       .$type<Record<string, unknown>>()

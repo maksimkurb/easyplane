@@ -29,6 +29,9 @@ export * from './alignNetworkRendezvousSecret200NetworkSettingsDataCompressAlgo'
 export * from './alignNetworkRendezvousSecret200PeerPlan';
 export * from './alignNetworkRendezvousSecret200PolicyMode';
 export * from './alignNetworkRendezvousSecret200Rendezvous';
+export * from './answerLanAccess200';
+export * from './answerLanAccess200DevicesItem';
+export * from './answerLanAccessBody';
 export * from './approveDevice200';
 export * from './approveDevice200AccessMode';
 export * from './approveDevice200CapabilitiesItem';
@@ -251,6 +254,8 @@ export * from './getDeviceTopologyParams';
 export * from './getDeviceTopologyRefresh';
 export * from './getDeviceWireguardPortalConfig200';
 export * from './getDeviceWireguardPortalConfig200Mode';
+export * from './getLanAccess200';
+export * from './getLanAccess200DevicesItem';
 export * from './getMe200';
 export * from './getMe200Organisation';
 export * from './getMe200ProvidersItem';

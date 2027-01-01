@@ -24,6 +24,7 @@ describe("client feature registry", () => {
     ["relayData", "2.6.3", "2.6.4"],
     ["compression", "2.6.4-8428a89d", "2.7.0"],
     ["instanceErrors", "2.6.4", "2.7.0-nightly.1"],
+    ["wireguardClients", "2.6.4", "2.7.0"],
     ["dnsDomain", "2.7.0", "2.7.1"],
     ["portForwardComments", "2.7.1", "2.7.2"],
     ["derp", "2.7.1", "2.7.2-2d5d1c9e"],

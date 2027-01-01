@@ -17,5 +17,6 @@ export const UpdateDeviceHub200CapabilitiesItemFeature = {
   dnsDomain: 'dnsDomain',
   portForwardComments: 'portForwardComments',
   instanceErrors: 'instanceErrors',
+  wireguardClients: 'wireguardClients',
   derp: 'derp',
 } as const;

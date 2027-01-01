@@ -214,17 +214,23 @@ export function approvedNetworkSubnetCidrs(
   return [...result].sort();
 }
 
-/** All approved subnet routes of the network except the device's own. */
+/**
+ * All approved subnet routes of the network except the device's own. A route
+ * that overlaps a LAN the device itself shares is left out too: installing it
+ * could take the device's own network away from it.
+ */
 export function acceptedRoutesFor(
   routes: readonly RouteRecord[],
   deviceId: string,
 ): string[] {
+  const own = approvedSubnetCidrs(routes, deviceId);
   const result = new Set<string>();
   for (const route of routes) {
     if (
       route.kind === "subnet" &&
       route.state === "approved" &&
-      route.deviceId !== deviceId
+      route.deviceId !== deviceId &&
+      !own.some((cidr) => cidrsOverlap(cidr, route.cidr))
     ) {
       result.add(normalizeCidr(route.cidr));
     }

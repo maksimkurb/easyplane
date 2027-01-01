@@ -23,6 +23,7 @@ import {
 import {
   adoptableInstances,
   auditLog,
+  deviceNetworkSettings,
   deviceTopology,
   invites,
   magicDns,
@@ -228,6 +229,30 @@ export const handlers = [
         : { routes: [], reports: [] }
     )
   ),
+  http.get("/api/networks/:networkId/lan-access", ({ params }) =>
+    HttpResponse.json({
+      asked: true,
+      devices: devices
+        .filter(
+          (device) =>
+            device.networkId === String(params.networkId) &&
+            device.state === "approved"
+        )
+        .map((device) => ({
+          deviceId: device.id,
+          name: device.dnsName ?? device.hostname,
+          receives: true,
+          sameAddresses: false,
+          lanAddresses: [],
+        })),
+    })
+  ),
+  http.get("/api/networks/:networkId/wireguard-clients", () =>
+    HttpResponse.json([])
+  ),
+  http.get("/api/devices/:deviceId/network", () =>
+    HttpResponse.json(deviceNetworkSettings)
+  ),
   http.get("/api/networks/:networkId/peers", ({ params }) =>
     HttpResponse.json(
       isHome(String(params.networkId)) ? networkPeers : { peers: [] }
@@ -305,7 +330,7 @@ export const handlers = [
   http.post("/api/networks/:networkId/policy/test", () =>
     HttpResponse.json({ reachability: { allowed: true, decidedBy: "default" }, devices: [] })
   ),
-  http.patch("/api/routes/:routeId/decision", ({ request }) =>
+  http.post("/api/routes/:routeId/decision", ({ request }) =>
     request.json().then((body) => {
       const state = (body as { state?: string }).state ?? "approved"
       return HttpResponse.json({ ...networkRoutes.routes[0], state })

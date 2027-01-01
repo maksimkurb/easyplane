@@ -4,10 +4,12 @@ import { Link, useLocation, useParams } from "wouter"
 import {
   BanIcon,
   ChevronRightIcon,
+  MapIcon,
   MoreHorizontalIcon,
   PencilIcon,
   RefreshCwIcon,
   ShieldCheckIcon,
+  SlidersHorizontalIcon,
   TagIcon,
   TrashIcon,
 } from "lucide-react"
@@ -26,31 +28,28 @@ import {
   useDeleteDevice,
   useGetDevice,
   useGetNetwork,
-  useGetNetworkTopology,
+  useGetDeviceNetworkSettings,
   useListDeviceRevisions,
-  useListDeviceRoutes,
   usePushDeviceConfig,
 } from "@/api/generated/easyplane"
+import type { GetDevice200 } from "@/api/generated/model"
 import { AnchorRemovalDialog } from "@/components/anchor-removal-dialog"
 import { useAuth } from "@/auth/auth-context"
 import { PageContainer } from "@/components/layout/page-container"
 import { LoadError } from "@/components/shared/load-error"
 import { NotFound } from "@/components/shared/not-found"
-import { ConfirmDialog } from "@/components/device/confirm-dialog"
-import { DeviceConnectionsCard } from "@/components/device/device-connections-card"
+import { DeviceAboutCard } from "@/components/device/device-about-card"
+import { DeviceChangesCard } from "@/components/device/device-changes-card"
 import { DeviceDeviationBanner } from "@/components/device/device-deviation-banner"
-import { DeviceHistoryCard } from "@/components/device/device-history-card"
 import { DeviceIcon } from "@/components/device/device-icon"
-import { DeviceMoreCard } from "@/components/device/device-more-card"
-import { DeviceNetworkFacts } from "@/components/device/device-network-facts"
-import { DeviceOwnerCard } from "@/components/device/device-owner-card"
+import { DeviceRemovalDialog } from "@/components/device/device-removal-dialog"
 import { DeviceRenameDialog } from "@/components/device/device-rename-dialog"
-import { DeviceRoleCard } from "@/components/device/device-role-card"
 import { DeviceSharesCard } from "@/components/device/device-shares-card"
 import { DeviceTagsDialog } from "@/components/device/device-tags-dialog"
 import { DeviceStatusDot } from "@/components/device-status"
 import { DeviceUsesCard } from "@/components/device/device-uses-card"
-import { RouteLoadError } from "@/components/routes/route-load-error"
+import { DeviceVersionCard } from "@/components/device/device-version-card"
+import { InsetSection } from "@/components/device/device-inset"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -67,14 +66,14 @@ import {
 import {
   deviceRole,
   deviceOsSummary,
-  deviceKind,
+  deviceGroup,
 } from "@/lib/device-presentation"
 import { retryableQuery } from "@/lib/query-retry"
 
 /**
- * One device. The header answers "is it working"; the grouped rows answer what
- * it shares, what it uses and what role it plays. Everything that is an action
- * lives in the menu or the two links at the end, never in a card of its own.
+ * One device. The header says whether it is connected; the grouped rows say what
+ * it gives others, how it reaches the internet and who can reach it. Actions
+ * live in the menu, everything technical behind the last row.
  */
 export function DeviceDetailPage() {
   const { t, i18n } = useTranslation()
@@ -93,26 +92,20 @@ export function DeviceDetailPage() {
 
   const deviceQuery = useGetDevice(id)
   const revisionsQuery = useListDeviceRevisions(id, { query: retryableQuery })
-  const routesQuery = useListDeviceRoutes(id, { query: retryableQuery })
+  const settingsQuery = useGetDeviceNetworkSettings(id)
   const device = deviceQuery.data?.data
   const networkQuery = useGetNetwork(device?.networkId ?? "", {
     query: { enabled: Boolean(device?.networkId) },
   })
-  const topologyQuery = useGetNetworkTopology(
-    device?.networkId ?? "",
-    undefined,
-    {
-      query: { enabled: Boolean(device?.networkId) },
-    }
-  )
 
   const revisions = revisionsQuery.data?.data ?? []
-  const routes = routesQuery.data?.data ?? []
   const network = networkQuery.data?.data
-  const topology = topologyQuery.data?.data
-  const topologyNode =
-    topology?.nodes.find((node) => node.deviceId === device?.id) ?? null
-  const publicIp = topologyNode?.publicIps[0] ?? null
+  const settings = settingsQuery.data?.data
+  const manualChanges = settings
+    ? Object.keys(settings.overrides).length +
+      (settings.portForwards.length > 0 ? 1 : 0) +
+      (settings.socks5.enabled ? 1 : 0)
+    : 0
 
   const refresh = async () => {
     if (!device) return
@@ -134,7 +127,11 @@ export function DeviceDetailPage() {
     })
   }
   const onError = (error: unknown) =>
-    toast.error(error instanceof Error ? error.message : t("common.error"))
+    toast.error(
+      (error as { status?: number } | null)?.status === 403
+        ? t("devicePage.failedForbidden")
+        : t("devicePage.failed")
+    )
 
   const push = usePushDeviceConfig({
     mutation: {
@@ -208,8 +205,10 @@ export function DeviceDetailPage() {
   const secondary = [device.description?.trim() || role, os]
     .filter(Boolean)
     .join(" · ")
-  const isPhone = deviceKind(device.os) === "phone"
-  const showRole = device.isHub || !isPhone
+  // People come to a laptop's page for its internet, to a router's for what it
+  // shares. Linux laptops look like servers, so a chosen exit counts as well.
+  const internetFirst =
+    deviceGroup(device.os) === "personal" || device.exitNodeDeviceId !== null
 
   const askRemoval = (operation: "block" | "delete") => {
     if (credentialsMode && device.effectiveRole === "anchor") {
@@ -287,12 +286,14 @@ export function DeviceDetailPage() {
                     <DeviceStatusDot status={status} />
                   </span>
                   <span className="font-medium">
-                    {deviceStatusLine(
-                      t,
-                      status,
-                      device.lastSeenAt,
-                      i18n.language
-                    )}
+                    {status.kind === "online"
+                      ? t("devicePage.online")
+                      : deviceStatusLine(
+                          t,
+                          status,
+                          device.lastSeenAt,
+                          i18n.language
+                        )}
                   </span>
                 </span>
                 {secondary ? (
@@ -314,17 +315,6 @@ export function DeviceDetailPage() {
                   {t("common.approve")}
                 </Button>
               ) : null}
-              {status.kind === "push-failed" && canManage ? (
-                <Button
-                  disabled={push.isPending}
-                  onClick={() => push.mutate({ deviceId: device.id })}
-                  size="sm"
-                  variant="outline"
-                >
-                  <RefreshCwIcon className="size-4" />
-                  {t("common.retry")}
-                </Button>
-              ) : null}
               {canManage ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger
@@ -340,6 +330,14 @@ export function DeviceDetailPage() {
                     <MoreHorizontalIcon className="size-4" />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent>
+                    <DropdownMenuItem onClick={() => setRenameOpen(true)}>
+                      <PencilIcon />
+                      {t("devices.menu.rename")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setTagsOpen(true)}>
+                      <TagIcon />
+                      {t("devicePage.about.groups")}
+                    </DropdownMenuItem>
                     {device.state === "approved" ? (
                       <DropdownMenuItem
                         disabled={push.isPending || !status.connected}
@@ -351,22 +349,15 @@ export function DeviceDetailPage() {
                         }
                       >
                         <RefreshCwIcon />
-                        {t("redesign.device.resend")}
+                        {t("devicePage.menu.resend")}
                       </DropdownMenuItem>
                     ) : null}
-                    <DropdownMenuItem onClick={() => setRenameOpen(true)}>
-                      <PencilIcon />
-                      {t("devices.menu.rename")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setTagsOpen(true)}>
-                      <TagIcon />
-                      {t("devices.menu.tags")}
-                    </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() =>
                         navigate(`/networks/${device.networkId}/map`)
                       }
                     >
+                      <MapIcon />
                       {t("redesign.device.showOnMap")}
                     </DropdownMenuItem>
                     <div
@@ -381,7 +372,7 @@ export function DeviceDetailPage() {
                         }
                       >
                         <ShieldCheckIcon />
-                        {t("redesign.device.unblock")}
+                        {t("devicePage.menu.turnOn")}
                       </DropdownMenuItem>
                     ) : (
                       <DropdownMenuItem
@@ -389,7 +380,7 @@ export function DeviceDetailPage() {
                         onClick={() => askRemoval("block")}
                       >
                         <BanIcon />
-                        {t("redesign.device.block")}
+                        {t("devicePage.menu.off")}
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuItem
@@ -398,7 +389,7 @@ export function DeviceDetailPage() {
                       onClick={() => askRemoval("delete")}
                     >
                       <TrashIcon />
-                      {t("redesign.device.delete")}
+                      {t("devicePage.menu.delete")}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -412,108 +403,75 @@ export function DeviceDetailPage() {
         <div className="flex flex-col gap-5">
           <DeviceDeviationBanner device={device} />
 
+          <DeviceProblem
+            device={device}
+            onResend={
+              canManage ? () => push.mutate({ deviceId: device.id }) : undefined
+            }
+            pending={push.isPending}
+          />
+
           <div className="flex flex-col gap-6 xl:flex-row xl:items-start xl:gap-7">
-            <div className="contents xl:flex xl:min-w-0 xl:flex-1 xl:flex-col xl:gap-6">
-              <DeviceSharesCard
-                className="order-2 xl:order-none"
-                device={device}
-                routes={routes}
-              />
+            <div className="flex min-w-0 flex-col gap-6 xl:flex-1">
               <DeviceUsesCard
-                className="order-1 xl:order-none"
+                className={internetFirst ? undefined : "order-2"}
                 device={device}
+                key={device.id}
                 revisions={revisions}
               />
-
-              <DeviceNetworkFacts
-                className="order-3 xl:hidden"
+              <DeviceSharesCard
+                className={internetFirst ? undefined : "order-1"}
                 device={device}
               />
-
-              {showRole ? (
-                <DeviceRoleCard
-                  className="order-5 xl:order-none"
-                  device={device}
+              <InsetSection
+                className="order-3"
+                title={t("devicePage.sections.access")}
+              >
+                <LinkRow
+                  href={`/networks/${device.networkId}/access`}
+                  label={t("devicePage.canConnect")}
+                  value={
+                    network
+                      ? network.policyMode === "rules"
+                        ? t("devicePage.byRules")
+                        : t("devicePage.everyone")
+                      : ""
+                  }
                 />
-              ) : null}
-
-              <DeviceMoreCard
-                className="order-6 xl:order-none"
-                device={device}
-                publicIp={publicIp}
-                revisions={revisions}
-              />
-
-              {routesQuery.isError ? (
-                <RouteLoadError
-                  className="order-0 xl:order-none"
-                  onRetry={() => void routesQuery.refetch()}
-                  pending={routesQuery.isFetching}
-                />
-              ) : null}
-
-              <Link
-                  className="order-7 flex items-center gap-3 rounded-xl bg-card px-4 py-3.5 text-sm font-medium shadow-sm ring-1 ring-line transition-colors hover:bg-surface-2 sm:px-5 xl:order-none"
-                  href={`/devices/${device.id}/network`}
-                >
-                  <span className="flex-1">{t("deviceNetwork.title")}</span>
-                  <ChevronRightIcon aria-hidden="true" className="size-4 text-fg-3" />
-                </Link>
-
-              <DeviceHistoryCard
-                className="order-7 xl:order-none"
-                device={device}
-                revisions={revisions}
-              />
-
-              {canManage ? (
-                <div className="order-9 flex flex-wrap gap-x-5 gap-y-2 px-1 xl:order-none">
-                  {blocked ? (
-                    <button
-                      className="inline-flex min-h-11 cursor-pointer items-center text-[13.5px] text-fg-2 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-                      disabled={approve.isPending}
-                      onClick={() =>
-                        approve.mutate({ deviceId: device.id, data: {} })
-                      }
-                      type="button"
-                    >
-                      {t("redesign.device.unblock")}
-                    </button>
-                  ) : (
-                    <button
-                      className="inline-flex min-h-11 cursor-pointer items-center text-[13.5px] text-fg-2 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-                      disabled={block.isPending}
-                      onClick={() => askRemoval("block")}
-                      type="button"
-                    >
-                      {t("redesign.device.block")}
-                    </button>
-                  )}
-                  <button
-                    className="inline-flex min-h-11 cursor-pointer items-center text-[13.5px] text-err hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-                    disabled={remove.isPending}
-                    onClick={() => askRemoval("delete")}
-                    type="button"
-                  >
-                    {t("redesign.device.delete")}
-                  </button>
-                </div>
-              ) : null}
+              </InsetSection>
             </div>
 
-            <aside className="contents xl:flex xl:w-[300px] xl:min-w-0 xl:flex-none xl:flex-col xl:gap-6">
-              <DeviceOwnerCard
-                className="order-4 xl:order-none"
+            <aside className="flex min-w-0 flex-col gap-6 xl:w-[350px] xl:flex-none">
+              <DeviceVersionCard device={device} />
+              <DeviceAboutCard
                 device={device}
+                onRename={() => setRenameOpen(true)}
               />
-              <DeviceConnectionsCard
-                className="order-8 xl:order-none"
-                deviceId={device.id}
-                links={topology?.links ?? []}
-                loading={topologyQuery.isLoading}
-                networkId={device.networkId}
-                nodes={topology?.nodes ?? []}
-              />
+              <DeviceChangesCard device={device} revisions={revisions} />
+              <Link
+                className="flex items-center gap-3 rounded-xl bg-card px-4 py-3.5 shadow-sm ring-1 ring-line transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none sm:px-5"
+                href={`/devices/${device.id}/network`}
+              >
+                <SlidersHorizontalIcon
+                  aria-hidden="true"
+                  className="size-4.5 flex-none text-fg-2"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13.5px] font-medium">
+                    {t("devicePage.expert.title")}
+                  </span>
+                  <span className="block text-[13px] text-pretty text-fg-3">
+                    {t("devicePage.expert.hint")}
+                    {manualChanges > 0
+                      ? ` ${t("devicePage.expert.changed", { count: manualChanges })}`
+                      : null}
+                  </span>
+                </span>
+                <ChevronRightIcon
+                  aria-hidden="true"
+                  className="size-4 flex-none text-fg-3"
+                />
+              </Link>
             </aside>
           </div>
         </div>
@@ -534,29 +492,12 @@ export function DeviceDetailPage() {
         onOpenChange={setTagsOpen}
         open={tagsOpen}
       />
-      <ConfirmDialog
-        confirmLabel={
-          confirmOperation === "block"
-            ? t("redesign.device.block")
-            : t("redesign.device.delete")
-        }
-        description={
-          confirmOperation === "block"
-            ? t("devices.blockConfirm")
-            : t("devices.deleteConfirm")
-        }
-        destructive={confirmOperation === "delete"}
+      <DeviceRemovalDialog
+        device={device}
+        onClose={() => setConfirmOperation(null)}
         onConfirm={confirmRemoval}
-        onOpenChange={(open) => {
-          if (!open) setConfirmOperation(null)
-        }}
-        open={confirmOperation !== null}
+        operation={confirmOperation}
         pending={block.isPending || remove.isPending}
-        title={
-          confirmOperation === "block"
-            ? t("deviceStatus.danger.blockTitle")
-            : t("deviceStatus.danger.deleteTitle")
-        }
       />
       <AnchorRemovalDialog
         hostname={name}
@@ -583,5 +524,87 @@ export function DeviceDetailPage() {
         useRendezvous={network?.useRendezvous ?? false}
       />
     </>
+  )
+}
+
+function LinkRow({
+  href,
+  label,
+  value,
+}: {
+  href: string
+  label: string
+  value: string
+}) {
+  return (
+    <Link
+      className="flex min-h-12 items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-2/60 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none sm:px-5"
+      href={href}
+    >
+      <span className="text-[13.5px] font-medium">{label}</span>
+      <span className="min-w-0 flex-1 truncate text-right text-[13.5px] text-fg-2">
+        {value}
+      </span>
+      <span aria-hidden="true" className="flex-none text-lg text-fg-3">
+        ›
+      </span>
+    </Link>
+  )
+}
+
+/** What went wrong, in words first; the device's own text is a detail. */
+function DeviceProblem({
+  device,
+  pending,
+  onResend,
+}: {
+  device: GetDevice200
+  pending: boolean
+  onResend?: () => void
+}) {
+  const { t } = useTranslation()
+  if (device.state !== "approved") return null
+  const reason = device.instanceError ?? device.lastPushError
+  const kind = device.instanceError
+    ? "instance"
+    : device.lastPushError
+      ? "push"
+      : device.configManagedLocally
+        ? "local"
+        : null
+  if (!kind) return null
+  return (
+    <section
+      className="flex flex-wrap items-start gap-3 rounded-xl bg-warn-soft px-4 py-3.5 ring-1 ring-warn-line"
+      role="status"
+    >
+      <div className="min-w-0 flex-1 basis-64">
+        <p className="text-[14px] font-medium">
+          {t(`devicePage.problem.${kind}.title`)}
+        </p>
+        <p className="mt-0.5 text-[13px] text-pretty text-fg-2">
+          {t(`devicePage.problem.${kind}.text`)}
+        </p>
+        {reason && kind !== "local" ? (
+          <details className="mt-1 text-[13px] text-fg-2">
+            <summary className="cursor-pointer">
+              {t("devicePage.problem.details")}
+            </summary>
+            <p className="mt-1 font-mono text-xs break-words">{reason}</p>
+          </details>
+        ) : null}
+      </div>
+      {onResend && kind !== "local" ? (
+        <Button
+          className="max-sm:h-11"
+          disabled={pending || device.online !== "online"}
+          onClick={onResend}
+          size="sm"
+          variant="outline"
+        >
+          {t("devicePage.menu.resend")}
+        </Button>
+      ) : null}
+    </section>
   )
 }

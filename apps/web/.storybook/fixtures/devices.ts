@@ -44,7 +44,18 @@ function storyDevice(input: StoryDeviceInput): DeviceFixture {
     magicDnsZone: "home.easytier.",
     magicDnsEnabled: true,
     easytierVersion: "2.4.1",
-    capabilities: [],
+    capabilities: (
+      [
+        ["wireguardClients", "2.7.0"],
+        ["dnsDomain", "2.7.1"],
+        ["derp", "2.7.2"],
+      ] as const
+    ).map(([feature, requiredVersion]) => ({
+      feature,
+      requiredVersion,
+      status: "unsupported" as const,
+      reason: "version_too_old" as const,
+    })),
     instanceError: null,
     os: {
       type: "linux",

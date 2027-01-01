@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  acceptedRoutesFor,
   DECLARED_ADVERTISED_WINDOW_MS,
   buildNetworkConfig,
   buildRouteReport,
@@ -166,5 +167,24 @@ describe("device-declared routes", () => {
     expect(isConfigReadOnly({ managedConfigPermission: 0 })).toBe(false);
     expect(isConfigReadOnly({ managedConfigPermission: 1 })).toBe(true);
     expect(isConfigReadOnly({ managedConfigPermission: 3 })).toBe(true);
+  });
+
+  it("never routes a device's own home network into the tunnel", () => {
+    const route = (deviceId: string, cidr: string) => ({
+      deviceId,
+      kind: "subnet" as const,
+      cidr,
+      state: "approved" as const,
+    });
+    const routes = [
+      route("home", "192.168.50.0/24"),
+      route("dacha", "192.168.0.0/16"),
+      route("office", "10.1.0.0/24"),
+    ];
+    expect(acceptedRoutesFor(routes, "home")).toEqual(["10.1.0.0/24"]);
+    expect(acceptedRoutesFor(routes, "office")).toEqual([
+      "192.168.0.0/16",
+      "192.168.50.0/24",
+    ]);
   });
 });

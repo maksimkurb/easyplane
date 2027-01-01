@@ -8,6 +8,7 @@ import {
   getListDeviceExitNodeTargetsQueryKey,
   getListDevicesQueryKey,
   getListNetworkDeviationsQueryKey,
+  useGetNetwork,
   useListDeviceDeviations,
   useListDeviceExitNodeTargets,
   useListDevices,
@@ -20,19 +21,21 @@ import { useAuth } from "@/auth/auth-context"
 import { Button } from "@/components/ui/button"
 
 /**
- * A client that changed its own internet exit is not an error, but it is the
- * one thing on this page that needs a decision. The banner offers the two
- * honest outcomes: adopt the device's value, or put the panel value back.
+ * A client that changed its own internet exit concerns only itself, so nobody
+ * has to decide anything. With access rules on the exit admits only devices
+ * that chose it in the panel, and then the banner says so. An admin can adopt
+ * the value or put the panel's one back; the API allows nobody else.
  */
 export function DeviceDeviationBanner({ device }: { device: GetDevice200 }) {
   const { t } = useTranslation()
-  const { canManage } = useAuth()
+  const { isAdmin } = useAuth()
   const queryClient = useQueryClient()
   const deviations = useListDeviceDeviations(device.id)
   const devices = useListDevices(
     device.networkId ? { networkId: device.networkId } : undefined,
     { query: { enabled: Boolean(device.networkId) } }
   )
+  const network = useGetNetwork(device.networkId)
   const exitTargets = useListDeviceExitNodeTargets(device.id)
 
   const refresh = async () => {
@@ -124,9 +127,12 @@ export function DeviceDeviationBanner({ device }: { device: GetDevice200 }) {
               name: clientName,
               panel: panelName,
             })
-          : t("redesign.device.deviation.client", { name: clientName })}
+          : t("redesign.device.deviation.client", { name: clientName })}{" "}
+        {network.data?.data.policyMode === "rules"
+          ? t("devicePage.deviation.rules")
+          : t("devicePage.deviation.open")}
       </p>
-      {canManage ? (
+      {isAdmin ? (
         <div className="flex flex-wrap gap-2">
           {adoptedDeviceId && eligibleTargetIds.has(adoptedDeviceId) ? (
             <Button

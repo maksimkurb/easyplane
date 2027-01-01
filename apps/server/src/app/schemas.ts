@@ -1150,6 +1150,27 @@ export const routeListSchema = z.object({
   reports: z.array(routeReportEntrySchema),
 });
 
+/** Who sees the home networks (approved subnets) shared in a network. */
+export const lanAccessSchema = z.object({
+  /** False once, for networks older than "visible to everyone by default". */
+  asked: z.boolean(),
+  devices: z.array(
+    z.object({
+      deviceId: z.string(),
+      name: z.string(),
+      receives: z.boolean(),
+      /** One of its own interfaces is inside a shared home network. */
+      sameAddresses: z.boolean(),
+      /** Private interface addresses it last reported; empty when unknown. */
+      lanAddresses: z.array(z.string()),
+    }),
+  ),
+});
+
+export const answerLanAccessSchema = z
+  .object({ deviceIds: z.array(z.uuid()).max(1000) })
+  .strict();
+
 export const requestRouteSchema = z
   .object({
     kind: routeKindSchema,

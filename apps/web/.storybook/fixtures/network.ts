@@ -1,4 +1,5 @@
 import type {
+  GetDeviceNetworkSettings200,
   GetDeviceTopology200,
   GetNetworkTopology200,
   GetNetworkTopology200LinksItem,
@@ -724,3 +725,41 @@ export const officeTopology: GetNetworkTopology200 = {
 }
 
 export { deviceRoutes }
+
+const networkDefaults = {
+  mtu: 1380,
+  latencyFirst: false,
+  p2pOnly: false,
+  disableP2p: false,
+  relayData: true,
+  dataCompressAlgo: "none",
+  noTun: false,
+  proxyForwardBySystem: false,
+} as const
+
+export const deviceNetworkSettings: GetDeviceNetworkSettings200 = {
+  revision: 12,
+  network: networkDefaults,
+  effective: networkDefaults,
+  overrides: {},
+  portForwards: [],
+  socks5: { enabled: false, port: null },
+  supported: {
+    relayData: true,
+    compression: true,
+    portForwards: true,
+    socks5: true,
+    dnsDomain: true,
+    portForwardComments: true,
+    instanceErrors: true,
+    wireguardClients: true,
+    derp: true,
+  },
+  connection: {
+    isHub: false,
+    listenPort: null,
+    protocols: [],
+    listeners: [],
+    advertisedEndpoints: [],
+  },
+}

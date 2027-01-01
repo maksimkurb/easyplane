@@ -191,7 +191,16 @@ export function DeviceRoleCard({
                 portalUpdate.mutate({
                   deviceId: device.id,
                   data: checked
-                    ? { enabled: true, port: DEFAULT_WIREGUARD_PORT }
+                    ? {
+                        enabled: true,
+                        port: DEFAULT_WIREGUARD_PORT,
+                        ...(perClient
+                          ? {}
+                          : {
+                              clientCidr:
+                                device.wgLegacyClientCidr ?? "10.14.14.0/24",
+                            }),
+                      }
                     : { enabled: false },
                 })
               }}

@@ -260,7 +260,10 @@ described in [docs/PROTOCOL.md](docs/PROTOCOL.md) §13.2.
   A route an admin adds in the panel is approved at once.
   Only approved routes reach `proxy_cidrs`; every receiver gets an explicit
   `enable_manual_routes` list, so an unapproved advertisement is never installed
-  on another member. The panel reports what clients actually advertise,
+  on another member. New devices accept those routes by default; devices that
+  joined before this default keep their setting until an admin answers the
+  one-time question on the page of a device that shares a home network.
+  The panel reports what clients actually advertise,
   including routes it did not approve, and keeps declared proposals with a
   "no longer advertised" flag instead of forgetting them. Exit-node approval is
   consent only: egress also needs the client's OS route and its own `exit_nodes`

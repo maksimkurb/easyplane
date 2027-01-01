@@ -1,6 +1,5 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Link } from "wouter"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
@@ -46,6 +45,7 @@ import {
   type SettingField,
   type SettingsValues,
 } from "@/lib/device-network-settings"
+import { missingCapability } from "@/lib/client-version"
 import { cn } from "@/lib/utils"
 
 export function DeviceNetworkForm({
@@ -138,10 +138,22 @@ export function DeviceNetworkForm({
     update.mutate({ deviceId: device.id, data: payload })
   }
 
+  /** Why this client cannot use the setting; null when it can. */
+  const missing = (
+    feature: "relayData" | "compression" | "portForwards" | "socks5"
+  ): string | null => {
+    const entry = missingCapability(device, feature)
+    if (!entry) return null
+    return entry.status === "unknown"
+      ? t("devicePage.version.unknownBlocked")
+      : t("devicePage.version.needs", { version: entry.requiredVersion })
+  }
+
   const toggle = (
     field: SettingField,
     label: string,
-    detail?: string
+    detail?: string,
+    blocked: string | null = null
   ) => {
     const value = current.settings[field] as boolean
     const changed = value !== data.network[field]
@@ -155,11 +167,12 @@ export function DeviceNetworkForm({
             value={t("deviceNetwork.sameAsNetwork")}
           />
           {detail ? <p className="text-[13px] text-fg-3">{detail}</p> : null}
+          {blocked ? <p className="text-[13px] text-warn">{blocked}</p> : null}
         </div>
         <Switch
           aria-label={label}
           checked={value}
-          disabled={!canManage}
+          disabled={!canManage || blocked !== null}
           onCheckedChange={(checked) => updateSetting(field, checked)}
         />
       </Row>
@@ -194,12 +207,12 @@ export function DeviceNetworkForm({
                 : data.connection.advertisedEndpoints.join(" · ")}
             </p>
           </div>
-          <Link
+          <a
             className="flex-none text-[13px] text-brand-text hover:underline"
-            href={`/devices/${device.id}`}
+            href="#role"
           >
             {t("deviceNetwork.openHub")}
-          </Link>
+          </a>
         </Row>
       </Section>
 
@@ -207,7 +220,12 @@ export function DeviceNetworkForm({
         {toggle("latencyFirst", t("deviceNetwork.fields.latencyFirst"))}
         {toggle("p2pOnly", t("deviceNetwork.fields.p2pOnly"))}
         {toggle("disableP2p", t("deviceNetwork.fields.disableP2p"))}
-        {toggle("relayData", t("deviceNetwork.fields.relayData"))}
+        {toggle(
+          "relayData",
+          t("deviceNetwork.fields.relayData"),
+          undefined,
+          missing("relayData")
+        )}
       </Section>
 
       <Section title={t("deviceNetwork.groups.packets")}>
@@ -277,7 +295,7 @@ export function DeviceNetworkForm({
         {!data.supported.compression ? (
           <Row>
             <span className="flex-1 text-[13px] text-fg-3">
-              {t("deviceNetwork.compressionUnsupported")}
+              {missing("compression") ?? t("deviceNetwork.compressionUnsupported")}
             </span>
           </Row>
         ) : null}
@@ -294,6 +312,13 @@ export function DeviceNetworkForm({
       </Section>
 
       <Section title={t("deviceNetwork.groups.forwards")}>
+        {missing("portForwards") ? (
+          <Row>
+            <span className="flex-1 text-[13px] text-warn">
+              {missing("portForwards")}
+            </span>
+          </Row>
+        ) : null}
         {current.portForwards.length === 0 ? (
           <Row>
             <span className="flex-1 text-[13px] text-fg-3">
@@ -328,7 +353,7 @@ export function DeviceNetworkForm({
             </Row>
           ))
         )}
-        {canManage ? (
+        {canManage && !missing("portForwards") ? (
           <Row>
             <button
               className="text-[13px] font-medium text-brand-text hover:underline"
@@ -343,7 +368,12 @@ export function DeviceNetworkForm({
 
       <Section title={t("deviceNetwork.groups.proxy")}>
         <Row>
-          <span className="flex-1">{t("deviceNetwork.fields.socks5")}</span>
+          <div className="min-w-0 flex-1">
+            <div>{t("deviceNetwork.fields.socks5")}</div>
+            {missing("socks5") ? (
+              <p className="text-[13px] text-warn">{missing("socks5")}</p>
+            ) : null}
+          </div>
           <div className="flex items-center gap-2">
             {current.socks5.enabled ? (
               <Input
@@ -375,7 +405,10 @@ export function DeviceNetworkForm({
             <Switch
               aria-label={t("deviceNetwork.fields.socks5")}
               checked={current.socks5.enabled}
-              disabled={!canManage}
+              disabled={
+                !canManage ||
+                (missing("socks5") !== null && !current.socks5.enabled)
+              }
               onCheckedChange={(checked) =>
                 replace({
                   ...current,
@@ -479,7 +512,7 @@ function Row({
   return (
     <div
       className={cn(
-        "flex items-center gap-3 border-t border-line px-4 py-3 first:border-t-0 sm:px-5",
+        "flex items-center gap-3 border-t border-line text-sm px-4 py-3 first:border-t-0 sm:px-5",
         className
       )}
     >

@@ -41,7 +41,7 @@ import {
 import { formatDateTime, formatRelativeTime } from "@/lib/format"
 import { aclDiffRows } from "@/lib/revision-acl"
 import { diffRevisions, formatDiffValue } from "@/lib/revision-diff"
-import { groupRevisions } from "@/lib/revision-history"
+import { groupRevisions, revisionLabel } from "@/lib/revision-history"
 
 const INITIAL_REVISIONS = 5
 
@@ -101,37 +101,6 @@ export function DeviceHistoryCard({
         toast.error(error instanceof Error ? error.message : t("common.error")),
     },
   })
-
-  const changeLabel = (revision: ListDeviceRevisions200Item) => {
-    if (revision.source === "approval")
-      return t("device.history.change.approval")
-    if (revision.source === "rollback") {
-      return t("device.history.change.rollback", {
-        revision: revision.rollbackOfRevision ?? "?",
-      })
-    }
-    if (revision.source === "system") {
-      return revision.note?.trim() || t("device.history.change.system")
-    }
-    const note = revision.note?.trim()
-    if (revision.source === "settings" && note) {
-      const [code, ...args] = note.replace(/^settings:/, "").split("|")
-      return t(`device.history.settings.${code}`, {
-        defaultValue: t("device.history.change.manual"),
-        a: args[0] ?? "",
-        b: args[1] ?? "",
-      })
-    }
-    if (!note) return t("device.history.change.manual")
-    // The policy compiler used to write raw "policy vN" notes; describe them.
-    const policy = /^policy\b(?:\s*v?(\d+))?/i.exec(note)
-    if (policy) {
-      return policy[1]
-        ? t("device.history.change.policy", { version: policy[1] })
-        : t("device.history.change.policyShort")
-    }
-    return note
-  }
 
   return (
     <section
@@ -258,7 +227,7 @@ export function DeviceHistoryCard({
                 <span className="font-medium">{revision.revision}</span>
                 <div className="min-w-0">
                   <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] break-words">
-                    <span>{changeLabel(revision)}</span>
+                    <span>{revisionLabel(t, revision)}</span>
                   </p>
                   <p
                     className="text-xs break-words text-fg-3 md:hidden"
@@ -280,7 +249,7 @@ export function DeviceHistoryCard({
                 </span>
                 <span className="flex justify-end">
                   {running ? (
-                    <Chip variant="ok">{t("devices.detail.running")}</Chip>
+                    <Chip variant="ok">{t("devicePage.expert.running")}</Chip>
                   ) : notApplied ? (
                     <Chip variant="warn">{t("devices.detail.notApplied")}</Chip>
                   ) : canManage ? (

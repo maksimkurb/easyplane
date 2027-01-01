@@ -1,37 +1,44 @@
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { useQueryClient } from "@tanstack/react-query"
-import { toast } from "sonner"
+import { Link } from "wouter"
 
-import {
-  getGetDeviceQueryKey,
-  getListDeviceExitNodeTargetsQueryKey,
-  getListDeviceRevisionsQueryKey,
-  getListDevicesQueryKey,
-  useCreateDeviceRevision,
-  useListDeviceExitNodeTargets,
-  useUpdateDeviceExitNode,
-} from "@/api/generated/easyplane"
+import { useGetDeviceNetworkSettings } from "@/api/generated/easyplane"
 import type {
   GetDevice200,
   ListDeviceRevisions200Item,
 } from "@/api/generated/model"
 import { useAuth } from "@/auth/auth-context"
-import { InsetRow, InsetSection } from "@/components/device/device-inset"
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Switch } from "@/components/ui/switch"
+  InsetRow,
+  InsetSection,
+  InsetSetting,
+  InsetValueRow,
+} from "@/components/device/device-inset"
+import { ExitPath } from "@/components/device/exit-path"
+import { ExitStepDialog } from "@/components/device/exit-step-dialog"
+import { ExitUseDialog } from "@/components/device/exit-use-dialog"
+import { Button } from "@/components/ui/button"
+import { useNetworkSharing } from "@/hooks/use-network-sharing"
+import { deviceDisplayName } from "@/lib/device-status"
+import { formatDateTimeShort } from "@/lib/format"
+import {
+  exitPhase,
+  manualStep,
+  readExitNote,
+  writeExitNote,
+  type ExitPhase,
+} from "@/lib/internet-exit"
+import { cn } from "@/lib/utils"
 
-/**
- * What the device takes from the mesh. "Subnets of other devices" is the
- * accept-routes revision flag; the internet exit is the existing exit-node
- * selection. Both are revision content, so they go through the same APIs as
- * before.
- */
+const TONE: Partial<Record<ExitPhase, string>> = {
+  step: "text-warn",
+  exitOffline: "text-err",
+  notShared: "text-err",
+  failed: "text-err",
+  unavailable: "text-warn",
+}
+
+/** How the device reaches the internet, and what the panel knows about it. */
 export function DeviceUsesCard({
   device,
   revisions,
@@ -41,127 +48,154 @@ export function DeviceUsesCard({
   revisions: ListDeviceRevisions200Item[]
   className?: string
 }) {
-  const { t } = useTranslation()
-  const { canManage } = useAuth()
-  const queryClient = useQueryClient()
-  const revision = revisions[0]
-  const latestConfig = (revision?.config ?? {}) as Record<string, unknown>
-  const acceptRoutes = latestConfig.acceptRoutes === true
+  const { t, i18n } = useTranslation()
+  const { isAdmin } = useAuth()
+  const sharing = useNetworkSharing(device.networkId)
+  const settings = useGetDeviceNetworkSettings(device.id)
+  const [chooseOpen, setChooseOpen] = useState(false)
+  const [stepOpen, setStepOpen] = useState(false)
+  const [note, setNote] = useState(() => readExitNote(device.id))
 
-  const options = useListDeviceExitNodeTargets(device.id)
-  const selected = options.data?.data.selected ?? null
-  const targets = options.data?.data.targets ?? []
+  const exitId = device.exitNodeDeviceId
+  const exit = exitId ? (sharing.byId.get(exitId) ?? null) : null
+  const sharesItself = sharing.sharesInternet(device.id)
+  const phase = exitPhase({
+    device,
+    exit,
+    shared: exitId !== null && sharing.sharesInternet(exitId),
+    noTun: settings.data?.data.effective.noTun === true,
+    note,
+  })
+  const names = {
+    device: deviceDisplayName(device),
+    exit: exit ? deviceDisplayName(exit) : "",
+  }
+  const value = exit ? names.exit : t("devicePage.exit.direct")
+  // A device that shares its internet goes out directly; choosing another exit
+  // for it would only make a loop. An old selection still has to be fixable.
+  const fixed = sharesItself && !exit
+  const config = revisions[0]?.config as { acceptRoutes?: unknown } | undefined
+  const hidesHomes =
+    config !== undefined &&
+    config.acceptRoutes !== true &&
+    sharing.subnets.some(
+      (route) => route.state === "approved" && route.deviceId !== device.id
+    )
 
-  const invalidate = async () => {
-    await queryClient.invalidateQueries({
-      queryKey: getListDeviceExitNodeTargetsQueryKey(device.id),
-    })
-    await queryClient.invalidateQueries({
-      queryKey: getGetDeviceQueryKey(device.id),
-    })
-    await queryClient.invalidateQueries({
-      queryKey: getListDeviceRevisionsQueryKey(device.id),
-    })
-    await queryClient.invalidateQueries({ queryKey: getListDevicesQueryKey() })
+  const remember = (checked: boolean) => {
+    if (!exit) return
+    const next = {
+      exitId: exit.id,
+      appliedAt: device.appliedAt,
+      checkedAt: checked ? new Date().toISOString() : null,
+    }
+    writeExitNote(device.id, next)
+    setNote(next)
   }
 
-  const createRevision = useCreateDeviceRevision({
-    mutation: {
-      onSuccess: async () => {
-        toast.success(t("devices.detail.revisionCreated"))
-        await invalidate()
-      },
-      onError: (error) =>
-        toast.error(error instanceof Error ? error.message : t("common.error")),
-    },
-  })
-  const updateExit = useUpdateDeviceExitNode({
-    mutation: {
-      onSuccess: async () => {
-        toast.success(t("redesign.device.exitUpdated"))
-        await invalidate()
-      },
-      onError: (error) =>
-        toast.error(error instanceof Error ? error.message : t("common.error")),
-    },
-  })
-
-  const selectable =
-    selected && !targets.some((entry) => entry.deviceId === selected.deviceId)
-      ? [selected, ...targets]
-      : targets
+  const canStep = phase === "step" || phase === "unchecked" || phase === "checked" ||
+    (phase === "exitOffline" && manualStep(device.os) === "linux")
 
   return (
-    <InsetSection className={className} title={t("redesign.device.uses")}>
-      <InsetRow>
-        <div className="min-w-0 flex-1">
-          <p className="text-[13.5px] font-medium">
-            {t("redesign.device.otherSubnets")}
-          </p>
-        </div>
-        <Switch
-          aria-label={t("redesign.device.otherSubnets")}
-          checked={acceptRoutes}
-          disabled={!canManage || createRevision.isPending || !revision}
-          onCheckedChange={(checked) =>
-            createRevision.mutate({
-              deviceId: device.id,
-              data: {
-                config: { ...latestConfig, acceptRoutes: checked === true },
-                note: t("routes.acceptRoutesNote"),
-              },
-            })
-          }
+    <InsetSection className={className} title={t("devicePage.sections.internet")}>
+      {isAdmin && !fixed && sharing.ready ? (
+        <InsetValueRow
+          label={t(exit ? "devicePage.exit.labelVia" : "devicePage.exit.label")}
+          onClick={() => setChooseOpen(true)}
+          value={value}
         />
-      </InsetRow>
-
-      <InsetRow>
-        <div className="min-w-0 flex-1">
-          <p className="text-[13.5px] font-medium">
-            {t("redesign.device.internetExit")}
-          </p>
-        </div>
-        {canManage ? (
-          <Select
-            items={[
-              { value: "__none", label: t("redesign.device.noExit") },
-              ...selectable.map((entry) => ({
-                value: entry.deviceId,
-                label: entry.hostname,
-              })),
-            ]}
-            onValueChange={(value) => {
-              if (!value) return
-              updateExit.mutate({
-                deviceId: device.id,
-                data: { deviceId: value === "__none" ? null : value },
-              })
-            }}
-            value={selected?.deviceId ?? "__none"}
-          >
-            <SelectTrigger
-              aria-label={t("redesign.device.internetExit")}
-              className="h-9 w-auto max-w-[60%] border-0 bg-transparent px-2 text-right text-[13.5px] shadow-none hover:bg-surface-2"
-              disabled={updateExit.isPending}
-              size="sm"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__none">{t("redesign.device.noExit")}</SelectItem>
-              {selectable.map((entry) => (
-                <SelectItem key={entry.deviceId} value={entry.deviceId}>
-                  {entry.hostname}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        ) : (
+      ) : (
+        <InsetSetting
+          hint={fixed ? t("devicePage.exit.sharerHint") : undefined}
+          label={t(exit ? "devicePage.exit.labelVia" : "devicePage.exit.label")}
+        >
           <span className="text-[13.5px] text-fg-2">
-            {selected?.hostname ?? t("redesign.device.noExit")}
+            {fixed ? t("devicePage.exit.directShort") : sharing.ready ? value : "…"}
           </span>
-        )}
-      </InsetRow>
+        </InsetSetting>
+      )}
+
+      {exit && sharing.ready ? (
+        <InsetRow className="flex-col items-stretch gap-3 py-4">
+          <ExitPath device={device} exit={exit} phase={phase} />
+          <div role="status">
+            <p className={cn("text-[14px] font-semibold", TONE[phase])}>
+              {t(`devicePage.exit.phase.${phase}.title`, {
+                ...names,
+                time: formatDateTimeShort(note?.checkedAt, i18n.language),
+                since: formatDateTimeShort(exit.lastSeenAt, i18n.language),
+              })}
+            </p>
+            <p className="mt-0.5 text-[13px] text-pretty text-fg-2">
+              {t(`devicePage.exit.phase.${phase}.text`, names)}
+            </p>
+          </div>
+          {canStep ? (
+            <div>
+              <Button
+                className="max-sm:h-11"
+                onClick={() => setStepOpen(true)}
+                size="sm"
+                variant={phase === "checked" ? "outline" : "default"}
+              >
+                {t(
+                  phase === "step"
+                    ? "devicePage.exit.showStep"
+                    : phase === "exitOffline"
+                      ? "devicePage.exit.showUndo"
+                      : phase === "checked"
+                        ? "devicePage.exit.checkAgain"
+                        : "devicePage.exit.howToCheck"
+                )}
+              </Button>
+            </div>
+          ) : phase === "unavailable" ? (
+            <Link
+              className="text-[13px] font-medium text-brand-text hover:underline"
+              href={`/devices/${device.id}/network`}
+            >
+              {t("devicePage.exit.changeMode")}
+            </Link>
+          ) : null}
+        </InsetRow>
+      ) : null}
+
+      {hidesHomes ? (
+        <InsetSetting
+          hint={t("devicePage.lan.hiddenHint")}
+          label={t("devicePage.lan.hiddenHere")}
+        >
+          <Link
+            className="inline-flex min-h-11 items-center text-[13px] font-medium text-brand-text hover:underline sm:min-h-0"
+            href={`/devices/${device.id}/network`}
+          >
+            {t("devicePage.open")}
+          </Link>
+        </InsetSetting>
+      ) : null}
+
+      <ExitUseDialog
+        device={device}
+        onOpenChange={setChooseOpen}
+        open={chooseOpen}
+        selectedId={exitId}
+        sharing={sharing}
+      />
+      {exit ? (
+        <ExitStepDialog
+          device={device}
+          exit={exit}
+          onChecked={() => {
+            remember(true)
+            setStepOpen(false)
+          }}
+          onOpenChange={setStepOpen}
+          onRan={() => remember(false)}
+          open={stepOpen}
+          phase={phase}
+          sharing={sharing}
+        />
+      ) : null}
     </InsetSection>
   )
 }

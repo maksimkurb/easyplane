@@ -17,5 +17,6 @@ export const SwitchNetworkAccessMode200NetworkCapabilitiesItemFeature = {
   dnsDomain: 'dnsDomain',
   portForwardComments: 'portForwardComments',
   instanceErrors: 'instanceErrors',
+  wireguardClients: 'wireguardClients',
   derp: 'derp',
 } as const;

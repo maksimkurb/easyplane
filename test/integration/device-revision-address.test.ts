@@ -228,14 +228,14 @@ describe("device revision address inheritance", () => {
     const response = await postRevision("a", {
       ...latest.config,
       virtualIpv4: devices.b!.virtualIpv4,
-      acceptRoutes: true,
+      acceptRoutes: false,
     });
     expect(response.statusCode).toBe(201);
 
     const created = (await revisions("a"))[0]!;
     expect(created.revision).toBeGreaterThan(latest.revision);
     expect(created.config.virtualIpv4).toBe(devices.a!.virtualIpv4);
-    expect(created.config.acceptRoutes).toBe(true);
+    expect(created.config.acceptRoutes).toBe(false);
     // The stale value is history, never a move request.
     expect((await getDevice("a")).virtualIpv4).toBe(devices.a!.virtualIpv4);
   });

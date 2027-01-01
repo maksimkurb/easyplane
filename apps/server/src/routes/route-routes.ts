@@ -5,8 +5,10 @@ import { z } from "zod";
 import { requireAuth, requireRole } from "../app/auth-hooks.js";
 import type { AppContext } from "../app/context.js";
 import {
+  answerLanAccessSchema,
   decideRouteSchema,
   deviceRouteSchema,
+  lanAccessSchema,
   paramsDeviceSchema,
   paramsNetworkSchema,
   paramsRouteSchema,
@@ -47,6 +49,64 @@ export function registerRouteRoutes(
         },
         request.params.networkId,
       );
+    },
+  );
+
+  const lanAccess = (
+    auth: ReturnType<typeof requireAuth>,
+    networkId: string,
+  ) =>
+    context.devices.getLanAccess(
+      {
+        orgId: auth.organisation.id,
+        userId: auth.user.id,
+        role: auth.user.role,
+      },
+      networkId,
+      // Last snapshot only: reading this must not start a probe.
+      new Map(
+        context.topology
+          .getSnapshot(networkId)
+          ?.observations.map((entry) => [entry.deviceId, entry.interfaceIpv4s]),
+      ),
+    );
+
+  typed.get(
+    "/api/networks/:networkId/lan-access",
+    {
+      schema: {
+        operationId: "getLanAccess",
+        tags: ["routes"],
+        params: paramsNetworkSchema,
+        response: { 200: lanAccessSchema },
+      },
+    },
+    async (request) => lanAccess(requireAuth(request), request.params.networkId),
+  );
+
+  typed.post(
+    "/api/networks/:networkId/lan-access",
+    {
+      schema: {
+        operationId: "answerLanAccess",
+        tags: ["routes"],
+        params: paramsNetworkSchema,
+        body: answerLanAccessSchema,
+        response: { 200: lanAccessSchema },
+      },
+    },
+    async (request) => {
+      const auth = requireRole(request, ["admin"]);
+      await context.devices.answerLanAccess(
+        {
+          orgId: auth.organisation.id,
+          userId: auth.user.id,
+          role: auth.user.role,
+        },
+        request.params.networkId,
+        request.body.deviceIds,
+      );
+      return lanAccess(auth, request.params.networkId);
     },
   );
 

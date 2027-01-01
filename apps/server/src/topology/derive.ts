@@ -166,6 +166,8 @@ export interface TopologyObservation {
   natType: string;
   tcpNatType: string;
   publicIps: string[];
+  /** Addresses of the device's own interfaces; not part of the topology API. */
+  interfaceIpv4s: string[];
   listeners: string[];
   events: string[];
   peers: RawPeerConnection[];
@@ -418,6 +420,9 @@ export function deriveTopology(
       natType: node.natType,
       tcpNatType: node.tcpNatType,
       publicIps: node.publicIps,
+      interfaceIpv4s: (input.info?.myNodeInfo?.ips?.interfaceIpv4s ?? []).map(
+        (address) => formatIpv4(address.addr >>> 0),
+      ),
       listeners: node.listeners,
       events: [...(input.info?.events ?? [])],
       peers: (input.info?.peers ?? [])
