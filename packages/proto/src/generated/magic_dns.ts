@@ -7,6 +7,7 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Route } from "./api_instance.js";
 import { Ipv4Addr } from "./common.js";
+import { DnsConfigRaw } from "./core_config.js";
 
 export const protobufPackage = "magic_dns";
 
@@ -34,6 +35,8 @@ export interface DnsRecordList {
 export interface UpdateDnsRecordRequest {
   zone: string;
   routes: Route[];
+  instanceId: string;
+  dns?: DnsConfigRaw | undefined;
 }
 
 export interface GetDnsRecordResponse {
@@ -282,7 +285,7 @@ export const DnsRecordList: MessageFns<DnsRecordList> = {
 };
 
 function createBaseUpdateDnsRecordRequest(): UpdateDnsRecordRequest {
-  return { zone: "", routes: [] };
+  return { zone: "", routes: [], instanceId: "", dns: undefined };
 }
 
 export const UpdateDnsRecordRequest: MessageFns<UpdateDnsRecordRequest> = {
@@ -292,6 +295,12 @@ export const UpdateDnsRecordRequest: MessageFns<UpdateDnsRecordRequest> = {
     }
     for (const v of message.routes) {
       Route.encode(v!, writer.uint32(18).fork()).join();
+    }
+    if (message.instanceId !== "") {
+      writer.uint32(26).string(message.instanceId);
+    }
+    if (message.dns !== undefined) {
+      DnsConfigRaw.encode(message.dns, writer.uint32(34).fork()).join();
     }
     return writer;
   },
@@ -323,6 +332,22 @@ export const UpdateDnsRecordRequest: MessageFns<UpdateDnsRecordRequest> = {
             }
 
             message.routes.push(Route.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.instanceId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.dns = DnsConfigRaw.decode(reader, reader.uint32());
             continue;
           }
         }

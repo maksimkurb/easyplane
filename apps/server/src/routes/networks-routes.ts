@@ -137,6 +137,10 @@ export function registerNetworkRoutes(
         request.params.networkId,
         request.body,
       );
+      const derpChanged =
+        network.derp.enabled !== before.derpEnabled ||
+        (network.derp.enabled &&
+          JSON.stringify(network.derp.urls) !== JSON.stringify(before.derpUrls));
       // MagicDNS, the rendezvous toggle and p2p_only are network-level
       // settings: flip them on every device. Peer URLs and secure mode are
       // compiled at push time, so no revision is created.
@@ -161,6 +165,7 @@ export function registerNetworkRoutes(
       }
       if (
         network.useRendezvous !== before.useRendezvous ||
+        derpChanged ||
         network.p2pOnly !== before.p2pOnly ||
         JSON.stringify(network.defaultConfig) !==
           JSON.stringify(before.defaultConfig)
@@ -171,9 +176,11 @@ export function registerNetworkRoutes(
           request.params.networkId,
           network.useRendezvous !== before.useRendezvous
             ? "rendezvous updated"
-            : network.p2pOnly !== before.p2pOnly
-              ? "p2p only updated"
-              : "network settings updated",
+            : derpChanged
+              ? "derp updated"
+              : network.p2pOnly !== before.p2pOnly
+                ? "p2p only updated"
+                : "network settings updated",
           context.revisions,
           {
             orgId: auth.organisation.id,
@@ -182,9 +189,11 @@ export function registerNetworkRoutes(
             note:
               network.useRendezvous !== before.useRendezvous
                 ? "rendezvous updated"
-                : network.p2pOnly !== before.p2pOnly
-                  ? "p2p only updated"
-                  : "network settings updated",
+                : derpChanged
+                  ? "derp updated"
+                  : network.p2pOnly !== before.p2pOnly
+                    ? "p2p only updated"
+                    : "network settings updated",
           },
         );
       }

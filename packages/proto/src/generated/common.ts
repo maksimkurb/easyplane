@@ -15,6 +15,7 @@ export enum CompressionAlgoPb {
   Invalid = 0,
   None = 1,
   Zstd = 2,
+  Lzo = 3,
   UNRECOGNIZED = -1,
 }
 
@@ -39,7 +40,7 @@ export enum SocketType {
   UNRECOGNIZED = -1,
 }
 
-export interface FlagsInConfig {
+export interface Flags {
   defaultProtocol: string;
   devName: string;
   enableEncryption: boolean;
@@ -94,7 +95,11 @@ export interface FlagsInConfig {
   encryptionAlgorithm: string;
   /** disable symmetric nat hole punching, treat symmetric as cone when enabled */
   disableSymHolePunching: boolean;
-  /** tld dns zone for magic dns */
+  /**
+   * tld dns zone for magic dns
+   *
+   * @deprecated
+   */
   tldDnsZone: string;
   p2pOnly: boolean;
   disableTcpHolePunching: boolean;
@@ -111,7 +116,17 @@ export interface FlagsInConfig {
    * applied via setsockopt. Requires CAP_NET_ADMIN; silently ignored on
    * non-Linux platforms.
    */
-  socketMark?: number | undefined;
+  socketMark?:
+    | number
+    | undefined;
+  /**
+   * Prefer direct credential peers that already relay to a destination over
+   * advertising another direct edge to the same destination.
+   */
+  preferPeerRelay: boolean;
+  enableUdpFec: boolean;
+  enableUdpFecKcp: boolean;
+  enableUdpFecQuic: boolean;
 }
 
 export interface RpcDescriptor {
@@ -256,12 +271,17 @@ export interface PeerFeatureFlag {
   needP2p: boolean;
   disableP2p: boolean;
   ipv6PublicAddrProvider: boolean;
+  overlayOwnerPeerId?: number | undefined;
+  disableRelayData: boolean;
 }
 
 export interface PortForwardConfigPb {
   bindAddr?: SocketAddr | undefined;
   dstAddr?: SocketAddr | undefined;
   socketType: SocketType;
+  comment?: string | undefined;
+  bindScopeId: number;
+  dstScopeId: number;
 }
 
 export interface ProxyDstInfo {
@@ -278,7 +298,15 @@ export interface SecureModeConfig {
   localPublicKey?: string | undefined;
 }
 
-function createBaseFlagsInConfig(): FlagsInConfig {
+/**
+ * Collection wrappers preserve omitted versus explicitly empty input.
+ * The items field number and wire type are part of the configuration contract.
+ */
+export interface RepeatedString {
+  items: string[];
+}
+
+function createBaseFlags(): Flags {
   return {
     defaultProtocol: "",
     devName: "",
@@ -322,11 +350,15 @@ function createBaseFlagsInConfig(): FlagsInConfig {
     disableRelayData: false,
     enableUdpBroadcastRelay: false,
     socketMark: undefined,
+    preferPeerRelay: false,
+    enableUdpFec: false,
+    enableUdpFecKcp: false,
+    enableUdpFecQuic: false,
   };
 }
 
-export const FlagsInConfig: MessageFns<FlagsInConfig> = {
-  encode(message: FlagsInConfig, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+export const Flags: MessageFns<Flags> = {
+  encode(message: Flags, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.defaultProtocol !== "") {
       writer.uint32(10).string(message.defaultProtocol);
     }
@@ -459,10 +491,22 @@ export const FlagsInConfig: MessageFns<FlagsInConfig> = {
     if (message.socketMark !== undefined) {
       writer.uint32(344).uint32(message.socketMark);
     }
+    if (message.preferPeerRelay !== false) {
+      writer.uint32(352).bool(message.preferPeerRelay);
+    }
+    if (message.enableUdpFec !== false) {
+      writer.uint32(360).bool(message.enableUdpFec);
+    }
+    if (message.enableUdpFecKcp !== false) {
+      writer.uint32(368).bool(message.enableUdpFecKcp);
+    }
+    if (message.enableUdpFecQuic !== false) {
+      writer.uint32(376).bool(message.enableUdpFecQuic);
+    }
     return writer;
   },
 
-  decode(input: BinaryReader | Uint8Array, length?: number): FlagsInConfig {
+  decode(input: BinaryReader | Uint8Array, length?: number): Flags {
     const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
     const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
     if (previousRecursionDepth >= 100) {
@@ -471,7 +515,7 @@ export const FlagsInConfig: MessageFns<FlagsInConfig> = {
     (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
     try {
       const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseFlagsInConfig();
+      const message = createBaseFlags();
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
@@ -809,6 +853,38 @@ export const FlagsInConfig: MessageFns<FlagsInConfig> = {
             }
 
             message.socketMark = reader.uint32();
+            continue;
+          }
+          case 44: {
+            if (tag !== 352) {
+              break;
+            }
+
+            message.preferPeerRelay = reader.bool();
+            continue;
+          }
+          case 45: {
+            if (tag !== 360) {
+              break;
+            }
+
+            message.enableUdpFec = reader.bool();
+            continue;
+          }
+          case 46: {
+            if (tag !== 368) {
+              break;
+            }
+
+            message.enableUdpFecKcp = reader.bool();
+            continue;
+          }
+          case 47: {
+            if (tag !== 376) {
+              break;
+            }
+
+            message.enableUdpFecQuic = reader.bool();
             continue;
           }
         }
@@ -2180,6 +2256,8 @@ function createBasePeerFeatureFlag(): PeerFeatureFlag {
     needP2p: false,
     disableP2p: false,
     ipv6PublicAddrProvider: false,
+    overlayOwnerPeerId: undefined,
+    disableRelayData: false,
   };
 }
 
@@ -2217,6 +2295,12 @@ export const PeerFeatureFlag: MessageFns<PeerFeatureFlag> = {
     }
     if (message.ipv6PublicAddrProvider !== false) {
       writer.uint32(88).bool(message.ipv6PublicAddrProvider);
+    }
+    if (message.overlayOwnerPeerId !== undefined) {
+      writer.uint32(112).uint32(message.overlayOwnerPeerId);
+    }
+    if (message.disableRelayData !== false) {
+      writer.uint32(104).bool(message.disableRelayData);
     }
     return writer;
   },
@@ -2322,6 +2406,22 @@ export const PeerFeatureFlag: MessageFns<PeerFeatureFlag> = {
             message.ipv6PublicAddrProvider = reader.bool();
             continue;
           }
+          case 14: {
+            if (tag !== 112) {
+              break;
+            }
+
+            message.overlayOwnerPeerId = reader.uint32();
+            continue;
+          }
+          case 13: {
+            if (tag !== 104) {
+              break;
+            }
+
+            message.disableRelayData = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2336,7 +2436,7 @@ export const PeerFeatureFlag: MessageFns<PeerFeatureFlag> = {
 };
 
 function createBasePortForwardConfigPb(): PortForwardConfigPb {
-  return { bindAddr: undefined, dstAddr: undefined, socketType: 0 };
+  return { bindAddr: undefined, dstAddr: undefined, socketType: 0, comment: undefined, bindScopeId: 0, dstScopeId: 0 };
 }
 
 export const PortForwardConfigPb: MessageFns<PortForwardConfigPb> = {
@@ -2349,6 +2449,15 @@ export const PortForwardConfigPb: MessageFns<PortForwardConfigPb> = {
     }
     if (message.socketType !== 0) {
       writer.uint32(24).int32(message.socketType);
+    }
+    if (message.comment !== undefined) {
+      writer.uint32(34).string(message.comment);
+    }
+    if (message.bindScopeId !== 0) {
+      writer.uint32(40).uint32(message.bindScopeId);
+    }
+    if (message.dstScopeId !== 0) {
+      writer.uint32(48).uint32(message.dstScopeId);
     }
     return writer;
   },
@@ -2388,6 +2497,30 @@ export const PortForwardConfigPb: MessageFns<PortForwardConfigPb> = {
             }
 
             message.socketType = reader.int32() as any;
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.comment = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.bindScopeId = reader.uint32();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.dstScopeId = reader.uint32();
             continue;
           }
         }
@@ -2502,6 +2635,52 @@ export const SecureModeConfig: MessageFns<SecureModeConfig> = {
             }
 
             message.localPublicKey = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseRepeatedString(): RepeatedString {
+  return { items: [] };
+}
+
+export const RepeatedString: MessageFns<RepeatedString> = {
+  encode(message: RepeatedString, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.items) {
+      writer.uint32(10).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RepeatedString {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRepeatedString();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.items.push(reader.string());
             continue;
           }
         }

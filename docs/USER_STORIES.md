@@ -43,7 +43,7 @@ Roles: **Admin**, **Member** (manages own devices/invites), **Viewer** (read-onl
 - **M1** As an Admin I enable/disable MagicDNS per network and set the zone; hostnames are unique per network, renameable; resolved names/IPs are shown; a client resolves a name (e2e).
 
 ## Routes (M2, implemented; revocation limits are documented)
-- **R1** As a Device owner/Admin I request subnet routes / exit node; they stay pending until approved; only approved routes are pushed.
+- **R1** As a Device owner/Admin I request subnet routes / exit node; a member's request stays pending until an admin approves it, an admin's request is approved at once; only approved routes are pushed.
 - **R2** As an Admin I see routes devices actually report (CollectNetworkInfo) that are unapproved, flagged, with an honest note on what can/cannot be revoked remotely (e.g. file-configured instances are read-only).
 
 ## Topology (M3, implemented — see docs/REALTIME.md for the exact mapping and limits)

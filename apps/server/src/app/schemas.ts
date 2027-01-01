@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+import { CLIENT_FEATURES, type ClientFeature } from "../domain/client-features.js";
+import { DERP_BLOCKER_CODES, MAX_DERP_URLS } from "../domain/derp.js";
+
 export const roleSchema = z.enum(["admin", "member", "viewer"]);
 /**
  * Inline enums (no shared constant): zod-to-openapi + orval otherwise emit the
@@ -32,6 +35,57 @@ export const orgSchema = z.object({
   id: z.string(),
   name: z.string(),
   slug: z.string(),
+});
+
+/** One entry per client feature (see `domain/client-features.ts`). */
+const deviceCapabilitiesSchema = z.array(
+  z.object({
+    feature: z.enum(CLIENT_FEATURES),
+    /** `unknown` (version not reported) is never treated as supported. */
+    status: z.enum(["supported", "unsupported", "unknown"]),
+    requiredVersion: z.string(),
+    reason: z
+      .enum([
+        "version_too_old",
+        "version_unknown",
+        "capability_missing",
+        "capability_unknown",
+      ])
+      .nullable(),
+  }),
+);
+
+const networkCapabilitiesSchema = z.array(
+  z.object({
+    feature: z.enum(CLIENT_FEATURES),
+    available: z.boolean(),
+    requiredVersion: z.string(),
+    /** Approved devices that do not support it, with their reported version. */
+    blockedBy: z.array(
+      z.object({
+        deviceId: z.string(),
+        hostname: z.string(),
+        version: z.string(),
+        status: z.enum(["unsupported", "unknown"]),
+      }),
+    ),
+  }),
+);
+
+export const networkDerpSchema = z.object({
+  enabled: z.boolean(),
+  urls: z.array(z.string()),
+  /** Servers of this deployment, used when DERP is enabled without URLs. */
+  suggestedUrls: z.array(z.string()),
+  /** Why DERP cannot be switched on now; empty means it can. */
+  blockers: z.array(
+    z.object({
+      code: z.enum(DERP_BLOCKER_CODES),
+      deviceId: z.string().nullable(),
+      subject: z.string().nullable(),
+      version: z.string().nullable(),
+    }),
+  ),
 });
 
 export const networkCountsSchema = z.object({
@@ -94,7 +148,7 @@ export const portForwardSchema = z.object({
   bindPort: portSchema,
   dstIp: ipv4Schema,
   dstPort: portSchema,
-  /** Panel-only label; never sent to EasyTier. */
+  /** Sent as the forward's comment to clients that support it. */
   label: z.string().nullable(),
 });
 
@@ -106,12 +160,12 @@ export const deviceNetworkSettingsSchema = z.object({
   portForwards: z.array(portForwardSchema),
   socks5: z.object({ enabled: z.boolean(), port: z.number().int().nullable() }),
   /** Fields this EasyTier build can apply and report back. */
-  supported: z.object({
-    relayData: z.boolean(),
-    compression: z.boolean(),
-    portForwards: z.boolean(),
-    socks5: z.boolean(),
-  }),
+  supported: z.object(
+    Object.fromEntries(CLIENT_FEATURES.map((feature) => [feature, z.boolean()])) as Record<
+      ClientFeature,
+      z.ZodBoolean
+    >,
+  ),
   connection: z.object({
     isHub: z.boolean(),
     listenPort: z.number().int().nullable(),
@@ -230,6 +284,8 @@ export const networkSchema = z.object({
   policyMode: z.enum(["open", "rules", "json"]),
   useRendezvous: z.boolean(),
   p2pOnly: z.boolean(),
+  capabilities: networkCapabilitiesSchema,
+  derp: networkDerpSchema,
   /** Effective network defaults for the inheritable EasyTier settings. */
   networkSettings: networkSettingsSchema,
   access: networkAccessSchema,
@@ -271,6 +327,8 @@ export const deviceSchema = z.object({
   magicDnsZone: z.string(),
   magicDnsEnabled: z.boolean(),
   easytierVersion: z.string(),
+  /** Version-dependent features of this client build. */
+  capabilities: deviceCapabilitiesSchema,
   os: z.object({
     type: z.string(),
     version: z.string(),
@@ -330,6 +388,8 @@ export const deviceSchema = z.object({
   appliedAt: z.string().nullable(),
   lastPushAt: z.string().nullable(),
   lastPushError: z.string().nullable(),
+  /** Why EasyTier stopped this network on the device; null while it runs. */
+  instanceError: z.string().nullable(),
   lastSeenAt: z.string().nullable(),
   approvedAt: z.string().nullable(),
   blockedAt: z.string().nullable(),
@@ -488,6 +548,14 @@ export const patchNetworkSchema = z
     magicDnsZone: z.string().min(3).max(200).optional(),
     /** Dial the bundled rendezvous node from every device in this network. */
     useRendezvous: z.boolean().optional(),
+    /** DERP servers; enabling is refused while `derp.blockers` is not empty. */
+    derp: z
+      .object({
+        enabled: z.boolean().optional(),
+        urls: z.array(z.string().min(1).max(512)).max(MAX_DERP_URLS).optional(),
+      })
+      .strict()
+      .optional(),
     /** Push `p2p_only` to every device (advanced; disables relay fallback). */
     p2pOnly: z.boolean().optional(),
     /** Inheritable EasyTier settings; existing devices follow unless overridden. */

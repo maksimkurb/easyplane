@@ -15,6 +15,9 @@ export interface HeartbeatSnapshot {
   hostname: string;
   reportTime: string;
   runningNetworkInstances: string[];
+  /** Instances that stopped with an error (reported since 2.7.0). */
+  failedNetworkInstances: string[];
+  supportPortForwardComments: boolean;
   deviceOs: web.DeviceOsInfo;
   supportConfigSource: boolean;
 }
@@ -108,6 +111,8 @@ export class ManagedClient extends EventEmitter<ManagedClientEvents> {
       hostname: request.hostname,
       reportTime: request.reportTime,
       runningNetworkInstances: request.runningNetworkInstances.map(protoToUuid),
+      failedNetworkInstances: request.failedNetworkInstances.map(protoToUuid),
+      supportPortForwardComments: request.supportPortForwardComments,
       deviceOs: request.deviceOs ?? { osType: "", version: "", distribution: "" },
       supportConfigSource: request.supportConfigSource,
     };

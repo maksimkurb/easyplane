@@ -5,6 +5,8 @@ import { credentialPublicKey } from "../security/credential-keys.js";
 import { managedCredentialsMatch } from "./credentials.js";
 import { vpnPortalConfigMatches, describeVpnPortalMismatch } from "./wireguard.js";
 import { cidrPrefix, parseIpv4 } from "./ip.js";
+import { ALL_FEATURES_SUPPORTED, type ConfigFeatureSupport } from "./client-features.js";
+import { DEFAULT_MAGIC_DNS_ZONE } from "./magic-dns.js";
 import { sameExitNodeList } from "./exit-nodes.js";
 import { canonicalAcl } from "./policy/canonical.js";
 import { z } from "zod";
@@ -20,8 +22,8 @@ export const compressionAlgoSchema = z.enum(["none", "zstd"]);
 export type CompressionAlgo = z.infer<typeof compressionAlgoSchema>;
 
 /**
- * One EasyTier port forward. `label` is panel-only metadata: EasyTier gets the
- * bind/destination pair and the protocol, the label never leaves the panel.
+ * One EasyTier port forward. Clients that support it get `label` as the
+ * forward's `comment`; it never takes part in the drift comparison.
  */
 export const portForwardSchema = z
   .object({
@@ -157,24 +159,6 @@ export function normalizeDesiredConfig(
   return desiredConfigSchema.parse(merged);
 }
 
-export interface ConfigFeatureSupport {
-  /** `disable_relay_data` is reported and applied by the client. */
-  relayData: boolean;
-  /** `data_compress_algo` is reported back by the client (>= 2.7.0). */
-  compression: boolean;
-  /** `port_forwards` are reported back by the client. */
-  portForwards: boolean;
-  /** `enable_socks5` / `socks5_port` are reported back by the client. */
-  socks5: boolean;
-}
-
-export const ALL_FEATURES_SUPPORTED: ConfigFeatureSupport = {
-  relayData: true,
-  compression: true,
-  portForwards: true,
-  socks5: true,
-};
-
 export interface BuildNetworkConfigOptions {
   networkId: string;
   deviceId: string;
@@ -206,6 +190,8 @@ export interface BuildNetworkConfigOptions {
   ipv4Cidr: string;
   /** Network-level MagicDNS switch (authoritative). */
   magicDnsEnabled?: boolean;
+  /** Domain MagicDNS answers in (`dns.domain`); older clients use `et.net.`. */
+  magicDnsZone?: string;
   /** Approved subnet CIDRs this device proxies. */
   proxyCidrs?: string[];
   /** Approved exit-node mode. */
@@ -293,8 +279,12 @@ export function buildNetworkConfig(
     acl: options.acl,
   });
 
+  const support = options.support ?? ALL_FEATURES_SUPPORTED;
   return {
     ...base,
+    ...(support.dnsDomain && options.magicDnsEnabled && options.magicDnsZone
+      ? { dns: { domain: options.magicDnsZone } }
+      : {}),
     ...(options.managedCredentials !== undefined
       ? { managedCredentials: options.managedCredentials }
       : {}),
@@ -310,10 +300,10 @@ export function buildNetworkConfig(
       : {}),
     ...(options.p2pOnly !== undefined ? { p2pOnly: options.p2pOnly } : {}),
     // EasyTier defaults relaying to on, so `false` is the explicit signal.
-    ...((options.support ?? ALL_FEATURES_SUPPORTED).relayData
+    ...(support.relayData
       ? { disableRelayData: !options.stored.relayData }
       : {}),
-    ...((options.support ?? ALL_FEATURES_SUPPORTED).compression
+    ...(support.compression
       ? {
           dataCompressAlgo:
             options.stored.dataCompressAlgo === "zstd"
@@ -321,12 +311,12 @@ export function buildNetworkConfig(
               : common.CompressionAlgoPb.None,
         }
       : {}),
-    ...((options.support ?? ALL_FEATURES_SUPPORTED).socks5
+    ...(support.socks5
       ? options.stored.socks5Enabled && options.stored.socks5Port !== undefined
         ? { enableSocks5: true, socks5Port: options.stored.socks5Port }
         : { enableSocks5: false }
       : {}),
-    ...((options.support ?? ALL_FEATURES_SUPPORTED).portForwards
+    ...(support.portForwards
       ? {
           portForwards: options.stored.portForwards.map((forward) => ({
             proto: forward.proto,
@@ -334,6 +324,9 @@ export function buildNetworkConfig(
             bindPort: forward.bindPort,
             dstIp: forward.dstIp,
             dstPort: forward.dstPort,
+            ...(support.portForwardComments && forward.label
+              ? { comment: forward.label }
+              : {}),
           })),
         }
       : {}),
@@ -351,8 +344,8 @@ export function buildNetworkConfig(
 }
 
 /**
- * Compares port forwards as a set: the client may reorder them, and panel-only
- * labels never reach the client.
+ * Compares port forwards as a set: the client may reorder them. Comments are
+ * cosmetic and deliberately ignored.
  */
 function portForwardKey(forward: manage.PortForwardConfig): string {
   return [
@@ -372,6 +365,10 @@ export function samePortForwards(
   const rightKeys = (right ?? []).map(portForwardKey).sort();
   if (leftKeys.length !== rightKeys.length) return false;
   return leftKeys.every((key, index) => key === rightKeys[index]);
+}
+
+function dnsDomain(config: manage.NetworkConfig): string {
+  return (config.dns?.domain ?? DEFAULT_MAGIC_DNS_ZONE).toLowerCase().replace(/\.$/, "");
 }
 
 /**
@@ -407,6 +404,11 @@ export function configMatchesDesired(
     return false;
   }
   if (Boolean(remote.enableMagicDns) !== Boolean(desired.enableMagicDns)) {
+    return false;
+  }
+  // Only meaningful while MagicDNS is on; without a domain the client answers
+  // in EasyTier's default one, so an unset value is not drift.
+  if (support.dnsDomain && desired.enableMagicDns && dnsDomain(remote) !== dnsDomain(desired)) {
     return false;
   }
   if (Boolean(remote.enableExitNode) !== Boolean(desired.enableExitNode)) {
@@ -572,6 +574,9 @@ export function describeConfigMismatch(
     Boolean(desired.proxyForwardBySystem),
   );
   check("enableMagicDns", Boolean(remote.enableMagicDns), Boolean(desired.enableMagicDns));
+  if (support.dnsDomain && desired.enableMagicDns) {
+    check("dns.domain", dnsDomain(remote), dnsDomain(desired));
+  }
   check("enableExitNode", Boolean(remote.enableExitNode), Boolean(desired.enableExitNode));
   if (desired.mtu !== undefined) {
     check("mtu", remote.mtu ?? 1380, desired.mtu);

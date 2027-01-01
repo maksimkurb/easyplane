@@ -80,6 +80,7 @@ export interface RevisionSnapshotInput {
     magicDnsEnabled: boolean;
     p2pOnly: boolean;
     useRendezvous: boolean;
+    secureMode?: boolean;
     secretRotatedAt?: Date | string | null;
   };
   device: {
@@ -165,7 +166,9 @@ export function buildRevisionSnapshot(
     magicDns: input.network.magicDnsEnabled,
     p2pOnly: input.p2pOnly ?? input.network.p2pOnly,
     secureMode:
-      input.network.useRendezvous || input.network.accessMode === "credentials",
+      input.network.secureMode === true ||
+      input.network.useRendezvous ||
+      input.network.accessMode === "credentials",
     acl: canonicalAcl(input.acl) || null,
     wireGuardPortal: input.wireGuardPortal
       ? {

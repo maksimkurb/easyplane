@@ -27,9 +27,24 @@ export interface HeartbeatRequest {
   runningNetworkInstances: UUID[];
   deviceOs?: DeviceOsInfo | undefined;
   supportConfigSource: boolean;
+  failedNetworkInstances: UUID[];
+  supportHeartbeatPolicy: boolean;
+  /**
+   * Supports explicit manual mode patches and typed empty-manual readback.
+   * Older peers silently ignore unknown patch fields; missing means false.
+   */
+  supportManualRoutesPatch: boolean;
+  /** True advertises DNS PatchConfig support. Offline metadata leaves it unset. */
+  supportDnsConfigPatch?:
+    | boolean
+    | undefined;
+  /** GetConfig returns saved port-forward comments; older peers omit this bit. */
+  supportPortForwardComments: boolean;
 }
 
 export interface HeartbeatResponse {
+  heartbeatIntervalMs?: number | undefined;
+  heartbeatTimeoutMs?: number | undefined;
 }
 
 export interface GetFeatureRequest {
@@ -118,6 +133,11 @@ function createBaseHeartbeatRequest(): HeartbeatRequest {
     runningNetworkInstances: [],
     deviceOs: undefined,
     supportConfigSource: false,
+    failedNetworkInstances: [],
+    supportHeartbeatPolicy: false,
+    supportManualRoutesPatch: false,
+    supportDnsConfigPatch: undefined,
+    supportPortForwardComments: false,
   };
 }
 
@@ -149,6 +169,21 @@ export const HeartbeatRequest: MessageFns<HeartbeatRequest> = {
     }
     if (message.supportConfigSource !== false) {
       writer.uint32(72).bool(message.supportConfigSource);
+    }
+    for (const v of message.failedNetworkInstances) {
+      UUID.encode(v!, writer.uint32(82).fork()).join();
+    }
+    if (message.supportHeartbeatPolicy !== false) {
+      writer.uint32(88).bool(message.supportHeartbeatPolicy);
+    }
+    if (message.supportManualRoutesPatch !== false) {
+      writer.uint32(96).bool(message.supportManualRoutesPatch);
+    }
+    if (message.supportDnsConfigPatch !== undefined) {
+      writer.uint32(104).bool(message.supportDnsConfigPatch);
+    }
+    if (message.supportPortForwardComments !== false) {
+      writer.uint32(112).bool(message.supportPortForwardComments);
     }
     return writer;
   },
@@ -238,6 +273,46 @@ export const HeartbeatRequest: MessageFns<HeartbeatRequest> = {
             message.supportConfigSource = reader.bool();
             continue;
           }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.failedNetworkInstances.push(UUID.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.supportHeartbeatPolicy = reader.bool();
+            continue;
+          }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.supportManualRoutesPatch = reader.bool();
+            continue;
+          }
+          case 13: {
+            if (tag !== 104) {
+              break;
+            }
+
+            message.supportDnsConfigPatch = reader.bool();
+            continue;
+          }
+          case 14: {
+            if (tag !== 112) {
+              break;
+            }
+
+            message.supportPortForwardComments = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -252,11 +327,17 @@ export const HeartbeatRequest: MessageFns<HeartbeatRequest> = {
 };
 
 function createBaseHeartbeatResponse(): HeartbeatResponse {
-  return {};
+  return { heartbeatIntervalMs: undefined, heartbeatTimeoutMs: undefined };
 }
 
 export const HeartbeatResponse: MessageFns<HeartbeatResponse> = {
-  encode(_: HeartbeatResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+  encode(message: HeartbeatResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.heartbeatIntervalMs !== undefined) {
+      writer.uint32(8).uint32(message.heartbeatIntervalMs);
+    }
+    if (message.heartbeatTimeoutMs !== undefined) {
+      writer.uint32(16).uint32(message.heartbeatTimeoutMs);
+    }
     return writer;
   },
 
@@ -273,6 +354,22 @@ export const HeartbeatResponse: MessageFns<HeartbeatResponse> = {
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.heartbeatIntervalMs = reader.uint32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.heartbeatTimeoutMs = reader.uint32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;

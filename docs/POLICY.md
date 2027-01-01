@@ -254,7 +254,7 @@ what the panel guarantees.
 | subnet routes (`--advertise-routes`) | approved `device_routes` -> `proxy_cidrs` on the router; `routes` + `enable_manual_routes` on clients that accept routes; `Forward` chain | **approximated** (explicit approval instead of Tailscale's auto-approvers; forward chain is default-drop, so a `cidr:` statement is required to use the route) |
 | device posture, app connectors, tailnet lock, node attributes, SSH, auto-approvers, `grant` | — | **unsupported** (no equivalent primitive) |
 | ACL tests / "can A reach B" | evaluator over the compiled ACL (same matcher), plus an unsaved-document preview | clean (M2) |
-| MagicDNS zones/records | per-network switch + names; zone is a client-side flag (see §5) | **partially unsupported** (zone cannot be pushed) |
+| MagicDNS zones/records | per-network switch + names; the zone is pushed to clients >= 2.7.1 (see §5) | **partially unsupported** (no custom records) |
 | managed credentials (`ManagedCredentialConfig`) | nothing yet; EasyPlane enrols everything through invites | **unsupported in M2** (credentials are for instances that join without the network secret; issuing them is an M4 import/credential feature) |
 
 ### What is genuinely enforced [verified]
@@ -305,9 +305,9 @@ Facts from the sources:
   `<hostname>.<tld_dns_zone>` with each peer's virtual IPv4, builds the zone
   from `flags.tld_dns_zone` (default `et.net.`), and every peer's hostname
   becomes a record (`update_dns_records`).
-- `tld_dns_zone` exists only in `FlagsInConfig` / CLI `--tld-dns-zone`. There is
-  **no** field for it in `NetworkConfig`, and `gen_config` builds flags from
-  defaults. [source]
+- Up to 2.7.0 `tld_dns_zone` exists only as a client flag (`--tld-dns-zone`);
+  `NetworkConfig` has no usable field for it. Since 2.7.1 `NetworkConfig.dns`
+  carries the domain. [source]
 
 Therefore:
 
@@ -319,11 +319,9 @@ Therefore:
   service (sanitise, then `-2`, `-3`, …) and by a unique index on
   `lower(dns_name)` per network; renaming uses
   `PUT /api/devices/:id/hostname` and is pushed as the EasyTier hostname.
-- The **zone** is a naming/UI setting. A config-server-managed instance always
-  serves `et.net.`, because the zone cannot be pushed. The panel warns when a
-  network zone differs from `et.net.` and tells the operator the client-side
-  `--tld-dns-zone <zone>` flag that a *locally run* instance would need.
-  Claiming otherwise would be dishonest.
+- The **zone** is pushed as `dns.domain` to clients >= 2.7.1. An older client
+  always serves `et.net.`; the network's `capabilities` (`dnsDomain`) names the
+  devices concerned. [source, not run against a real 2.7 client]
 - EasyTier clients configure their system resolver only where the platform
   allows it; in containers `/etc/resolv.conf` was left untouched, so the
   conformance assertion queries the resolver's fake IP `100.100.100.101`
@@ -383,8 +381,11 @@ Workflow:
 1. A member (or admin) requests `subnet 192.168.77.0/24` or `exit_node` for a
    device (`POST /api/devices/:id/routes`). Subnet requests are validated
    (IPv4 CIDR with prefix 0-32, no overlap with the overlay or other requests;
-   `0.0.0.0/0` is rejected — use the exit-node kind). **pending**. Such a row has
-   `source = panel`.
+   `0.0.0.0/0` is rejected — use the exit-node kind). A new row has
+   `source = panel`. A member's request stays **pending**; an admin's request is
+   approved in the same call, through the decision path of step 3. Repeating a
+   request returns an approved row unchanged and reuses a pending one, keeping
+   its source (an admin's request approves it).
 2. A device can instead **declare** its own routes in its persisted config
    (see §7.1). The panel turns the declaration into a pending row with
    `source = device_declared`. Both sources share one table and the same
@@ -531,7 +532,7 @@ a device that cannot edit its own config.
 | `POST /api/user-groups/:id/members`, `DELETE …/members/:email` | admin | manual membership |
 | `PUT /api/devices/:id/owner` | admin | owner for `group:` subjects |
 | `GET /api/networks/:id/routes` | any | requests, approvals, reports (`source`, `lastDeclaredAt`, `advertised` per row) |
-| `GET/POST /api/devices/:id/routes` | any / member+ | list / request (`source = panel`) |
+| `GET/POST /api/devices/:id/routes` | any / member+ | list / request (`source = panel`; an admin's request is approved at once) |
 | `POST /api/routes/:id/decision` | admin | approve/reject; pushes every approved device |
 
 Audit actions: `policy.version_created`, `policy.mode_changed`,

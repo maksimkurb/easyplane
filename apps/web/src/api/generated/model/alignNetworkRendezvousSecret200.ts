@@ -6,7 +6,9 @@
  * OpenAPI spec version: 0.3.0-M3
  */
 import type { AlignNetworkRendezvousSecret200Access } from './alignNetworkRendezvousSecret200Access';
+import type { AlignNetworkRendezvousSecret200CapabilitiesItem } from './alignNetworkRendezvousSecret200CapabilitiesItem';
 import type { AlignNetworkRendezvousSecret200DefaultConfig } from './alignNetworkRendezvousSecret200DefaultConfig';
+import type { AlignNetworkRendezvousSecret200Derp } from './alignNetworkRendezvousSecret200Derp';
 import type { AlignNetworkRendezvousSecret200DeviceCounts } from './alignNetworkRendezvousSecret200DeviceCounts';
 import type { AlignNetworkRendezvousSecret200NetworkSettings } from './alignNetworkRendezvousSecret200NetworkSettings';
 import type { AlignNetworkRendezvousSecret200PeerPlan } from './alignNetworkRendezvousSecret200PeerPlan';
@@ -29,6 +31,8 @@ export type AlignNetworkRendezvousSecret200 = {
   policyMode: AlignNetworkRendezvousSecret200PolicyMode;
   useRendezvous: boolean;
   p2pOnly: boolean;
+  capabilities: AlignNetworkRendezvousSecret200CapabilitiesItem[];
+  derp: AlignNetworkRendezvousSecret200Derp;
   networkSettings: AlignNetworkRendezvousSecret200NetworkSettings;
   access: AlignNetworkRendezvousSecret200Access;
   rendezvous: AlignNetworkRendezvousSecret200Rendezvous;

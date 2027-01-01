@@ -5,12 +5,15 @@ Rust code and is not a fork of `easytier-web`. This page records exactly which
 client versions have been exercised, what the compatibility contract is, and how
 to move to a new upstream ref.
 
-Pinned reference:
+Two references, on purpose:
 
 ```
-commit  81487c363a56779e745eae927e130a813535c71e   (2026-08-24)
-version 2.6.4-81487c36
+tested client   81487c363a56779e745eae927e130a813535c71e   2.6.4-81487c36 (2026-08-24)
+protobuf files  2d5d1c9ee8538dbed4e3111f4f19e73a279a7d3c   v2.7.2         (2026-12-23)
 ```
+
+The protobuf files are newer than the tested client so that the panel can use
+2.7 features. The conformance suite has **not** been run against 2.7.x.
 
 ## Tested versions
 
@@ -19,7 +22,7 @@ version 2.6.4-81487c36
 | `easytier-core 2.6.4-81487c36` | built from the pinned commit by `scripts/build-test-client.sh` (real upstream code, unmodified) | `ws`, `wss`, `tcp`, `udp` | full conformance suite green |
 | `easytier-core 2.6.4-81487c36 --secure-mode` | same binary | `ws`, `udp` | Noise handshake mandatory; green |
 | same binary, `GetFeature.support_encryption=false` | test server option | `ws` | legacy plain path; green |
-| official `v2.6.4` release tag (`8428a89d`, 2026-05-12) | **not used** | — | different commit than the pin, so not byte-identical; it predates `disable_relay_data` |
+| official `v2.6.4` release tag (`8428a89d`, 2026-05-12) | **not used** | — | different commit than the pin, so not byte-identical. It has `disable_relay_data` (added in 2.6.3) |
 | official `v2.7.0` (`8b7f1f01`, 2026-10-05) | `easytier/easytier:v2.7.0` (rendezvous node only) | `tcp` | manual lab: pinned leaves connect through it with private mode + secure mode, relay OFF drops data and relay ON passes it; healthcheck verified. The automated conformance node uses the **pinned** build instead. **Not** a panel config-server support statement |
 | Android app / JNI (`easytier-android-jni`) | same upstream web-client code path | — | **source-level only**; not exercised in CI (no device) |
 
@@ -34,8 +37,8 @@ host behind a subnet router in both directions, ending with a compiler-produced
 policy applied through the API).
 
 The **bundled rendezvous node** is the one deliberate exception to "one pinned
-binary": the deployment compose runs `easytier/easytier:v2.7.0` because the
-official `v2.6.4` image predates `disable_relay_data`. The conformance suite
+binary": the deployment compose runs the official `easytier/easytier:v2.7.0`
+image. The conformance suite
 starts the rendezvous node from the **pinned** build instead, so the behaviour
 claimed in PROTOCOL.md §14 is verified on the exact commit. If you need
 byte-identical deployments, build an image from the pin and set
@@ -47,11 +50,14 @@ pinned client.
 The wire protocol is tolerant by design: unknown protobuf fields are ignored on
 both sides, and method indexes have been stable since 2.6.x. In practice:
 
-- **Tested**: only the pinned commit above. Treat it as the support statement.
+- **Tested**: only the client commit above. Treat it as the support statement.
 - **Likely compatible**: other 2.6.x clients that keep
   `WebServerService`/`WebClientService`, the 16-byte peer-manager header, the
   web-secure Noise handshake and the RPC framing unchanged.
-- **Unknown**: 2.7+/3.x until the conformance suite is re-run against them.
+- **Supported from the sources, not conformance-tested**: 2.7.0 – 2.7.2. No
+  field the panel uses was renumbered or removed and no RPC of
+  `web.proto`/`api_manage.proto`/`api_instance.proto` changed.
+- **Unknown**: later releases.
   `CollectNetworkInfo` is the largest moving surface; every field EasyPlane
   reads is listed in [PROTOCOL.md](PROTOCOL.md) §12.2.
 
@@ -65,11 +71,36 @@ The control plane degrades rather than crashes on a newer client:
 - topology/route fields that disappear simply produce fewer edges, and the
   snapshot is marked `partial`.
 
+## Version-dependent features
+
+`apps/server/src/domain/client-features.ts` is the only list. A feature is
+pushed, compared for drift and offered only when the client's last heartbeat
+proves it. An unreported or unreadable version means *unknown*, which is handled
+like "not supported".
+
+| feature | needs | on an older or unknown client |
+| --- | --- | --- |
+| `relayData` | 2.6.4 | not sent, not compared |
+| `portForwards`, `socks5` | 2.6.0 | not sent, not compared |
+| `compression` | 2.7.0 | not sent, not compared |
+| `instanceErrors` | 2.7.0 | the panel cannot tell why a network stopped |
+| `dnsDomain` | 2.7.1 | not sent; the client answers in `et.net.` |
+| `portForwardComments` | 2.7.2 and the heartbeat bit | the label stays in the panel |
+| `derp` | 2.7.2 on **every** device | DERP cannot be enabled; see DEPLOY.md §4e-2 |
+
+Every device (`GET /api/devices…`) lists them in `capabilities` with a status,
+the required version and a reason; every network lists which approved devices
+block a feature.
+
+Heartbeats: 2.6 clients send one every second, 2.7 clients every 3.5 s. A device
+is offline after `EASYPLANE_DEVICE_ONLINE_TIMEOUT_MS` (15 s). Clients that
+accept a heartbeat policy are asked for a quarter of that, at most 3.5 s.
+
 ## Features with a client-side dependency
 
 | feature | requirement | where it is documented |
 | --- | --- | --- |
-| MagicDNS zone | `tld_dns_zone` is a **client flag**, not `NetworkConfig`; managed clients answer in `et.net.` unless they set `--tld-dns-zone` | PROTOCOL.md §11.3 |
+| MagicDNS zone | pushed as `dns.domain` from 2.7.1 on; older managed clients answer in `et.net.` | PROTOCOL.md §11.3 |
 | custom STUN servers | local client flags only; not pushed | PROTOCOL.md §12 |
 | subnet routes | `proxy_cidrs` in `NetworkConfig`; the client must have TUN unless `no_tun` | POLICY.md §7 |
 | exit node | `enable_exit_node` + peer support | POLICY.md §7 |
@@ -109,9 +140,9 @@ bun run test:conformance
 # 4. Update this page, PROTOCOL.md and the version in README if anything moved.
 ```
 
-CI runs steps 1 (drift check) and 3 (with the pin recorded in
-`proto/easytier/UPSTREAM_REF`), so a proto change cannot land without the
-conformance suite seeing it.
+CI runs steps 1 (drift check) and 3 (with the client commit fixed in
+`scripts/build-test-client.sh`). After a green run on a newer client, change that
+commit and the image tags together.
 
 ## Re-syncing successfully but a client still fails
 

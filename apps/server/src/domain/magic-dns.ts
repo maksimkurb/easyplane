@@ -3,10 +3,9 @@
  *
  * EasyTier's MagicDNS is per instance: `enable_magic_dns` in NetworkConfig maps
  * to the `accept_dns` flag, and the DNS server answers `<hostname>.<zone>` with
- * the peer's virtual IPv4. The zone itself lives in the client's flags
- * (`--tld-dns-zone`, default `et.net.`) and is NOT part of NetworkConfig, so
- * EasyPlane names devices in a per-network zone but cannot push that zone to a
- * client. See docs/POLICY.md ("MagicDNS").
+ * the peer's virtual IPv4. The zone is pushed as `dns.domain` to clients >= 2.7.1;
+ * older ones have no such field and always answer in `et.net.`. See
+ * docs/POLICY.md ("MagicDNS").
  */
 
 export const DEFAULT_MAGIC_DNS_ZONE = "et.net.";

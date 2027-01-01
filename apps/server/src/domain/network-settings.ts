@@ -2,12 +2,10 @@ import { z } from "zod";
 
 import type { Device, Network } from "../db/schema.js";
 import {
-  ALL_FEATURES_SUPPORTED,
   compressionAlgoSchema,
   normalizeDesiredConfig,
   type CompressionAlgo,
   type DesiredConfig,
-  type ConfigFeatureSupport,
 } from "./desired-config.js";
 
 /**
@@ -386,62 +384,4 @@ export function deviceSettingsView(
   config: DesiredConfig,
 ): NetworkSettings {
   return settingsFromConfig(config, network, device.networkOverrides);
-}
-
-// ---------------------------------------------------------------------------
-// Client-version gating
-// ---------------------------------------------------------------------------
-
-/**
- * Fields whose report was added over time. A field the client cannot report
- * back is neither pushed nor compared, otherwise every heartbeat would see a
- * mismatch and repush forever. Production runs 2.6.4 (no compression report)
- * and 2.7.1 clients.
- */
-const FEATURE_MIN_VERSION: Record<keyof ConfigFeatureSupport, string> = {
-  relayData: "2.6.4",
-  compression: "2.7.0",
-  portForwards: "2.6.0",
-  socks5: "2.6.0",
-};
-
-function parseVersion(version: string): [number, number, number] | null {
-  const match = /^(\d+)\.(\d+)\.(\d+)/.exec(version.trim());
-  if (!match) return null;
-  return [Number(match[1]), Number(match[2]), Number(match[3])];
-}
-
-/** True when `version` is at least `minimum`; unparsable versions fail open. */
-export function versionAtLeast(
-  version: string | null | undefined,
-  minimum: string,
-): boolean {
-  if (!version) return true;
-  const parsed = parseVersion(version);
-  const target = parseVersion(minimum);
-  if (!parsed || !target) return true;
-  for (let index = 0; index < 3; index += 1) {
-    if (parsed[index]! > target[index]!) return true;
-    if (parsed[index]! < target[index]!) return false;
-  }
-  return true;
-}
-
-/**
- * What a client build can round-trip. An unknown version fails open for old
- * flags, but compression is disabled: a garbled version is far more likely to
- * be an old build that never reported the field than a new one.
- */
-export function featureSupportFor(
-  version: string | null | undefined,
-): ConfigFeatureSupport {
-  if (!version || !parseVersion(version)) {
-    return { ...ALL_FEATURES_SUPPORTED, compression: false };
-  }
-  return {
-    relayData: versionAtLeast(version, FEATURE_MIN_VERSION.relayData),
-    compression: versionAtLeast(version, FEATURE_MIN_VERSION.compression),
-    portForwards: versionAtLeast(version, FEATURE_MIN_VERSION.portForwards),
-    socks5: versionAtLeast(version, FEATURE_MIN_VERSION.socks5),
-  };
 }

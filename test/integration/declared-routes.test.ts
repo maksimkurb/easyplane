@@ -327,7 +327,7 @@ describe("device-declared routes: proposals, decisions and read-only state", () 
     expect(stale.lastDeclaredAt).not.toBeNull();
   });
 
-  it("keeps the panel-side request flow unchanged", async () => {
+  it("approves an admin's panel request in the same call", async () => {
     const requested = await test.app.inject({
       method: "POST",
       url: `/api/devices/${receiver.id}/routes`,
@@ -337,8 +337,40 @@ describe("device-declared routes: proposals, decisions and read-only state", () 
     expect(requested.statusCode).toBe(201);
     const route = requested.json() as RouteDto;
     expect(route.source).toBe("panel");
-    expect(route.state).toBe("pending");
+    expect(route.state).toBe("approved");
     expect(route.advertised).toBe(false);
     expect((await getDevice(receiver.id)).exitNode).toBe("none");
+  });
+
+  it("lets an admin request approve a declared row and keeps its source", async () => {
+    await sendReport(receiver.id, {
+      subnetCidrs: ["10.55.3.0/24", "10.55.4.0/24"],
+      exitNode: true,
+    });
+    const declared = (await routes(receiver.id)).filter(
+      (route) => route.source === "device_declared",
+    );
+    expect(declared.map((route) => route.state)).toEqual(["pending", "pending"]);
+
+    for (const row of declared) {
+      const requested = await test.app.inject({
+        method: "POST",
+        url: `/api/devices/${receiver.id}/routes`,
+        headers: headers(),
+        payload:
+          row.kind === "subnet"
+            ? { kind: "subnet", cidr: row.cidr }
+            : { kind: "exit_node" },
+      });
+      expect(requested.statusCode).toBe(201);
+      expect(requested.json()).toMatchObject({
+        id: row.id,
+        state: "approved",
+        source: "device_declared",
+        advertised: true,
+      });
+    }
+    expect(await routes(receiver.id)).toHaveLength(3);
+    expect((await getDevice(receiver.id)).exitNode).toBe("approved");
   });
 });

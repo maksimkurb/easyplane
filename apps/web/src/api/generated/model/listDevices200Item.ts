@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.3.0-M3
  */
 import type { ListDevices200ItemAccessMode } from './listDevices200ItemAccessMode';
+import type { ListDevices200ItemCapabilitiesItem } from './listDevices200ItemCapabilitiesItem';
 import type { ListDevices200ItemCredential } from './listDevices200ItemCredential';
 import type { ListDevices200ItemEffectiveRole } from './listDevices200ItemEffectiveRole';
 import type { ListDevices200ItemExitNode } from './listDevices200ItemExitNode';
@@ -35,6 +36,7 @@ export type ListDevices200Item = {
   magicDnsZone: string;
   magicDnsEnabled: boolean;
   easytierVersion: string;
+  capabilities: ListDevices200ItemCapabilitiesItem[];
   os: ListDevices200ItemOs;
   sourceIp: string;
   /** @nullable */
@@ -124,6 +126,8 @@ export type ListDevices200Item = {
   lastPushAt: string | null;
   /** @nullable */
   lastPushError: string | null;
+  /** @nullable */
+  instanceError: string | null;
   /** @nullable */
   lastSeenAt: string | null;
   /** @nullable */

@@ -4,7 +4,6 @@ import {
   EASYTIER_DEFAULT_SETTINGS,
   effectiveDesiredConfig,
   effectiveP2pOnly,
-  featureSupportFor,
   networkBaseConfig,
   networkDefaults,
   NETWORK_DEFAULT_FIELDS,
@@ -14,7 +13,6 @@ import {
   resolveNetworkSettings,
   sanitizeNetworkDefaults,
   settingsFromConfig,
-  versionAtLeast,
 } from "@easyplane/server";
 
 const network = (defaultConfig: Record<string, unknown> = {}, p2pOnly = false) => ({
@@ -221,22 +219,5 @@ describe("network defaults never carry device identity", () => {
     expect(base.listenerUrls).toEqual(["tcp://0.0.0.0:11010"]);
     expect(base.noTun).toBe(true);
     expect(base.networkLength).toBe(24);
-  });
-});
-
-describe("client version gating", () => {
-  it("compares semantic versions, including build suffixes", () => {
-    expect(versionAtLeast("2.6.4-8428a89d", "2.6.4")).toBe(true);
-    expect(versionAtLeast("2.6.3", "2.6.4")).toBe(false);
-    expect(versionAtLeast("2.7.1", "2.7.0")).toBe(true);
-    expect(versionAtLeast("garbage", "2.7.0")).toBe(true);
-  });
-
-  it("only enables compression for 2.7+ clients", () => {
-    expect(featureSupportFor("2.6.4-8428a89d").compression).toBe(false);
-    expect(featureSupportFor("2.7.1").compression).toBe(true);
-    // An unknown version is more likely an old build than a new one.
-    expect(featureSupportFor("").compression).toBe(false);
-    expect(featureSupportFor("2.6.4").relayData).toBe(true);
   });
 });

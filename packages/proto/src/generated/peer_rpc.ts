@@ -167,7 +167,12 @@ export interface SyncRouteInfoRequest {
 export interface SyncRouteInfoResponse {
   isInitiator: boolean;
   sessionId: bigint;
-  error?: SyncRouteInfoError | undefined;
+  error?:
+    | SyncRouteInfoError
+    | undefined;
+  /** Missing data for peers referenced by accepted topology. Empty in steady state. */
+  missingPeerIds: number[];
+  missingConnPeerIds: number[];
 }
 
 export interface AcquireIpv6PublicAddrLeaseRequest {
@@ -222,10 +227,16 @@ export interface SendUdpHolePunchPacketRequest {
 export interface SelectPunchListenerRequest {
   forceNew: boolean;
   preferPortMapping: boolean;
+  /** Register source observation before returning the listener address. */
+  transactionId?: number | undefined;
 }
 
 export interface SelectPunchListenerResponse {
-  listenerMappedAddr?: SocketAddr | undefined;
+  listenerMappedAddr?:
+    | SocketAddr
+    | undefined;
+  /** Echoed only after source observation is registered; absent on older peers. */
+  transactionId?: number | undefined;
 }
 
 export interface SendPunchPacketConeRequest {
@@ -348,6 +359,7 @@ export interface PeerConnNoiseMsg1Pb {
   aConnId?: UUID | undefined;
   clientEncryptionAlgorithm: string;
   features: string[];
+  clientStaticPubkey?: Uint8Array | undefined;
 }
 
 export interface PeerConnNoiseMsg2Pb {
@@ -362,6 +374,7 @@ export interface PeerConnNoiseMsg2Pb {
   secretProof32?: Uint8Array | undefined;
   serverEncryptionAlgorithm: string;
   features: string[];
+  encryptedRootKey?: Uint8Array | undefined;
 }
 
 export interface RelayNoiseMsg1Pb {
@@ -369,6 +382,7 @@ export interface RelayNoiseMsg1Pb {
   aSessionGeneration?: number | undefined;
   aConnId?: UUID | undefined;
   clientEncryptionAlgorithm: string;
+  protectedSession: boolean;
 }
 
 export interface RelayNoiseMsg2Pb {
@@ -379,6 +393,7 @@ export interface RelayNoiseMsg2Pb {
   bConnId?: UUID | undefined;
   aConnIdEcho?: UUID | undefined;
   serverEncryptionAlgorithm: string;
+  protectedSession: boolean;
 }
 
 export interface PeerConnNoiseMsg3Pb {
@@ -1753,7 +1768,7 @@ export const SyncRouteInfoRequest: MessageFns<SyncRouteInfoRequest> = {
 };
 
 function createBaseSyncRouteInfoResponse(): SyncRouteInfoResponse {
-  return { isInitiator: false, sessionId: 0n, error: undefined };
+  return { isInitiator: false, sessionId: 0n, error: undefined, missingPeerIds: [], missingConnPeerIds: [] };
 }
 
 export const SyncRouteInfoResponse: MessageFns<SyncRouteInfoResponse> = {
@@ -1769,6 +1784,20 @@ export const SyncRouteInfoResponse: MessageFns<SyncRouteInfoResponse> = {
     }
     if (message.error !== undefined) {
       writer.uint32(24).int32(message.error);
+    }
+    if (message.missingPeerIds.length !== 0) {
+      writer.uint32(34).fork();
+      for (const v of message.missingPeerIds) {
+        writer.uint32(v);
+      }
+      writer.join();
+    }
+    if (message.missingConnPeerIds.length !== 0) {
+      writer.uint32(42).fork();
+      for (const v of message.missingConnPeerIds) {
+        writer.uint32(v);
+      }
+      writer.join();
     }
     return writer;
   },
@@ -1809,6 +1838,42 @@ export const SyncRouteInfoResponse: MessageFns<SyncRouteInfoResponse> = {
 
             message.error = reader.int32() as any;
             continue;
+          }
+          case 4: {
+            if (tag === 32) {
+              message.missingPeerIds.push(reader.uint32());
+
+              continue;
+            }
+
+            if (tag === 34) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.missingPeerIds.push(reader.uint32());
+              }
+
+              continue;
+            }
+
+            break;
+          }
+          case 5: {
+            if (tag === 40) {
+              message.missingConnPeerIds.push(reader.uint32());
+
+              continue;
+            }
+
+            if (tag === 42) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.missingConnPeerIds.push(reader.uint32());
+              }
+
+              continue;
+            }
+
+            break;
           }
         }
         if ((tag & 7) === 4 || tag === 0) {
@@ -2387,7 +2452,7 @@ export const SendUdpHolePunchPacketRequest: MessageFns<SendUdpHolePunchPacketReq
 };
 
 function createBaseSelectPunchListenerRequest(): SelectPunchListenerRequest {
-  return { forceNew: false, preferPortMapping: false };
+  return { forceNew: false, preferPortMapping: false, transactionId: undefined };
 }
 
 export const SelectPunchListenerRequest: MessageFns<SelectPunchListenerRequest> = {
@@ -2397,6 +2462,9 @@ export const SelectPunchListenerRequest: MessageFns<SelectPunchListenerRequest> 
     }
     if (message.preferPortMapping !== false) {
       writer.uint32(16).bool(message.preferPortMapping);
+    }
+    if (message.transactionId !== undefined) {
+      writer.uint32(24).uint32(message.transactionId);
     }
     return writer;
   },
@@ -2430,6 +2498,14 @@ export const SelectPunchListenerRequest: MessageFns<SelectPunchListenerRequest> 
             message.preferPortMapping = reader.bool();
             continue;
           }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.transactionId = reader.uint32();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2444,13 +2520,16 @@ export const SelectPunchListenerRequest: MessageFns<SelectPunchListenerRequest> 
 };
 
 function createBaseSelectPunchListenerResponse(): SelectPunchListenerResponse {
-  return { listenerMappedAddr: undefined };
+  return { listenerMappedAddr: undefined, transactionId: undefined };
 }
 
 export const SelectPunchListenerResponse: MessageFns<SelectPunchListenerResponse> = {
   encode(message: SelectPunchListenerResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.listenerMappedAddr !== undefined) {
       SocketAddr.encode(message.listenerMappedAddr, writer.uint32(10).fork()).join();
+    }
+    if (message.transactionId !== undefined) {
+      writer.uint32(16).uint32(message.transactionId);
     }
     return writer;
   },
@@ -2474,6 +2553,14 @@ export const SelectPunchListenerResponse: MessageFns<SelectPunchListenerResponse
             }
 
             message.listenerMappedAddr = SocketAddr.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.transactionId = reader.uint32();
             continue;
           }
         }
@@ -3768,6 +3855,7 @@ function createBasePeerConnNoiseMsg1Pb(): PeerConnNoiseMsg1Pb {
     aConnId: undefined,
     clientEncryptionAlgorithm: "",
     features: [],
+    clientStaticPubkey: undefined,
   };
 }
 
@@ -3790,6 +3878,9 @@ export const PeerConnNoiseMsg1Pb: MessageFns<PeerConnNoiseMsg1Pb> = {
     }
     for (const v of message.features) {
       writer.uint32(50).string(v!);
+    }
+    if (message.clientStaticPubkey !== undefined) {
+      writer.uint32(58).bytes(message.clientStaticPubkey);
     }
     return writer;
   },
@@ -3855,6 +3946,14 @@ export const PeerConnNoiseMsg1Pb: MessageFns<PeerConnNoiseMsg1Pb> = {
             message.features.push(reader.string());
             continue;
           }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.clientStaticPubkey = reader.bytes();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3881,6 +3980,7 @@ function createBasePeerConnNoiseMsg2Pb(): PeerConnNoiseMsg2Pb {
     secretProof32: undefined,
     serverEncryptionAlgorithm: "",
     features: [],
+    encryptedRootKey: undefined,
   };
 }
 
@@ -3918,6 +4018,9 @@ export const PeerConnNoiseMsg2Pb: MessageFns<PeerConnNoiseMsg2Pb> = {
     }
     for (const v of message.features) {
       writer.uint32(90).string(v!);
+    }
+    if (message.encryptedRootKey !== undefined) {
+      writer.uint32(98).bytes(message.encryptedRootKey);
     }
     return writer;
   },
@@ -4023,6 +4126,14 @@ export const PeerConnNoiseMsg2Pb: MessageFns<PeerConnNoiseMsg2Pb> = {
             message.features.push(reader.string());
             continue;
           }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.encryptedRootKey = reader.bytes();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4037,7 +4148,13 @@ export const PeerConnNoiseMsg2Pb: MessageFns<PeerConnNoiseMsg2Pb> = {
 };
 
 function createBaseRelayNoiseMsg1Pb(): RelayNoiseMsg1Pb {
-  return { version: 0, aSessionGeneration: undefined, aConnId: undefined, clientEncryptionAlgorithm: "" };
+  return {
+    version: 0,
+    aSessionGeneration: undefined,
+    aConnId: undefined,
+    clientEncryptionAlgorithm: "",
+    protectedSession: false,
+  };
 }
 
 export const RelayNoiseMsg1Pb: MessageFns<RelayNoiseMsg1Pb> = {
@@ -4053,6 +4170,9 @@ export const RelayNoiseMsg1Pb: MessageFns<RelayNoiseMsg1Pb> = {
     }
     if (message.clientEncryptionAlgorithm !== "") {
       writer.uint32(42).string(message.clientEncryptionAlgorithm);
+    }
+    if (message.protectedSession !== false) {
+      writer.uint32(48).bool(message.protectedSession);
     }
     return writer;
   },
@@ -4102,6 +4222,14 @@ export const RelayNoiseMsg1Pb: MessageFns<RelayNoiseMsg1Pb> = {
             message.clientEncryptionAlgorithm = reader.string();
             continue;
           }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.protectedSession = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -4124,6 +4252,7 @@ function createBaseRelayNoiseMsg2Pb(): RelayNoiseMsg2Pb {
     bConnId: undefined,
     aConnIdEcho: undefined,
     serverEncryptionAlgorithm: "",
+    protectedSession: false,
   };
 }
 
@@ -4149,6 +4278,9 @@ export const RelayNoiseMsg2Pb: MessageFns<RelayNoiseMsg2Pb> = {
     }
     if (message.serverEncryptionAlgorithm !== "") {
       writer.uint32(82).string(message.serverEncryptionAlgorithm);
+    }
+    if (message.protectedSession !== false) {
+      writer.uint32(88).bool(message.protectedSession);
     }
     return writer;
   },
@@ -4220,6 +4352,14 @@ export const RelayNoiseMsg2Pb: MessageFns<RelayNoiseMsg2Pb> = {
             }
 
             message.serverEncryptionAlgorithm = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 88) {
+              break;
+            }
+
+            message.protectedSession = reader.bool();
             continue;
           }
         }

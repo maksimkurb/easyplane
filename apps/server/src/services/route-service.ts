@@ -104,8 +104,9 @@ function toDto(route: DeviceRoute, hostname: string, now = Date.now()): DeviceRo
  * Subnet/exit-node approval workflow.
  *
  * A device cannot call the HTTP API, so a member or admin requests routes on
- * its behalf. `approved` rows are the only ones compiled into the pushed
- * config (`proxy_cidrs` / `enable_exit_node`).
+ * its behalf; an admin's request is approved at once. `approved` rows are the
+ * only ones compiled into the pushed config (`proxy_cidrs` /
+ * `enable_exit_node`).
  */
 export class RouteService {
   constructor(private readonly options: RouteServiceOptions) {}
@@ -217,43 +218,52 @@ export class RouteService {
           invalid("the route overlaps the network's own address range");
         }
       }
-    } else {
-      cidr = "";
-      const already = existing.find(
-        (row) => row.kind === "exit_node" && row.state !== "rejected",
-      );
-      if (already) {
-        if (already.state === "approved") {
-          conflict("this device is already an approved exit node");
-        }
-        return toDto(already, device.dnsName ?? device.hostname);
-      }
     }
 
-    const row = await upsertDeviceRoute(this.db, {
-      orgId: actor.orgId,
-      networkId: device.networkId,
-      deviceId,
-      kind: input.kind,
-      cidr,
-      requestedBy: actor.userId,
-      note: input.note ?? "",
-    });
-    await this.options.audit.record({
-      orgId: actor.orgId,
-      actorUserId: actor.userId,
-      action: "route.requested",
-      targetType: "device",
-      targetId: deviceId,
-      metadata: { kind: input.kind, cidr, networkId: device.networkId },
-    });
-    this.options.realtime?.publish({
-      type: "route.updated",
-      orgId: actor.orgId,
-      networkId: device.networkId,
-      deviceId,
-      data: { networkId: device.networkId, routeId: row.id, deviceId },
-    });
+    // A repeated request never downgrades an approval, and a pending row (also
+    // one the device declared) keeps its source.
+    let row = existing.find(
+      (entry) =>
+        entry.kind === input.kind &&
+        entry.cidr === cidr &&
+        entry.state !== "rejected",
+    );
+    if (row?.state === "approved") {
+      return toDto(row, device.dnsName ?? device.hostname);
+    }
+    if (!row) {
+      row = await upsertDeviceRoute(this.db, {
+        orgId: actor.orgId,
+        networkId: device.networkId,
+        deviceId,
+        kind: input.kind,
+        cidr,
+        requestedBy: actor.userId,
+        note: input.note ?? "",
+      });
+      await this.options.audit.record({
+        orgId: actor.orgId,
+        actorUserId: actor.userId,
+        action: "route.requested",
+        targetType: "device",
+        targetId: deviceId,
+        metadata: { kind: input.kind, cidr, networkId: device.networkId },
+      });
+      this.options.realtime?.publish({
+        type: "route.updated",
+        orgId: actor.orgId,
+        networkId: device.networkId,
+        deviceId,
+        data: { networkId: device.networkId, routeId: row.id, deviceId },
+      });
+    }
+    // Only admins may decide, so an admin's request already is the decision.
+    if (actor.role === "admin") {
+      return this.decide(actor, row.id, {
+        state: "approved",
+        ...(input.note !== undefined ? { note: input.note } : {}),
+      });
+    }
     return toDto(row, device.dnsName ?? device.hostname);
   }
 

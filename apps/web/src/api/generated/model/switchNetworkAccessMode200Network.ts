@@ -6,7 +6,9 @@
  * OpenAPI spec version: 0.3.0-M3
  */
 import type { SwitchNetworkAccessMode200NetworkAccess } from './switchNetworkAccessMode200NetworkAccess';
+import type { SwitchNetworkAccessMode200NetworkCapabilitiesItem } from './switchNetworkAccessMode200NetworkCapabilitiesItem';
 import type { SwitchNetworkAccessMode200NetworkDefaultConfig } from './switchNetworkAccessMode200NetworkDefaultConfig';
+import type { SwitchNetworkAccessMode200NetworkDerp } from './switchNetworkAccessMode200NetworkDerp';
 import type { SwitchNetworkAccessMode200NetworkDeviceCounts } from './switchNetworkAccessMode200NetworkDeviceCounts';
 import type { SwitchNetworkAccessMode200NetworkNetworkSettings } from './switchNetworkAccessMode200NetworkNetworkSettings';
 import type { SwitchNetworkAccessMode200NetworkPeerPlan } from './switchNetworkAccessMode200NetworkPeerPlan';
@@ -29,6 +31,8 @@ export type SwitchNetworkAccessMode200Network = {
   policyMode: SwitchNetworkAccessMode200NetworkPolicyMode;
   useRendezvous: boolean;
   p2pOnly: boolean;
+  capabilities: SwitchNetworkAccessMode200NetworkCapabilitiesItem[];
+  derp: SwitchNetworkAccessMode200NetworkDerp;
   networkSettings: SwitchNetworkAccessMode200NetworkNetworkSettings;
   access: SwitchNetworkAccessMode200NetworkAccess;
   rendezvous: SwitchNetworkAccessMode200NetworkRendezvous;

@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.3.0-M3
  */
 import type { RenewDeviceCredential200AccessMode } from './renewDeviceCredential200AccessMode';
+import type { RenewDeviceCredential200CapabilitiesItem } from './renewDeviceCredential200CapabilitiesItem';
 import type { RenewDeviceCredential200Credential } from './renewDeviceCredential200Credential';
 import type { RenewDeviceCredential200EffectiveRole } from './renewDeviceCredential200EffectiveRole';
 import type { RenewDeviceCredential200ExitNode } from './renewDeviceCredential200ExitNode';
@@ -35,6 +36,7 @@ export type RenewDeviceCredential200 = {
   magicDnsZone: string;
   magicDnsEnabled: boolean;
   easytierVersion: string;
+  capabilities: RenewDeviceCredential200CapabilitiesItem[];
   os: RenewDeviceCredential200Os;
   sourceIp: string;
   /** @nullable */
@@ -124,6 +126,8 @@ export type RenewDeviceCredential200 = {
   lastPushAt: string | null;
   /** @nullable */
   lastPushError: string | null;
+  /** @nullable */
+  instanceError: string | null;
   /** @nullable */
   lastSeenAt: string | null;
   /** @nullable */

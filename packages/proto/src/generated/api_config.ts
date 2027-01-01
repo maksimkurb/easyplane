@@ -9,6 +9,7 @@ import { Acl } from "./acl.js";
 import { InstanceIdentifier } from "./api_instance.js";
 import { ManagedCredentialSet, NetworkConfig, VpnPortalClientConfig } from "./api_manage.js";
 import { IpAddr, Ipv4Inet, Ipv6Inet, PortForwardConfigPb, Url } from "./common.js";
+import { DnsConfigRaw } from "./core_config.js";
 
 export const protobufPackage = "api.config";
 
@@ -38,6 +39,21 @@ export interface InstanceConfigPatch {
   disableRelayData?: boolean | undefined;
   vpnPortalClients: VpnPortalClientPatch[];
   managedCredentials?: ManagedCredentialSet | undefined;
+  preferPeerRelay?:
+    | boolean
+    | undefined;
+  /**
+   * Applies with routes: true preserves an empty manual list; false restores
+   * automatic routes. Omission preserves legacy RoutePatch behavior.
+   */
+  enableManualRoutes?:
+    | boolean
+    | undefined;
+  /**
+   * Omitted members are unchanged; a present zone list replaces all zones.
+   * Saves configuration only; existing DNS authorities are not republished.
+   */
+  dns?: DnsConfigRaw | undefined;
 }
 
 export interface VpnPortalClientPatch {
@@ -117,6 +133,9 @@ function createBaseInstanceConfigPatch(): InstanceConfigPatch {
     disableRelayData: undefined,
     vpnPortalClients: [],
     managedCredentials: undefined,
+    preferPeerRelay: undefined,
+    enableManualRoutes: undefined,
+    dns: undefined,
   };
 }
 
@@ -169,6 +188,15 @@ export const InstanceConfigPatch: MessageFns<InstanceConfigPatch> = {
     }
     if (message.managedCredentials !== undefined) {
       ManagedCredentialSet.encode(message.managedCredentials, writer.uint32(130).fork()).join();
+    }
+    if (message.preferPeerRelay !== undefined) {
+      writer.uint32(136).bool(message.preferPeerRelay);
+    }
+    if (message.enableManualRoutes !== undefined) {
+      writer.uint32(144).bool(message.enableManualRoutes);
+    }
+    if (message.dns !== undefined) {
+      DnsConfigRaw.encode(message.dns, writer.uint32(154).fork()).join();
     }
     return writer;
   },
@@ -312,6 +340,30 @@ export const InstanceConfigPatch: MessageFns<InstanceConfigPatch> = {
             }
 
             message.managedCredentials = ManagedCredentialSet.decode(reader, reader.uint32());
+            continue;
+          }
+          case 17: {
+            if (tag !== 136) {
+              break;
+            }
+
+            message.preferPeerRelay = reader.bool();
+            continue;
+          }
+          case 18: {
+            if (tag !== 144) {
+              break;
+            }
+
+            message.enableManualRoutes = reader.bool();
+            continue;
+          }
+          case 19: {
+            if (tag !== 154) {
+              break;
+            }
+
+            message.dns = DnsConfigRaw.decode(reader, reader.uint32());
             continue;
           }
         }

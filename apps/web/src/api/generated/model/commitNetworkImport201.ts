@@ -6,7 +6,9 @@
  * OpenAPI spec version: 0.3.0-M3
  */
 import type { CommitNetworkImport201Access } from './commitNetworkImport201Access';
+import type { CommitNetworkImport201CapabilitiesItem } from './commitNetworkImport201CapabilitiesItem';
 import type { CommitNetworkImport201DefaultConfig } from './commitNetworkImport201DefaultConfig';
+import type { CommitNetworkImport201Derp } from './commitNetworkImport201Derp';
 import type { CommitNetworkImport201DeviceCounts } from './commitNetworkImport201DeviceCounts';
 import type { CommitNetworkImport201NetworkSettings } from './commitNetworkImport201NetworkSettings';
 import type { CommitNetworkImport201PeerPlan } from './commitNetworkImport201PeerPlan';
@@ -29,6 +31,8 @@ export type CommitNetworkImport201 = {
   policyMode: CommitNetworkImport201PolicyMode;
   useRendezvous: boolean;
   p2pOnly: boolean;
+  capabilities: CommitNetworkImport201CapabilitiesItem[];
+  derp: CommitNetworkImport201Derp;
   networkSettings: CommitNetworkImport201NetworkSettings;
   access: CommitNetworkImport201Access;
   rendezvous: CommitNetworkImport201Rendezvous;

@@ -136,6 +136,31 @@ describe("topology derivation from a real CollectNetworkInfo fixture", () => {
     expect(snapshot.stats.relayedLinks).toBe(1);
   });
 
+  it("hides the internal overlay peers DERP adds", () => {
+    const withOverlay = inputs().map((input) => {
+      const route = input.info!.routes[0]!;
+      return {
+        ...input,
+        info: {
+          ...input.info!,
+          routes: [
+            ...input.info!.routes,
+            {
+              ...route,
+              peerId: 4242,
+              ipv4Addr: undefined,
+              featureFlag: { ...route.featureFlag!, overlayOwnerPeerId: route.peerId },
+            },
+          ],
+          peers: [...input.info!.peers, { ...input.info!.peers[0]!, peerId: 4242 }],
+        },
+      };
+    });
+    const snapshot = deriveTopology(withOverlay, { networkId: "net-fixture", intervalMs: 5_000 });
+    expect(snapshot.stats.nodes).toBe(3);
+    expect(snapshot.links).toHaveLength(build().links.length);
+  });
+
   it("marks the relay-capable node from observed relay usage", () => {
     const snapshot = build();
     const a = snapshot.nodes.find((node) => node.hostname === "core-a")!;

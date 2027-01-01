@@ -109,6 +109,7 @@ export interface PeerConnInfo {
   noiseRemoteStaticPubkey: Uint8Array;
   secureAuthLevel: SecureAuthLevel;
   peerIdentityType: PeerIdentityType;
+  fec?: PeerConnFecStats | undefined;
 }
 
 export interface PeerInfo {
@@ -467,6 +468,19 @@ export interface ListCredentialsResponse {
   credentials: CredentialInfo[];
 }
 
+export interface PeerConnFecStats {
+  active: boolean;
+  txSources: bigint;
+  txRepairs: bigint;
+  txSourceBytes: bigint;
+  txRepairBytes: bigint;
+  rxSources: bigint;
+  rxRepairs: bigint;
+  recovered: bigint;
+  duplicates: bigint;
+  invalidPackets: bigint;
+}
+
 function createBaseInstanceIdentifier(): InstanceIdentifier {
   return { selector: undefined };
 }
@@ -753,6 +767,7 @@ function createBasePeerConnInfo(): PeerConnInfo {
     noiseRemoteStaticPubkey: new Uint8Array(0),
     secureAuthLevel: 0,
     peerIdentityType: 0,
+    fec: undefined,
   };
 }
 
@@ -799,6 +814,9 @@ export const PeerConnInfo: MessageFns<PeerConnInfo> = {
     }
     if (message.peerIdentityType !== 0) {
       writer.uint32(112).int32(message.peerIdentityType);
+    }
+    if (message.fec !== undefined) {
+      PeerConnFecStats.encode(message.fec, writer.uint32(122).fork()).join();
     }
     return writer;
   },
@@ -926,6 +944,14 @@ export const PeerConnInfo: MessageFns<PeerConnInfo> = {
             }
 
             message.peerIdentityType = reader.int32() as any;
+            continue;
+          }
+          case 15: {
+            if (tag !== 122) {
+              break;
+            }
+
+            message.fec = PeerConnFecStats.decode(reader, reader.uint32());
             continue;
           }
         }
@@ -4886,6 +4912,189 @@ export const ListCredentialsResponse: MessageFns<ListCredentialsResponse> = {
             }
 
             message.credentials.push(CredentialInfo.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBasePeerConnFecStats(): PeerConnFecStats {
+  return {
+    active: false,
+    txSources: 0n,
+    txRepairs: 0n,
+    txSourceBytes: 0n,
+    txRepairBytes: 0n,
+    rxSources: 0n,
+    rxRepairs: 0n,
+    recovered: 0n,
+    duplicates: 0n,
+    invalidPackets: 0n,
+  };
+}
+
+export const PeerConnFecStats: MessageFns<PeerConnFecStats> = {
+  encode(message: PeerConnFecStats, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.active !== false) {
+      writer.uint32(8).bool(message.active);
+    }
+    if (message.txSources !== 0n) {
+      if (BigInt.asUintN(64, message.txSources) !== message.txSources) {
+        throw new globalThis.Error("value provided for field message.txSources of type uint64 too large");
+      }
+      writer.uint32(16).uint64(message.txSources);
+    }
+    if (message.txRepairs !== 0n) {
+      if (BigInt.asUintN(64, message.txRepairs) !== message.txRepairs) {
+        throw new globalThis.Error("value provided for field message.txRepairs of type uint64 too large");
+      }
+      writer.uint32(24).uint64(message.txRepairs);
+    }
+    if (message.txSourceBytes !== 0n) {
+      if (BigInt.asUintN(64, message.txSourceBytes) !== message.txSourceBytes) {
+        throw new globalThis.Error("value provided for field message.txSourceBytes of type uint64 too large");
+      }
+      writer.uint32(32).uint64(message.txSourceBytes);
+    }
+    if (message.txRepairBytes !== 0n) {
+      if (BigInt.asUintN(64, message.txRepairBytes) !== message.txRepairBytes) {
+        throw new globalThis.Error("value provided for field message.txRepairBytes of type uint64 too large");
+      }
+      writer.uint32(40).uint64(message.txRepairBytes);
+    }
+    if (message.rxSources !== 0n) {
+      if (BigInt.asUintN(64, message.rxSources) !== message.rxSources) {
+        throw new globalThis.Error("value provided for field message.rxSources of type uint64 too large");
+      }
+      writer.uint32(48).uint64(message.rxSources);
+    }
+    if (message.rxRepairs !== 0n) {
+      if (BigInt.asUintN(64, message.rxRepairs) !== message.rxRepairs) {
+        throw new globalThis.Error("value provided for field message.rxRepairs of type uint64 too large");
+      }
+      writer.uint32(56).uint64(message.rxRepairs);
+    }
+    if (message.recovered !== 0n) {
+      if (BigInt.asUintN(64, message.recovered) !== message.recovered) {
+        throw new globalThis.Error("value provided for field message.recovered of type uint64 too large");
+      }
+      writer.uint32(64).uint64(message.recovered);
+    }
+    if (message.duplicates !== 0n) {
+      if (BigInt.asUintN(64, message.duplicates) !== message.duplicates) {
+        throw new globalThis.Error("value provided for field message.duplicates of type uint64 too large");
+      }
+      writer.uint32(72).uint64(message.duplicates);
+    }
+    if (message.invalidPackets !== 0n) {
+      if (BigInt.asUintN(64, message.invalidPackets) !== message.invalidPackets) {
+        throw new globalThis.Error("value provided for field message.invalidPackets of type uint64 too large");
+      }
+      writer.uint32(80).uint64(message.invalidPackets);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PeerConnFecStats {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePeerConnFecStats();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.active = reader.bool();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.txSources = reader.uint64() as bigint;
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.txRepairs = reader.uint64() as bigint;
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.txSourceBytes = reader.uint64() as bigint;
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.txRepairBytes = reader.uint64() as bigint;
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.rxSources = reader.uint64() as bigint;
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.rxRepairs = reader.uint64() as bigint;
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.recovered = reader.uint64() as bigint;
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.duplicates = reader.uint64() as bigint;
+            continue;
+          }
+          case 10: {
+            if (tag !== 80) {
+              break;
+            }
+
+            message.invalidPackets = reader.uint64() as bigint;
             continue;
           }
         }

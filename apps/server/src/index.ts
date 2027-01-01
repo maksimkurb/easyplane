@@ -129,7 +129,6 @@ export {
   effectiveDesiredConfig,
   effectiveP2pOnly,
   explicitNetworkSettings,
-  featureSupportFor,
   networkBaseConfig,
   networkDefaults,
   networkOverridesSchema,
@@ -140,7 +139,6 @@ export {
   resolveNetworkSettings,
   sanitizeNetworkDefaults,
   settingsFromConfig,
-  versionAtLeast,
   type NetworkOverrides,
   type NetworkSettings,
 } from "./domain/network-settings.js";
@@ -259,6 +257,25 @@ export {
   type HubPublicIpObservationResult,
   type HubPublicIpObservationState,
 } from "./domain/hub.js";
+export {
+  ALL_FEATURES_SUPPORTED,
+  CLIENT_FEATURES,
+  deviceFeatures,
+  featureStatus,
+  featureSupportFor,
+  networkFeatures,
+  versionAtLeast,
+  type ClientFeature,
+  type FeatureStatus,
+} from "./domain/client-features.js";
+export {
+  derpBlockers,
+  derpHoldReason,
+  derpIdentityProblem,
+  normalizeDerpUrls,
+  usesSecureMode,
+  validateDerpUrl,
+} from "./domain/derp.js";
 export {
   PEER_URL_MAX_LENGTH,
   PEER_URL_SCHEMES,

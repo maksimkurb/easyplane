@@ -542,7 +542,10 @@ inferred from DNS; a raw URL is only linked to a device on an **exact string
 match** with one of that device's endpoints, and linking converts it into a
 device-backed entry.
 
-### 11.3 `tld_dns_zone` cannot be pushed [source, verified in the negative]
+### 11.3 `tld_dns_zone` cannot be pushed before 2.7.1 [source, verified in the negative]
+
+From 2.7.1 the panel sends `NetworkConfig.dns.domain` instead. The rest of this
+section describes older clients.
 
 `NetworkConfig` has no zone field and `gen_config` builds the instance flags
 from defaults, so a config-server-managed instance always serves the default

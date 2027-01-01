@@ -366,13 +366,13 @@ token; deleting a device does the same and removes its history.
   points at the same `/networks/:id/policy` endpoints; older deployments that
   scripted the v1 `acls` document keep working.
 - **MagicDNS**: the per-network switch is pushed as `enable_magic_dns`. The
-  zone is used for names in the panel only — EasyTier keeps `tld_dns_zone` in
-  local client flags, so managed clients answer in `et.net.`. Keep the zone at
-  `et.net.` unless every client runs its own instance with `--tld-dns-zone`.
+  zone is pushed to clients >= 2.7.1. Older ones answer in `et.net.`, so keep
+  that zone while the network still has such devices.
   DNS names are unique per network; renaming pushes a new hostname without a
   revision.
 - **Routes**: members request subnet/exit-node routes on the device page,
-  admins approve them in the network page. Only approved routes are pushed.
+  admins approve them in the network page. A route an admin requests is approved
+  at once. Only approved routes are pushed.
   Route reports are collected every `EASYPLANE_ROUTE_REPORT_INTERVAL_MS`
   (default 30 s) from `CollectNetworkInfo`; a route the control plane never
   approved, or one advertised by an instance it did not create, is flagged and
@@ -855,6 +855,66 @@ bandwidth, while still letting every secret-holding network discover peers.
    `relay_all_peer_rpc=true` admits them for discovery while still not relaying
    data.
 
+## 4e-2. DERP server (optional)
+
+DERP helps when **no** device has a public address: devices find each other
+through the server and it carries their traffic until a direct path works. It is
+off for every network by default.
+
+What it needs (checked by the panel, upstream `docs/overlay-peers.md`):
+
+- EasyTier **2.7.2 or newer on every approved device**. One older peer breaks
+  peer election and routing for the whole network;
+- a shared-secret network, not device credentials;
+- a network name of 3-64 characters that is not a common word, and a secret of
+  at least 16 bytes with two kinds of characters (generated ones qualify);
+- no bundled rendezvous node and no external peer URLs: the panel cannot know
+  which version those nodes run;
+- if the network is not in secure mode yet: every approved device **online** and
+  managed by the panel. Peers with different secure modes refuse each other, so
+  a device that misses the switch would be cut off.
+
+`derp.blockers` of the network lists what is missing. Afterwards:
+
+- a new device with an older or unknown version cannot be approved (409);
+- a device that is downgraded, or stops reporting a version, is stopped and kept
+  out, with the reason as its push error. The others are not affected. It returns
+  by itself after an upgrade;
+- switching DERP off keeps secure mode on, so the network does not split. All
+  clients the panel supports handle secure mode.
+
+While the switch is being pushed each device restarts its network once, so expect
+a short outage. Do not enable DERP for a device that reaches the panel only
+through this same network.
+
+With *direct connections only* (`p2p_only`) DERP finds peers but carries no data.
+
+### Running a server
+
+EasyTier speaks the Tailscale DERP protocol, so the server is Tailscale's
+`derper`. Tailscale publishes no package or image; `docker-compose.derp.yml`
+builds the official source at a fixed version:
+
+```bash
+DERP_HOSTNAME=derp.example.com \
+  docker compose -f docker-compose.derp.yml --profile derp up -d --build
+```
+
+- Use a host where TCP **80 and 443** are free, with the DNS name pointing at it.
+  `derper` gets its own Let's Encrypt certificate; upstream advises against
+  putting it behind another HTTP proxy. EasyTier accepts only publicly trusted
+  certificates.
+- Set `EASYPLANE_DERP_URLS=derp://derp.example.com` on the panel to make it the
+  default server.
+- **It is an open relay.** EasyTier clients use random keys, so `derper` cannot
+  tell them from strangers. Traffic is encrypted end to end, but the server sees
+  client addresses and timing, and others may use its bandwidth.
+  `DERP_ACCEPT_LIMIT` caps new connections per second.
+- Update it yourself: raise `DERPER_VERSION` and rebuild.
+
+This setup was written from the upstream sources and has not been run with real
+clients yet.
+
 ## 4f. Credential-mode networks (per-device access)
 
 A network can authenticate devices with per-device credentials instead of one
@@ -1088,7 +1148,7 @@ docker compose exec postgres pg_dump -U easyplane easyplane | gzip > easyplane.s
   §6). A hostile member can spoof source IPs in data packets unless
   `options.strictTags` is enabled, which in turn hands the tag secret to the
   verifier.
-- MagicDNS zone cannot be pushed (client flag only). Route approval is manual —
+- The MagicDNS zone reaches only clients >= 2.7.1. Route approval is manual —
   there are no auto-approvers yet.
 - One organisation per deployment, roles are deployment-wide.
 - No browser E2E suite yet (the UI is covered by unit tests, typecheck, lint

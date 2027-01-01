@@ -20,6 +20,7 @@ import {
   authed,
   bootstrapAdmin,
   createTestApp,
+  loginWithMockIdp,
   type LoginResult,
   type TestApp,
 } from "../support/app.js";
@@ -100,6 +101,7 @@ async function poll<T>(
 describe("M2 conformance: ACL enforcement, MagicDNS and routes on real easytier-core", () => {
   let test: TestApp;
   let admin: LoginResult;
+  let member: LoginResult;
   let network: NetworkDto;
   let inviteToken = "";
   const cores: Partial<Record<"a" | "b" | "c", CoreHandle>> = {};
@@ -108,6 +110,11 @@ describe("M2 conformance: ACL enforcement, MagicDNS and routes on real easytier-
 
   function headers(extra: Record<string, string> = {}): Record<string, string> {
     return authed(admin, { "x-csrf-token": admin.csrfToken, ...extra });
+  }
+
+  // An admin's route request is approved at once; a member's stays pending.
+  function memberHeaders(): Record<string, string> {
+    return authed(member, { "x-csrf-token": member.csrfToken });
   }
 
   async function getDevices(): Promise<DeviceDto[]> {
@@ -152,7 +159,6 @@ describe("M2 conformance: ACL enforcement, MagicDNS and routes on real easytier-
   beforeAll(async () => {
     prepareDockerConformanceEnvironment();
     test = await createTestApp({
-      oidc: false,
       // Containers reach the server through host.docker.internal, so it must
       // listen on every interface.
       env: {
@@ -168,6 +174,7 @@ describe("M2 conformance: ACL enforcement, MagicDNS and routes on real easytier-
     await test.context.controlPlane.start();
     test.context.push.start(1000);
     admin = await bootstrapAdmin(test);
+    member = await loginWithMockIdp(test, "member");
   });
 
   afterAll(async () => {
@@ -575,11 +582,11 @@ describe("M2 conformance: ACL enforcement, MagicDNS and routes on real easytier-
   });
 
   it("pushes only approved subnet and exit-node routes", async () => {
-    // Request a subnet route for core-a. It stays pending and is not pushed.
+    // A member requests a subnet route for core-a. It stays pending and is not pushed.
     const request = await test.app.inject({
       method: "POST",
       url: `/api/devices/${devices.a!.id}/routes`,
-      headers: headers(),
+      headers: memberHeaders(),
       payload: { kind: "subnet", cidr: "10.255.77.0/24", note: "conformance" },
     });
     expect(request.statusCode).toBe(201);
@@ -697,7 +704,7 @@ describe("M2 conformance: ACL enforcement, MagicDNS and routes on real easytier-
     const exitRequest = await test.app.inject({
       method: "POST",
       url: `/api/devices/${devices.c!.id}/routes`,
-      headers: headers(),
+      headers: memberHeaders(),
       payload: { kind: "exit_node" },
     });
     expect(exitRequest.statusCode).toBe(201);

@@ -329,6 +329,28 @@ function emptyFlags(): TopologyNode["featureFlags"] {
 }
 
 /**
+ * DERP adds one internal peer per device (no address, `overlay_owner_peer_id`).
+ * It is plumbing, not a machine, so it must not appear on the map.
+ */
+function withoutOverlayPeers(input: TopologyObserverInput): TopologyObserverInput {
+  if (!input.info) return input;
+  const overlay = new Set(
+    input.info.routes
+      .filter((route) => route.featureFlag?.overlayOwnerPeerId !== undefined)
+      .map((route) => route.peerId),
+  );
+  if (overlay.size === 0) return input;
+  return {
+    ...input,
+    info: {
+      ...input.info,
+      routes: input.info.routes.filter((route) => !overlay.has(route.peerId)),
+      peers: input.info.peers.filter((peer) => !overlay.has(peer.peerId)),
+    },
+  };
+}
+
+/**
  * Turns one `CollectNetworkInfo` response per device into a single graph of the
  * network. Pure and deterministic: unit tests run it over fixtures captured
  * from a real client (apps/server/test/fixtures/easytier).
@@ -356,6 +378,8 @@ export function deriveTopology(
     if (reportedIp) managedByIp.set(reportedIp, input.deviceId);
     else if (input.virtualIpv4) managedByIp.set(input.virtualIpv4, input.deviceId);
   }
+
+  inputs = inputs.map(withoutOverlayPeers);
 
   // Pass 1: managed nodes (one per observer, even when the probe failed).
   for (const input of inputs) {

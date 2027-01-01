@@ -65,7 +65,6 @@ import {
 import {
   applySettings,
   effectiveDesiredConfig,
-  featureSupportFor,
   networkBaseConfig,
   networkDefaults,
   NETWORK_SETTING_FIELDS,
@@ -77,7 +76,6 @@ import {
   type NetworkOverrides,
 } from "../domain/network-settings.js";
 import type {
-  ConfigFeatureSupport,
   StoredPortForward,
 } from "../domain/desired-config.js";
 import {
@@ -115,6 +113,14 @@ import {
 import type { ManagedClient } from "../control/managed-client.js";
 import type { Logger } from "../logger.js";
 import type { DeviceChangedField } from "../realtime/events.js";
+import {
+  deviceFeatures,
+  featureSupportFor,
+  type ClientCapabilities,
+  type ConfigFeatureSupport,
+  type DeviceFeature,
+} from "../domain/client-features.js";
+import { derpHoldReason } from "../domain/derp.js";
 import type { RealtimeHub } from "../realtime/hub.js";
 import { sha256Hex } from "../security/crypto.js";
 import type { AuditService } from "./audit.js";
@@ -163,6 +169,8 @@ export interface DeviceDto extends DeviceStatus {
   magicDnsZone: string;
   magicDnsEnabled: boolean;
   easytierVersion: string;
+  /** Version-dependent features of this client build. */
+  capabilities: DeviceFeature[];
   os: { type: string; version: string; distribution: string };
   sourceIp: string;
   virtualIpv4: string | null;
@@ -236,6 +244,8 @@ export interface DeviceDto extends DeviceStatus {
   appliedAt: string | null;
   lastPushAt: string | null;
   lastPushError: string | null;
+  /** Why EasyTier stopped this network on the device; null while it runs. */
+  instanceError: string | null;
   lastSeenAt: string | null;
   approvedAt: string | null;
   blockedAt: string | null;
@@ -258,7 +268,7 @@ export interface RevisionDto {
   createdAt: string;
 }
 
-/** A port forward as returned to the panel (label is panel-only). */
+/** A port forward as returned to the panel (label is its comment). */
 export interface PortForwardDto {
   proto: "tcp" | "udp";
   bindIp: string;
@@ -325,6 +335,10 @@ export interface HeartbeatInput {
   osVersion: string;
   osDistribution: string;
   sourceIp: string;
+  /** Capability bits; omitted means the client advertised none. */
+  capabilities?: ClientCapabilities;
+  /** Instance ids the client reports as stopped with an error (>= 2.7.0). */
+  failedInstanceIds?: readonly string[];
   client: ManagedClient;
 }
 
@@ -467,6 +481,9 @@ export class DeviceService {
    * 200 clients); touching it once a minute is enough.
    */
   private readonly lastInviteTouch = new Map<string, number>();
+
+  /** Devices whose failed-instance reason is being read right now. */
+  private readonly instanceErrorChecks = new Set<string>();
 
   constructor(private readonly options: DeviceServiceOptions) {
     this.rateLimiter = new UnknownTokenRateLimiter(
@@ -677,6 +694,7 @@ export class DeviceService {
       magicDnsZone: zone,
       magicDnsEnabled,
       easytierVersion: device.easytierVersion,
+      capabilities: deviceFeatures(device),
       os: {
         type: device.osType,
         version: device.osVersion,
@@ -718,6 +736,7 @@ export class DeviceService {
       appliedAt: device.appliedAt?.toISOString() ?? null,
       lastPushAt: device.lastPushAt?.toISOString() ?? null,
       lastPushError: device.lastPushError,
+      instanceError: device.instanceError,
       lastSeenAt: device.lastSeenAt?.toISOString() ?? null,
       approvedAt: device.approvedAt?.toISOString() ?? null,
       blockedAt: device.blockedAt?.toISOString() ?? null,
@@ -781,6 +800,7 @@ export class DeviceService {
     if (!network) throw new Error("invite network no longer exists");
 
     const now = new Date();
+    const clientCapabilities = input.capabilities ?? { portForwardComments: false };
     const existing = await this.findByMachine(network.id, input.machineId);
     if (existing) {
       if (existing.state === "blocked") {
@@ -793,6 +813,8 @@ export class DeviceService {
       const identityChanged =
         existing.hostname !== (input.hostname || existing.hostname) ||
         existing.easytierVersion !== input.easytierVersion ||
+        existing.clientCapabilities?.portForwardComments !==
+          clientCapabilities.portForwardComments ||
         existing.osType !== input.osType ||
         existing.osVersion !== input.osVersion ||
         existing.osDistribution !== input.osDistribution ||
@@ -809,6 +831,7 @@ export class DeviceService {
         const updated = await updateDevice(this.options.db, existing.id, {
           hostname: input.hostname || existing.hostname,
           easytierVersion: input.easytierVersion,
+          clientCapabilities,
           osType: input.osType,
           osVersion: input.osVersion,
           osDistribution: input.osDistribution,
@@ -842,6 +865,7 @@ export class DeviceService {
         this.options.push.schedule(device.id, newSession ? "new session" : "heartbeat");
       }
       this.publishDevice(device, "heartbeat");
+      void this.trackInstanceError(device, input);
       return { device, created: false };
     }
 
@@ -862,6 +886,7 @@ export class DeviceService {
         machineId: input.machineId,
         hostname: input.hostname,
         easytierVersion: input.easytierVersion,
+        clientCapabilities,
         osType: input.osType,
         osVersion: input.osVersion,
         osDistribution: input.osDistribution,
@@ -903,6 +928,42 @@ export class DeviceService {
     });
     this.publishDevice(device, "joined");
     return { device, created: true };
+  }
+
+  /**
+   * Since 2.7.0 a heartbeat names instances that stopped with an error. Fetch
+   * the reason once, keep it until the instance is no longer reported failed.
+   */
+  private async trackInstanceError(
+    device: Device,
+    input: HeartbeatInput,
+  ): Promise<void> {
+    const instanceId = instanceIdFor(device.networkId, device.id);
+    const failed =
+      featureSupportFor(device).instanceErrors &&
+      (input.failedInstanceIds ?? []).includes(instanceId);
+    if (failed === (device.instanceError !== null)) return;
+    if (this.instanceErrorChecks.has(device.id)) return;
+    this.instanceErrorChecks.add(device.id);
+    try {
+      let instanceError: string | null = null;
+      if (failed) {
+        const collected = await input.client.remote.collectNetworkInfo([instanceId]);
+        instanceError = (
+          collected.info?.map[instanceId]?.errorMsg || "the network stopped on the device"
+        ).slice(0, 2000);
+      }
+      const updated = await updateDevice(this.options.db, device.id, { instanceError });
+      if (updated) this.publishDevice(updated, "instance-error");
+    } catch (error) {
+      // Retried by the next heartbeat.
+      this.options.logger.debug("failed to read the instance error", {
+        deviceId: device.id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    } finally {
+      this.instanceErrorChecks.delete(device.id);
+    }
   }
 
   private async findByMachine(networkId: string, machineId: string) {
@@ -1050,7 +1111,8 @@ export class DeviceService {
 
     return this.withNetworkLock(network.id, async () => {
       const current = (await getDevice(this.options.db, actor.orgId, deviceId)) ?? device;
-      return this.approveLocked(actor, current, network, request);
+      const currentNetwork = (await getNetworkById(this.options.db, network.id)) ?? network;
+      return this.approveLocked(actor, current, currentNetwork, request);
     });
   }
 
@@ -1077,6 +1139,8 @@ export class DeviceService {
     network: Network,
     request: { virtualIpv4?: string },
   ): Promise<DeviceDto> {
+    const held = derpHoldReason(network, device);
+    if (held) throw new AppError(409, held, "derp_version_required");
     const credentialMode = network.accessMode === "credentials";
     if (credentialMode && device.role === "member") {
       const anchors = await listApprovedDevicesByRole(
@@ -1638,7 +1702,7 @@ export class DeviceService {
         enabled: config.socks5Enabled,
         port: config.socks5Port ?? null,
       },
-      supported: featureSupportFor(device.easytierVersion),
+      supported: featureSupportFor(device),
       connection: {
         isHub: device.isHub,
         listenPort: device.isHub

@@ -590,4 +590,84 @@ describe("M2: policy, MagicDNS and route approval API", () => {
     expect(audit.body).toContain("device.renamed");
     expect(audit.body).toContain("network.magicdns_updated");
   });
+
+  it("approves an admin's route request but never a member's", async () => {
+    const request = async (
+      login: LoginResult,
+      deviceId: string,
+      payload: Record<string, unknown>,
+    ) => {
+      const response = await test.app.inject({
+        method: "POST",
+        url: `/api/devices/${deviceId}/routes`,
+        headers: headers(login),
+        payload,
+      });
+      expect(response.statusCode).toBe(201);
+      return response.json() as {
+        id: string;
+        state: string;
+        source: string;
+        note: string;
+        requestedBy: string | null;
+        decidedBy: string | null;
+        updatedAt: string;
+      };
+    };
+    const auditCount = async (action: string, cidr: string) => {
+      const response = await test.app.inject({
+        method: "GET",
+        url: "/api/audit?limit=200",
+        headers: authed(admin),
+      });
+      return (
+        response.json() as Array<{ action: string; metadata: { cidr?: string } }>
+      ).filter(
+        (entry) => entry.action === action && entry.metadata.cidr === cidr,
+      ).length;
+    };
+    const subnet = { kind: "subnet", cidr: "192.168.60.0/24" };
+
+    const approved = await request(admin, web.id, { ...subnet, note: "office" });
+    expect(approved).toMatchObject({
+      state: "approved",
+      source: "panel",
+      note: "office",
+      decidedBy: approved.requestedBy,
+    });
+    expect(approved.decidedBy).not.toBeNull();
+    expect(await auditCount("route.requested", subnet.cidr)).toBe(1);
+    expect(await auditCount("route.approved", subnet.cidr)).toBe(1);
+
+    // Repeating the request cannot withdraw or change the approved route.
+    for (const login of [member, admin]) {
+      expect(await request(login, web.id, { ...subnet, note: "again" })).toEqual(
+        approved,
+      );
+    }
+    expect(await auditCount("route.approved", subnet.cidr)).toBe(1);
+
+    const pending = await request(member, db.id, { kind: "exit_node" });
+    expect(pending).toMatchObject({ state: "pending", decidedBy: null });
+    // The admin asks for the same thing: that approves the member's row.
+    expect(await request(admin, db.id, { kind: "exit_node" })).toMatchObject({
+      id: pending.id,
+      state: "approved",
+      requestedBy: pending.requestedBy,
+    });
+    expect((await request(member, db.id, { kind: "exit_node" })).state).toBe("approved");
+
+    // A member's request on a declared row leaves the declaration as it is.
+    const stored = await test.context.db.query.devices.findFirst({
+      where: (table, { eq }) => eq(table.id, web.id),
+    });
+    await test.context.routes.declare(stored!, {
+      subnetCidrs: ["192.168.61.0/24"],
+      exitNode: false,
+    });
+    expect(
+      await request(member, web.id, { kind: "subnet", cidr: "192.168.61.0/24" }),
+    ).toMatchObject({ state: "pending", source: "device_declared", requestedBy: null });
+    expect(await auditCount("route.requested", "192.168.61.0/24")).toBe(0);
+  });
 });

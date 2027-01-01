@@ -21,13 +21,13 @@ import {
   isConfigReadOnly,
   normalizeDesiredConfig,
   CONFIG_PERMISSION_READ_ONLY,
-  type ConfigFeatureSupport,
 } from "../domain/desired-config.js";
 import {
   effectiveDesiredConfig,
   effectiveP2pOnly,
-  featureSupportFor,
 } from "../domain/network-settings.js";
+import { featureSupportFor, type ConfigFeatureSupport } from "../domain/client-features.js";
+import { derpHoldReason, usesSecureMode } from "../domain/derp.js";
 import {
   desiredFingerprint,
   nextDriftState,
@@ -331,6 +331,8 @@ export class PushService {
     }
     const client = this.options.sessions.get(deviceId);
     if (!client) return { status: "skipped", reason: "offline" };
+    const held = await this.holdOutOfDerp(device, client);
+    if (held) return held;
 
     // A reconnect resets the drift schedule: the client may have been
     // upgraded, restarted with a new config or fixed by the operator. Without
@@ -498,6 +500,36 @@ export class PushService {
     return this.doPush(deviceId);
   }
 
+  /**
+   * Keeps a device that cannot take part in a DERP network out of it. One old
+   * peer breaks peer election and relay costs for everyone (upstream
+   * `docs/overlay-peers.md`), so its instance is stopped rather than left
+   * running with the previous config. Only this device is affected; it gets the
+   * config again once it reports a supported version or DERP is switched off.
+   */
+  private async holdOutOfDerp(
+    device: Device,
+    client: ManagedClient,
+  ): Promise<PushResult | null> {
+    const network = await getNetworkById(this.options.db, device.networkId);
+    const reason = network ? derpHoldReason(network, device) : null;
+    if (!reason) return null;
+    const instanceId = instanceIdFor(device.networkId, device.id);
+    try {
+      if ((await client.remote.listNetworkInstance()).includes(instanceId)) {
+        await client.remote.deleteNetworkInstance([instanceId]);
+      }
+    } catch (error) {
+      this.options.logger.warn("failed to stop an instance held out of a DERP network", {
+        deviceId: device.id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+    // The heartbeat reschedules a push while an error is set: record it once.
+    if (device.lastPushError !== reason) await this.recordFailure(device, reason);
+    return { status: "error", reason };
+  }
+
   private async desiredConfigFor(
     device: Device,
     network: Network,
@@ -564,6 +596,7 @@ export class PushService {
       rendezvousEndpoints: network.useRendezvous
         ? (this.options.rendezvousEndpoints ?? [])
         : [],
+      derpUrls: network.derpEnabled ? network.derpUrls : [],
     });
     // WireGuard portal settings are only expressible from EasyTier 2.7.0 on.
     // 2.6.x has no `vpn_portal_config` field in NetworkConfig at all, so
@@ -606,7 +639,7 @@ export class PushService {
       { managedCredentials, memberCredentialSecret, role },
       vpnPortal,
     );
-    const support = featureSupportFor(device.easytierVersion);
+    const support = featureSupportFor(device);
     if (!vpnPortal) return { config, portalFingerprint: null, support };
     const portalFingerprint = desiredFingerprint(config);
     // The device rejected this exact portal config before. Keep our rows and
@@ -702,6 +735,11 @@ export class PushService {
       network,
       device.networkOverrides,
     );
+    if (network.derpEnabled && stored.networkingMethod === "publicServer") {
+      // The client would dial only the public server: no DERP, and a node of
+      // unknown version in the mesh.
+      throw new Error("a device in public-server mode cannot join a DERP network");
+    }
     const credentialMode = network.accessMode === "credentials";
     return buildNetworkConfig({
       networkId: network.id,
@@ -719,7 +757,7 @@ export class PushService {
       managedCredentials: credentials.managedCredentials,
       memberCredentialSecret: credentials.memberCredentialSecret,
       stored,
-      support: featureSupportFor(device.easytierVersion),
+      support: featureSupportFor(device),
       peerUrls,
       // A hub binds its listen port; non-hubs keep whatever the revision
       // stored. The effective list also makes an existing hub converge even
@@ -728,6 +766,7 @@ export class PushService {
       assignedIpv4: device.virtualIpv4,
       ipv4Cidr: network.ipv4Cidr,
       magicDnsEnabled: network.magicDnsEnabled,
+      magicDnsZone: network.magicDnsZone,
       // A device's own config always carries its declared routes, pending or
       // approved, so a local edit is never erased by a push (the panel adopts
       // the declaration). Receivers only ever get approved routes.
@@ -748,8 +787,8 @@ export class PushService {
       p2pOnly: effectiveP2pOnly(network, device.networkOverrides),
       // Credential mode always needs secure mode: it carries the Noise key
       // that *is* the credential. The rendezvous node needs it for the
-      // shared-secret proof.
-      secureMode: network.useRendezvous || credentialMode,
+      // shared-secret proof, and DERP refuses to start without it.
+      secureMode: usesSecureMode(network),
     });
   }
 
@@ -793,6 +832,8 @@ export class PushService {
     }
     const instanceId = instanceIdFor(device.networkId, device.id);
     const offlineClient = this.options.sessions.get(deviceId);
+    const held = offlineClient && (await this.holdOutOfDerp(device, offlineClient));
+    if (held) return held;
     if (
       isConfigReadOnly(device.reportedState) &&
       (!offlineClient ||

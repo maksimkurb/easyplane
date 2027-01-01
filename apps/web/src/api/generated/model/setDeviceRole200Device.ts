@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.3.0-M3
  */
 import type { SetDeviceRole200DeviceAccessMode } from './setDeviceRole200DeviceAccessMode';
+import type { SetDeviceRole200DeviceCapabilitiesItem } from './setDeviceRole200DeviceCapabilitiesItem';
 import type { SetDeviceRole200DeviceCredential } from './setDeviceRole200DeviceCredential';
 import type { SetDeviceRole200DeviceEffectiveRole } from './setDeviceRole200DeviceEffectiveRole';
 import type { SetDeviceRole200DeviceExitNode } from './setDeviceRole200DeviceExitNode';
@@ -35,6 +36,7 @@ export type SetDeviceRole200Device = {
   magicDnsZone: string;
   magicDnsEnabled: boolean;
   easytierVersion: string;
+  capabilities: SetDeviceRole200DeviceCapabilitiesItem[];
   os: SetDeviceRole200DeviceOs;
   sourceIp: string;
   /** @nullable */
@@ -124,6 +126,8 @@ export type SetDeviceRole200Device = {
   lastPushAt: string | null;
   /** @nullable */
   lastPushError: string | null;
+  /** @nullable */
+  instanceError: string | null;
   /** @nullable */
   lastSeenAt: string | null;
   /** @nullable */

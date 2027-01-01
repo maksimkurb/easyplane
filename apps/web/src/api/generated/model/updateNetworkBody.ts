@@ -5,6 +5,7 @@
  * Control plane for EasyTier. Session-cookie authenticated; state-changing requests require the X-CSRF-Token header.
  * OpenAPI spec version: 0.3.0-M3
  */
+import type { UpdateNetworkBodyDerp } from './updateNetworkBodyDerp';
 import type { UpdateNetworkBodyNetworkSettings } from './updateNetworkBodyNetworkSettings';
 
 export type UpdateNetworkBody = {
@@ -25,6 +26,7 @@ export type UpdateNetworkBody = {
      */
   magicDnsZone?: string;
   useRendezvous?: boolean;
+  derp?: UpdateNetworkBodyDerp;
   p2pOnly?: boolean;
   networkSettings?: UpdateNetworkBodyNetworkSettings;
 };

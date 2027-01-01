@@ -3,6 +3,9 @@ import { z } from "zod";
 import type { DeviceState } from "../db/schema.js";
 
 /**
+ * `derp://` is missing on purpose: it has network-wide preconditions and is set
+ * through the network's DERP setting (`domain/derp.ts`), not as a plain peer.
+ *
  * Peer URL schemes accepted by the pinned easytier-core (2.6.4-81487c36).
  *
  * `easytier/src/tunnel/mod.rs` parses the scheme as `TunnelScheme`
@@ -152,10 +155,12 @@ export interface CompilePeerUrlsInput {
    * device in this network) and de-duplicated against hub/raw URLs.
    */
   rendezvousEndpoints?: readonly string[];
+  /** Validated `derp://` servers of a network with DERP on; appended last. */
+  derpUrls?: readonly string[];
 }
 
 /** Where one compiled peer URL came from. */
-export type PeerSource = "hub" | "external" | "rendezvous";
+export type PeerSource = "hub" | "external" | "rendezvous" | "derp";
 
 export interface CompiledPeer {
   url: string;
@@ -211,6 +216,7 @@ export function compilePeerList(input: CompilePeerUrlsInput): CompiledPeer[] {
   for (const endpoint of input.rendezvousEndpoints ?? []) {
     add(endpoint, "rendezvous");
   }
+  for (const url of input.derpUrls ?? []) peers.push({ url, source: "derp" });
   return peers;
 }
 

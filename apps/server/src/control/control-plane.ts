@@ -57,6 +57,8 @@ export interface ControlPlaneOptions {
    * client heartbeats every second, so this only catches half-open/dead links.
    */
   heartbeatTimeoutMs?: number;
+  /** Heartbeat period requested from clients that support it (>= 2.7.0). */
+  heartbeatIntervalMs?: number;
   metrics?: MetricsRegistry;
 }
 
@@ -229,6 +231,7 @@ export class ControlPlaneServer extends EventEmitter<ControlPlaneEvents> {
 
     registerWebServerService(session, {
       supportEncryption: this.options.supportEncryption ?? true,
+      heartbeatIntervalMs: this.options.heartbeatIntervalMs,
       onHeartbeat: (request, rpcSession) =>
         this.onHeartbeat(client, request, rpcSession),
     });

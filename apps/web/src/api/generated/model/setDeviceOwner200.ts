@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.3.0-M3
  */
 import type { SetDeviceOwner200AccessMode } from './setDeviceOwner200AccessMode';
+import type { SetDeviceOwner200CapabilitiesItem } from './setDeviceOwner200CapabilitiesItem';
 import type { SetDeviceOwner200Credential } from './setDeviceOwner200Credential';
 import type { SetDeviceOwner200EffectiveRole } from './setDeviceOwner200EffectiveRole';
 import type { SetDeviceOwner200ExitNode } from './setDeviceOwner200ExitNode';
@@ -35,6 +36,7 @@ export type SetDeviceOwner200 = {
   magicDnsZone: string;
   magicDnsEnabled: boolean;
   easytierVersion: string;
+  capabilities: SetDeviceOwner200CapabilitiesItem[];
   os: SetDeviceOwner200Os;
   sourceIp: string;
   /** @nullable */
@@ -124,6 +126,8 @@ export type SetDeviceOwner200 = {
   lastPushAt: string | null;
   /** @nullable */
   lastPushError: string | null;
+  /** @nullable */
+  instanceError: string | null;
   /** @nullable */
   lastSeenAt: string | null;
   /** @nullable */

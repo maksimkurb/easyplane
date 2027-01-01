@@ -143,6 +143,7 @@ export async function createAppContext(
     credentialService,
     (deviceId) => deviceSessions.get(deviceId) !== undefined,
     logger,
+    env.derpUrls,
   );
   const imports = new ImportService({
     db,
@@ -298,6 +299,11 @@ export async function createAppContext(
     maxConnections: env.maxClientConnections,
     acceptLimitPerMinute: env.clientAcceptLimitPerMinute,
     heartbeatTimeoutMs: env.clientHeartbeatTimeoutMs,
+    // Four chances before a device turns offline; 3.5 s is the client's default.
+    heartbeatIntervalMs: Math.max(
+      1_000,
+      Math.min(3_500, Math.floor(env.deviceOnlineTimeoutMs / 4)),
+    ),
     metrics,
     onHeartbeat: async (client, request, snapshot) => {
       await devices.handleHeartbeat({
@@ -309,6 +315,8 @@ export async function createAppContext(
         osVersion: snapshot.deviceOs.version,
         osDistribution: snapshot.deviceOs.distribution,
         sourceIp: normalizeIp(client.remoteAddress),
+        capabilities: { portForwardComments: snapshot.supportPortForwardComments },
+        failedInstanceIds: snapshot.failedNetworkInstances,
         client,
       });
     },

@@ -257,6 +257,7 @@ described in [docs/PROTOCOL.md](docs/PROTOCOL.md) §13.2.
 - **Subnet/exit-node routes** are requested by members or **declared by the
   device itself** (Tailscale-style: stop the client, add `[[proxy_network]]` /
   `enable_exit_node` to its persisted config, start it) and approved by admins.
+  A route an admin adds in the panel is approved at once.
   Only approved routes reach `proxy_cidrs`; every receiver gets an explicit
   `enable_manual_routes` list, so an unapproved advertisement is never installed
   on another member. The panel reports what clients actually advertise,
@@ -411,7 +412,9 @@ both directions across 40 epochs, replay rejection and clock-driven rotation.
 
 ## EasyTier compatibility
 
-Everything EasyTier-specific was derived from the pinned upstream commit
+The protobuf definitions are those of EasyTier `v2.7.2`; the panel detects each
+client's version and never sends a field that build cannot handle. Everything
+else EasyTier-specific was derived from, and tested against, the commit
 `81487c363a56779e745eae927e130a813535c71e` (client version string
 `2.6.4-81487c36`). Conformance runs against a real client built from that
 commit, not the official `v2.6.4` tag (a different commit). Supported range,
@@ -421,7 +424,7 @@ tested transport matrix and the re-sync procedure are in
 ## Protobuf sync
 
 ```bash
-scripts/sync-protos.sh 81487c363a56779e745eae927e130a813535c71e
+scripts/sync-protos.sh 2d5d1c9ee8538dbed4e3111f4f19e73a279a7d3c   # v2.7.2
 scripts/check-protos.sh          # CI: fails on drift
 ```
 

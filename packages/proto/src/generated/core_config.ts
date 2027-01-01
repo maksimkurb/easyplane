@@ -11,6 +11,32 @@ export const protobufPackage = "core_config";
 
 export const protobufFileName = "core_config.proto";
 
+/** The values are DNS RR type codes, restricted to the supported input types. */
+export enum DnsRecordType {
+  DNS_RECORD_TYPE_UNSPECIFIED = 0,
+  A = 1,
+  NS = 2,
+  CNAME = 5,
+  SOA = 6,
+  PTR = 12,
+  HINFO = 13,
+  MX = 15,
+  TXT = 16,
+  AAAA = 28,
+  SRV = 33,
+  NAPTR = 35,
+  CERT = 37,
+  SSHFP = 44,
+  TLSA = 52,
+  CSYNC = 62,
+  SVCB = 64,
+  HTTPS = 65,
+  OPENPGPKEY = 61,
+  CAA = 257,
+  ANAME = 65305,
+  UNRECOGNIZED = -1,
+}
+
 export interface CoreConfig {
   node?: NodeConfig | undefined;
   routes?: RouteConfig | undefined;
@@ -60,6 +86,40 @@ export interface TrafficConfig {
   mtu?: number | undefined;
   instanceRecvBpsLimit?: bigint | undefined;
   foreignRelayBpsLimit?: bigint | undefined;
+}
+
+/**
+ * Raw file/management input. Domain parsing and defaults belong to Raw -> Parsed.
+ * Future generators may rename these messages, preserving field numbers, types
+ * and collection wrapper nesting.
+ */
+export interface DnsConfigRaw {
+  zone?: RepeatedDnsZoneConfigRaw | undefined;
+  domain?: string | undefined;
+}
+
+export interface RepeatedDnsZoneConfigRaw {
+  items: DnsZoneConfigRaw[];
+}
+
+export interface DnsZoneConfigRaw {
+  origin: string;
+  ttl?: number | undefined;
+  records?: RepeatedDnsRecordRaw | undefined;
+}
+
+export interface RepeatedDnsRecordRaw {
+  items: DnsRecordRaw[];
+}
+
+export interface DnsRecordRaw {
+  name: string;
+  type: DnsRecordType;
+  ttl?:
+    | number
+    | undefined;
+  /** One RDATA in presentation format, without an owner, TTL, class or type. */
+  value?: string | undefined;
 }
 
 function createBaseCoreConfig(): CoreConfig {
@@ -636,6 +696,302 @@ export const TrafficConfig: MessageFns<TrafficConfig> = {
             }
 
             message.foreignRelayBpsLimit = reader.uint64() as bigint;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseDnsConfigRaw(): DnsConfigRaw {
+  return { zone: undefined, domain: undefined };
+}
+
+export const DnsConfigRaw: MessageFns<DnsConfigRaw> = {
+  encode(message: DnsConfigRaw, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.zone !== undefined) {
+      RepeatedDnsZoneConfigRaw.encode(message.zone, writer.uint32(10).fork()).join();
+    }
+    if (message.domain !== undefined) {
+      writer.uint32(18).string(message.domain);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DnsConfigRaw {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDnsConfigRaw();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.zone = RepeatedDnsZoneConfigRaw.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.domain = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseRepeatedDnsZoneConfigRaw(): RepeatedDnsZoneConfigRaw {
+  return { items: [] };
+}
+
+export const RepeatedDnsZoneConfigRaw: MessageFns<RepeatedDnsZoneConfigRaw> = {
+  encode(message: RepeatedDnsZoneConfigRaw, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.items) {
+      DnsZoneConfigRaw.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RepeatedDnsZoneConfigRaw {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRepeatedDnsZoneConfigRaw();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.items.push(DnsZoneConfigRaw.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseDnsZoneConfigRaw(): DnsZoneConfigRaw {
+  return { origin: "", ttl: undefined, records: undefined };
+}
+
+export const DnsZoneConfigRaw: MessageFns<DnsZoneConfigRaw> = {
+  encode(message: DnsZoneConfigRaw, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.origin !== "") {
+      writer.uint32(10).string(message.origin);
+    }
+    if (message.ttl !== undefined) {
+      writer.uint32(16).uint32(message.ttl);
+    }
+    if (message.records !== undefined) {
+      RepeatedDnsRecordRaw.encode(message.records, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DnsZoneConfigRaw {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDnsZoneConfigRaw();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.origin = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.ttl = reader.uint32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.records = RepeatedDnsRecordRaw.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseRepeatedDnsRecordRaw(): RepeatedDnsRecordRaw {
+  return { items: [] };
+}
+
+export const RepeatedDnsRecordRaw: MessageFns<RepeatedDnsRecordRaw> = {
+  encode(message: RepeatedDnsRecordRaw, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.items) {
+      DnsRecordRaw.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RepeatedDnsRecordRaw {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRepeatedDnsRecordRaw();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.items.push(DnsRecordRaw.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseDnsRecordRaw(): DnsRecordRaw {
+  return { name: "", type: 0, ttl: undefined, value: undefined };
+}
+
+export const DnsRecordRaw: MessageFns<DnsRecordRaw> = {
+  encode(message: DnsRecordRaw, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.name !== "") {
+      writer.uint32(10).string(message.name);
+    }
+    if (message.type !== 0) {
+      writer.uint32(16).int32(message.type);
+    }
+    if (message.ttl !== undefined) {
+      writer.uint32(24).uint32(message.ttl);
+    }
+    if (message.value !== undefined) {
+      writer.uint32(34).string(message.value);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DnsRecordRaw {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDnsRecordRaw();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.type = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.ttl = reader.uint32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.value = reader.string();
             continue;
           }
         }

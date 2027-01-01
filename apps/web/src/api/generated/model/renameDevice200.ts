@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.3.0-M3
  */
 import type { RenameDevice200AccessMode } from './renameDevice200AccessMode';
+import type { RenameDevice200CapabilitiesItem } from './renameDevice200CapabilitiesItem';
 import type { RenameDevice200Credential } from './renameDevice200Credential';
 import type { RenameDevice200EffectiveRole } from './renameDevice200EffectiveRole';
 import type { RenameDevice200ExitNode } from './renameDevice200ExitNode';
@@ -35,6 +36,7 @@ export type RenameDevice200 = {
   magicDnsZone: string;
   magicDnsEnabled: boolean;
   easytierVersion: string;
+  capabilities: RenameDevice200CapabilitiesItem[];
   os: RenameDevice200Os;
   sourceIp: string;
   /** @nullable */
@@ -124,6 +126,8 @@ export type RenameDevice200 = {
   lastPushAt: string | null;
   /** @nullable */
   lastPushError: string | null;
+  /** @nullable */
+  instanceError: string | null;
   /** @nullable */
   lastSeenAt: string | null;
   /** @nullable */

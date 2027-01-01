@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.3.0-M3
  */
 import type { BlockDevice200AccessMode } from './blockDevice200AccessMode';
+import type { BlockDevice200CapabilitiesItem } from './blockDevice200CapabilitiesItem';
 import type { BlockDevice200Credential } from './blockDevice200Credential';
 import type { BlockDevice200EffectiveRole } from './blockDevice200EffectiveRole';
 import type { BlockDevice200ExitNode } from './blockDevice200ExitNode';
@@ -35,6 +36,7 @@ export type BlockDevice200 = {
   magicDnsZone: string;
   magicDnsEnabled: boolean;
   easytierVersion: string;
+  capabilities: BlockDevice200CapabilitiesItem[];
   os: BlockDevice200Os;
   sourceIp: string;
   /** @nullable */
@@ -124,6 +126,8 @@ export type BlockDevice200 = {
   lastPushAt: string | null;
   /** @nullable */
   lastPushError: string | null;
+  /** @nullable */
+  instanceError: string | null;
   /** @nullable */
   lastSeenAt: string | null;
   /** @nullable */

@@ -22,9 +22,21 @@ message HeartbeatRequest {
   repeated common.UUID running_network_instances = 7;
   DeviceOsInfo device_os = 8;
   bool support_config_source = 9;
+  repeated common.UUID failed_network_instances = 10;
+  bool support_heartbeat_policy = 11;
+  // Supports explicit manual mode patches and typed empty-manual readback.
+  // Older peers silently ignore unknown patch fields; missing means false.
+  bool support_manual_routes_patch = 12;
+  // True advertises DNS PatchConfig support. Offline metadata leaves it unset.
+  optional bool support_dns_config_patch = 13;
+  // GetConfig returns saved port-forward comments; older peers omit this bit.
+  bool support_port_forward_comments = 14;
 }
 
-message HeartbeatResponse {}
+message HeartbeatResponse {
+  optional uint32 heartbeat_interval_ms = 1;
+  optional uint32 heartbeat_timeout_ms = 2;
+}
 
 message GetFeatureRequest {}
 

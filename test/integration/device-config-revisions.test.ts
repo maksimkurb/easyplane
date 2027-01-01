@@ -499,16 +499,9 @@ describe("device revisions and client-side deviations", () => {
     const route = requested.json() as RouteDto;
     expect(route).toMatchObject({
       kind: "exit_node",
-      state: "pending",
+      state: "approved",
       source: "panel",
     });
-    const decided = await test.app.inject({
-      method: "POST",
-      url: `/api/routes/${route.id}/decision`,
-      headers: headers(),
-      payload: { state: "approved" },
-    });
-    expect(decided.statusCode).toBe(200);
 
     const options = await test.app.inject({
       method: "GET",

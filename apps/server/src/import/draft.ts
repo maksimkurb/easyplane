@@ -192,6 +192,8 @@ export function describeNetworkConfig(
     unsupported.push("receive bandwidth limit");
   }
   if (config.socketMark !== undefined) unsupported.push("socket mark");
+  if (config.dns || config.tldDnsZone) unsupported.push("DNS domain and records");
+  if (config.enableUdpFec) unsupported.push("UDP loss recovery (FEC)");
   if (config.dataCompressAlgo !== undefined && config.dataCompressAlgo !== 1) {
     unsupported.push("data compression algorithm");
   }

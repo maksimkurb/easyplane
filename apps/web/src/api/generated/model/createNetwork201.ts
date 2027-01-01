@@ -6,7 +6,9 @@
  * OpenAPI spec version: 0.3.0-M3
  */
 import type { CreateNetwork201Access } from './createNetwork201Access';
+import type { CreateNetwork201CapabilitiesItem } from './createNetwork201CapabilitiesItem';
 import type { CreateNetwork201DefaultConfig } from './createNetwork201DefaultConfig';
+import type { CreateNetwork201Derp } from './createNetwork201Derp';
 import type { CreateNetwork201DeviceCounts } from './createNetwork201DeviceCounts';
 import type { CreateNetwork201NetworkSettings } from './createNetwork201NetworkSettings';
 import type { CreateNetwork201PeerPlan } from './createNetwork201PeerPlan';
@@ -29,6 +31,8 @@ export type CreateNetwork201 = {
   policyMode: CreateNetwork201PolicyMode;
   useRendezvous: boolean;
   p2pOnly: boolean;
+  capabilities: CreateNetwork201CapabilitiesItem[];
+  derp: CreateNetwork201Derp;
   networkSettings: CreateNetwork201NetworkSettings;
   access: CreateNetwork201Access;
   rendezvous: CreateNetwork201Rendezvous;

@@ -73,8 +73,12 @@ export function DeviceSharesCard({
   })
   const request = useRequestDeviceRoute({
     mutation: {
-      onSuccess: async () => {
-        toast.success(t("routes.requested"))
+      onSuccess: async ({ data: route }) => {
+        toast.success(
+          route.state === "approved"
+            ? t("routes.approvedToast", { cidr: route.cidr })
+            : t("routes.requested")
+        )
         setCidr("")
         setNote("")
         setAddOpen(false)

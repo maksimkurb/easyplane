@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.3.0-M3
  */
 import type { CreateDeviceRevision201DeviceAccessMode } from './createDeviceRevision201DeviceAccessMode';
+import type { CreateDeviceRevision201DeviceCapabilitiesItem } from './createDeviceRevision201DeviceCapabilitiesItem';
 import type { CreateDeviceRevision201DeviceCredential } from './createDeviceRevision201DeviceCredential';
 import type { CreateDeviceRevision201DeviceEffectiveRole } from './createDeviceRevision201DeviceEffectiveRole';
 import type { CreateDeviceRevision201DeviceExitNode } from './createDeviceRevision201DeviceExitNode';
@@ -35,6 +36,7 @@ export type CreateDeviceRevision201Device = {
   magicDnsZone: string;
   magicDnsEnabled: boolean;
   easytierVersion: string;
+  capabilities: CreateDeviceRevision201DeviceCapabilitiesItem[];
   os: CreateDeviceRevision201DeviceOs;
   sourceIp: string;
   /** @nullable */
@@ -124,6 +126,8 @@ export type CreateDeviceRevision201Device = {
   lastPushAt: string | null;
   /** @nullable */
   lastPushError: string | null;
+  /** @nullable */
+  instanceError: string | null;
   /** @nullable */
   lastSeenAt: string | null;
   /** @nullable */

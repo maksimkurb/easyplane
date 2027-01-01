@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.3.0-M3
  */
 import type { GetDevice200AccessMode } from './getDevice200AccessMode';
+import type { GetDevice200CapabilitiesItem } from './getDevice200CapabilitiesItem';
 import type { GetDevice200Credential } from './getDevice200Credential';
 import type { GetDevice200EffectiveRole } from './getDevice200EffectiveRole';
 import type { GetDevice200ExitNode } from './getDevice200ExitNode';
@@ -35,6 +36,7 @@ export type GetDevice200 = {
   magicDnsZone: string;
   magicDnsEnabled: boolean;
   easytierVersion: string;
+  capabilities: GetDevice200CapabilitiesItem[];
   os: GetDevice200Os;
   sourceIp: string;
   /** @nullable */
@@ -124,6 +126,8 @@ export type GetDevice200 = {
   lastPushAt: string | null;
   /** @nullable */
   lastPushError: string | null;
+  /** @nullable */
+  instanceError: string | null;
   /** @nullable */
   lastSeenAt: string | null;
   /** @nullable */

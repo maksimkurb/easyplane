@@ -741,6 +741,139 @@
                       "p2pOnly": {
                         "type": "boolean"
                       },
+                      "capabilities": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "feature": {
+                              "type": "string",
+                              "enum": [
+                                "relayData",
+                                "compression",
+                                "portForwards",
+                                "socks5",
+                                "dnsDomain",
+                                "portForwardComments",
+                                "instanceErrors",
+                                "derp"
+                              ]
+                            },
+                            "available": {
+                              "type": "boolean"
+                            },
+                            "requiredVersion": {
+                              "type": "string"
+                            },
+                            "blockedBy": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "deviceId": {
+                                    "type": "string"
+                                  },
+                                  "hostname": {
+                                    "type": "string"
+                                  },
+                                  "version": {
+                                    "type": "string"
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "unsupported",
+                                      "unknown"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "deviceId",
+                                  "hostname",
+                                  "version",
+                                  "status"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "feature",
+                            "available",
+                            "requiredVersion",
+                            "blockedBy"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "derp": {
+                        "type": "object",
+                        "properties": {
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "urls": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "suggestedUrls": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "blockers": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "enum": [
+                                    "credentials_mode",
+                                    "network_name",
+                                    "network_secret",
+                                    "rendezvous",
+                                    "external_peer",
+                                    "public_server",
+                                    "device_version",
+                                    "device_offline",
+                                    "device_locally_managed"
+                                  ]
+                                },
+                                "deviceId": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "subject": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "version": {
+                                  "nullable": true,
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "deviceId",
+                                "subject",
+                                "version"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "enabled",
+                          "urls",
+                          "suggestedUrls",
+                          "blockers"
+                        ],
+                        "additionalProperties": false
+                      },
                       "networkSettings": {
                         "type": "object",
                         "properties": {
@@ -976,6 +1109,8 @@
                       "policyMode",
                       "useRendezvous",
                       "p2pOnly",
+                      "capabilities",
+                      "derp",
                       "networkSettings",
                       "access",
                       "rendezvous",
@@ -1076,6 +1211,139 @@
                     "p2pOnly": {
                       "type": "boolean"
                     },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "feature": {
+                            "type": "string",
+                            "enum": [
+                              "relayData",
+                              "compression",
+                              "portForwards",
+                              "socks5",
+                              "dnsDomain",
+                              "portForwardComments",
+                              "instanceErrors",
+                              "derp"
+                            ]
+                          },
+                          "available": {
+                            "type": "boolean"
+                          },
+                          "requiredVersion": {
+                            "type": "string"
+                          },
+                          "blockedBy": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "deviceId": {
+                                  "type": "string"
+                                },
+                                "hostname": {
+                                  "type": "string"
+                                },
+                                "version": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "unsupported",
+                                    "unknown"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "deviceId",
+                                "hostname",
+                                "version",
+                                "status"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "feature",
+                          "available",
+                          "requiredVersion",
+                          "blockedBy"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "derp": {
+                      "type": "object",
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "urls": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "suggestedUrls": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "blockers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "credentials_mode",
+                                  "network_name",
+                                  "network_secret",
+                                  "rendezvous",
+                                  "external_peer",
+                                  "public_server",
+                                  "device_version",
+                                  "device_offline",
+                                  "device_locally_managed"
+                                ]
+                              },
+                              "deviceId": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "subject": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "version": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "deviceId",
+                              "subject",
+                              "version"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "enabled",
+                        "urls",
+                        "suggestedUrls",
+                        "blockers"
+                      ],
+                      "additionalProperties": false
+                    },
                     "networkSettings": {
                       "type": "object",
                       "properties": {
@@ -1311,6 +1579,8 @@
                     "policyMode",
                     "useRendezvous",
                     "p2pOnly",
+                    "capabilities",
+                    "derp",
                     "networkSettings",
                     "access",
                     "rendezvous",
@@ -1394,6 +1664,139 @@
                     "p2pOnly": {
                       "type": "boolean"
                     },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "feature": {
+                            "type": "string",
+                            "enum": [
+                              "relayData",
+                              "compression",
+                              "portForwards",
+                              "socks5",
+                              "dnsDomain",
+                              "portForwardComments",
+                              "instanceErrors",
+                              "derp"
+                            ]
+                          },
+                          "available": {
+                            "type": "boolean"
+                          },
+                          "requiredVersion": {
+                            "type": "string"
+                          },
+                          "blockedBy": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "deviceId": {
+                                  "type": "string"
+                                },
+                                "hostname": {
+                                  "type": "string"
+                                },
+                                "version": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "unsupported",
+                                    "unknown"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "deviceId",
+                                "hostname",
+                                "version",
+                                "status"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "feature",
+                          "available",
+                          "requiredVersion",
+                          "blockedBy"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "derp": {
+                      "type": "object",
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "urls": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "suggestedUrls": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "blockers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "credentials_mode",
+                                  "network_name",
+                                  "network_secret",
+                                  "rendezvous",
+                                  "external_peer",
+                                  "public_server",
+                                  "device_version",
+                                  "device_offline",
+                                  "device_locally_managed"
+                                ]
+                              },
+                              "deviceId": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "subject": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "version": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "deviceId",
+                              "subject",
+                              "version"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "enabled",
+                        "urls",
+                        "suggestedUrls",
+                        "blockers"
+                      ],
+                      "additionalProperties": false
+                    },
                     "networkSettings": {
                       "type": "object",
                       "properties": {
@@ -1629,6 +2032,8 @@
                     "policyMode",
                     "useRendezvous",
                     "p2pOnly",
+                    "capabilities",
+                    "derp",
                     "networkSettings",
                     "access",
                     "rendezvous",
@@ -1676,6 +2081,24 @@
                   },
                   "useRendezvous": {
                     "type": "boolean"
+                  },
+                  "derp": {
+                    "type": "object",
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "urls": {
+                        "maxItems": 8,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 512
+                        }
+                      }
+                    },
+                    "additionalProperties": false
                   },
                   "p2pOnly": {
                     "type": "boolean"
@@ -1790,6 +2213,139 @@
                     "p2pOnly": {
                       "type": "boolean"
                     },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "feature": {
+                            "type": "string",
+                            "enum": [
+                              "relayData",
+                              "compression",
+                              "portForwards",
+                              "socks5",
+                              "dnsDomain",
+                              "portForwardComments",
+                              "instanceErrors",
+                              "derp"
+                            ]
+                          },
+                          "available": {
+                            "type": "boolean"
+                          },
+                          "requiredVersion": {
+                            "type": "string"
+                          },
+                          "blockedBy": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "deviceId": {
+                                  "type": "string"
+                                },
+                                "hostname": {
+                                  "type": "string"
+                                },
+                                "version": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "unsupported",
+                                    "unknown"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "deviceId",
+                                "hostname",
+                                "version",
+                                "status"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "feature",
+                          "available",
+                          "requiredVersion",
+                          "blockedBy"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "derp": {
+                      "type": "object",
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "urls": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "suggestedUrls": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "blockers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "credentials_mode",
+                                  "network_name",
+                                  "network_secret",
+                                  "rendezvous",
+                                  "external_peer",
+                                  "public_server",
+                                  "device_version",
+                                  "device_offline",
+                                  "device_locally_managed"
+                                ]
+                              },
+                              "deviceId": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "subject": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "version": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "deviceId",
+                              "subject",
+                              "version"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "enabled",
+                        "urls",
+                        "suggestedUrls",
+                        "blockers"
+                      ],
+                      "additionalProperties": false
+                    },
                     "networkSettings": {
                       "type": "object",
                       "properties": {
@@ -2025,6 +2581,8 @@
                     "policyMode",
                     "useRendezvous",
                     "p2pOnly",
+                    "capabilities",
+                    "derp",
                     "networkSettings",
                     "access",
                     "rendezvous",
@@ -2374,6 +2932,139 @@
                         "p2pOnly": {
                           "type": "boolean"
                         },
+                        "capabilities": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "feature": {
+                                "type": "string",
+                                "enum": [
+                                  "relayData",
+                                  "compression",
+                                  "portForwards",
+                                  "socks5",
+                                  "dnsDomain",
+                                  "portForwardComments",
+                                  "instanceErrors",
+                                  "derp"
+                                ]
+                              },
+                              "available": {
+                                "type": "boolean"
+                              },
+                              "requiredVersion": {
+                                "type": "string"
+                              },
+                              "blockedBy": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "deviceId": {
+                                      "type": "string"
+                                    },
+                                    "hostname": {
+                                      "type": "string"
+                                    },
+                                    "version": {
+                                      "type": "string"
+                                    },
+                                    "status": {
+                                      "type": "string",
+                                      "enum": [
+                                        "unsupported",
+                                        "unknown"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "deviceId",
+                                    "hostname",
+                                    "version",
+                                    "status"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": [
+                              "feature",
+                              "available",
+                              "requiredVersion",
+                              "blockedBy"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "derp": {
+                          "type": "object",
+                          "properties": {
+                            "enabled": {
+                              "type": "boolean"
+                            },
+                            "urls": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "suggestedUrls": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "blockers": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "code": {
+                                    "type": "string",
+                                    "enum": [
+                                      "credentials_mode",
+                                      "network_name",
+                                      "network_secret",
+                                      "rendezvous",
+                                      "external_peer",
+                                      "public_server",
+                                      "device_version",
+                                      "device_offline",
+                                      "device_locally_managed"
+                                    ]
+                                  },
+                                  "deviceId": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "subject": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "version": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "code",
+                                  "deviceId",
+                                  "subject",
+                                  "version"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "enabled",
+                            "urls",
+                            "suggestedUrls",
+                            "blockers"
+                          ],
+                          "additionalProperties": false
+                        },
                         "networkSettings": {
                           "type": "object",
                           "properties": {
@@ -2609,6 +3300,8 @@
                         "policyMode",
                         "useRendezvous",
                         "p2pOnly",
+                        "capabilities",
+                        "derp",
                         "networkSettings",
                         "access",
                         "rendezvous",
@@ -2823,6 +3516,139 @@
                     },
                     "p2pOnly": {
                       "type": "boolean"
+                    },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "feature": {
+                            "type": "string",
+                            "enum": [
+                              "relayData",
+                              "compression",
+                              "portForwards",
+                              "socks5",
+                              "dnsDomain",
+                              "portForwardComments",
+                              "instanceErrors",
+                              "derp"
+                            ]
+                          },
+                          "available": {
+                            "type": "boolean"
+                          },
+                          "requiredVersion": {
+                            "type": "string"
+                          },
+                          "blockedBy": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "deviceId": {
+                                  "type": "string"
+                                },
+                                "hostname": {
+                                  "type": "string"
+                                },
+                                "version": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "unsupported",
+                                    "unknown"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "deviceId",
+                                "hostname",
+                                "version",
+                                "status"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "feature",
+                          "available",
+                          "requiredVersion",
+                          "blockedBy"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "derp": {
+                      "type": "object",
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "urls": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "suggestedUrls": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "blockers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "credentials_mode",
+                                  "network_name",
+                                  "network_secret",
+                                  "rendezvous",
+                                  "external_peer",
+                                  "public_server",
+                                  "device_version",
+                                  "device_offline",
+                                  "device_locally_managed"
+                                ]
+                              },
+                              "deviceId": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "subject": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "version": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "deviceId",
+                              "subject",
+                              "version"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "enabled",
+                        "urls",
+                        "suggestedUrls",
+                        "blockers"
+                      ],
+                      "additionalProperties": false
                     },
                     "networkSettings": {
                       "type": "object",
@@ -3059,6 +3885,8 @@
                     "policyMode",
                     "useRendezvous",
                     "p2pOnly",
+                    "capabilities",
+                    "derp",
                     "networkSettings",
                     "access",
                     "rendezvous",
@@ -4528,6 +5356,139 @@
                     "p2pOnly": {
                       "type": "boolean"
                     },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "feature": {
+                            "type": "string",
+                            "enum": [
+                              "relayData",
+                              "compression",
+                              "portForwards",
+                              "socks5",
+                              "dnsDomain",
+                              "portForwardComments",
+                              "instanceErrors",
+                              "derp"
+                            ]
+                          },
+                          "available": {
+                            "type": "boolean"
+                          },
+                          "requiredVersion": {
+                            "type": "string"
+                          },
+                          "blockedBy": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "deviceId": {
+                                  "type": "string"
+                                },
+                                "hostname": {
+                                  "type": "string"
+                                },
+                                "version": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "unsupported",
+                                    "unknown"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "deviceId",
+                                "hostname",
+                                "version",
+                                "status"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "feature",
+                          "available",
+                          "requiredVersion",
+                          "blockedBy"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "derp": {
+                      "type": "object",
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "urls": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "suggestedUrls": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "blockers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "credentials_mode",
+                                  "network_name",
+                                  "network_secret",
+                                  "rendezvous",
+                                  "external_peer",
+                                  "public_server",
+                                  "device_version",
+                                  "device_offline",
+                                  "device_locally_managed"
+                                ]
+                              },
+                              "deviceId": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "subject": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "version": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "deviceId",
+                              "subject",
+                              "version"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "enabled",
+                        "urls",
+                        "suggestedUrls",
+                        "blockers"
+                      ],
+                      "additionalProperties": false
+                    },
                     "networkSettings": {
                       "type": "object",
                       "properties": {
@@ -4763,6 +5724,8 @@
                     "policyMode",
                     "useRendezvous",
                     "p2pOnly",
+                    "capabilities",
+                    "derp",
                     "networkSettings",
                     "access",
                     "rendezvous",
@@ -4995,6 +5958,55 @@
                       },
                       "easytierVersion": {
                         "type": "string"
+                      },
+                      "capabilities": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "feature": {
+                              "type": "string",
+                              "enum": [
+                                "relayData",
+                                "compression",
+                                "portForwards",
+                                "socks5",
+                                "dnsDomain",
+                                "portForwardComments",
+                                "instanceErrors",
+                                "derp"
+                              ]
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "supported",
+                                "unsupported",
+                                "unknown"
+                              ]
+                            },
+                            "requiredVersion": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "version_too_old",
+                                "version_unknown",
+                                "capability_missing",
+                                "capability_unknown"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "feature",
+                            "status",
+                            "requiredVersion",
+                            "reason"
+                          ],
+                          "additionalProperties": false
+                        }
                       },
                       "os": {
                         "type": "object",
@@ -5272,6 +6284,10 @@
                         "nullable": true,
                         "type": "string"
                       },
+                      "instanceError": {
+                        "nullable": true,
+                        "type": "string"
+                      },
                       "lastSeenAt": {
                         "nullable": true,
                         "type": "string"
@@ -5303,6 +6319,7 @@
                       "magicDnsZone",
                       "magicDnsEnabled",
                       "easytierVersion",
+                      "capabilities",
                       "os",
                       "sourceIp",
                       "virtualIpv4",
@@ -5340,6 +6357,7 @@
                       "appliedAt",
                       "lastPushAt",
                       "lastPushError",
+                      "instanceError",
                       "lastSeenAt",
                       "approvedAt",
                       "blockedAt",
@@ -5438,6 +6456,55 @@
                     },
                     "easytierVersion": {
                       "type": "string"
+                    },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "feature": {
+                            "type": "string",
+                            "enum": [
+                              "relayData",
+                              "compression",
+                              "portForwards",
+                              "socks5",
+                              "dnsDomain",
+                              "portForwardComments",
+                              "instanceErrors",
+                              "derp"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "supported",
+                              "unsupported",
+                              "unknown"
+                            ]
+                          },
+                          "requiredVersion": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "version_too_old",
+                              "version_unknown",
+                              "capability_missing",
+                              "capability_unknown"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "feature",
+                          "status",
+                          "requiredVersion",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
                     },
                     "os": {
                       "type": "object",
@@ -5715,6 +6782,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "instanceError": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "lastSeenAt": {
                       "nullable": true,
                       "type": "string"
@@ -5746,6 +6817,7 @@
                     "magicDnsZone",
                     "magicDnsEnabled",
                     "easytierVersion",
+                    "capabilities",
                     "os",
                     "sourceIp",
                     "virtualIpv4",
@@ -5783,6 +6855,7 @@
                     "appliedAt",
                     "lastPushAt",
                     "lastPushError",
+                    "instanceError",
                     "lastSeenAt",
                     "approvedAt",
                     "blockedAt",
@@ -5956,6 +7029,55 @@
                     "easytierVersion": {
                       "type": "string"
                     },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "feature": {
+                            "type": "string",
+                            "enum": [
+                              "relayData",
+                              "compression",
+                              "portForwards",
+                              "socks5",
+                              "dnsDomain",
+                              "portForwardComments",
+                              "instanceErrors",
+                              "derp"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "supported",
+                              "unsupported",
+                              "unknown"
+                            ]
+                          },
+                          "requiredVersion": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "version_too_old",
+                              "version_unknown",
+                              "capability_missing",
+                              "capability_unknown"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "feature",
+                          "status",
+                          "requiredVersion",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "os": {
                       "type": "object",
                       "properties": {
@@ -6232,6 +7354,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "instanceError": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "lastSeenAt": {
                       "nullable": true,
                       "type": "string"
@@ -6263,6 +7389,7 @@
                     "magicDnsZone",
                     "magicDnsEnabled",
                     "easytierVersion",
+                    "capabilities",
                     "os",
                     "sourceIp",
                     "virtualIpv4",
@@ -6300,6 +7427,7 @@
                     "appliedAt",
                     "lastPushAt",
                     "lastPushError",
+                    "instanceError",
                     "lastSeenAt",
                     "approvedAt",
                     "blockedAt",
@@ -6415,6 +7543,55 @@
                     "easytierVersion": {
                       "type": "string"
                     },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "feature": {
+                            "type": "string",
+                            "enum": [
+                              "relayData",
+                              "compression",
+                              "portForwards",
+                              "socks5",
+                              "dnsDomain",
+                              "portForwardComments",
+                              "instanceErrors",
+                              "derp"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "supported",
+                              "unsupported",
+                              "unknown"
+                            ]
+                          },
+                          "requiredVersion": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "version_too_old",
+                              "version_unknown",
+                              "capability_missing",
+                              "capability_unknown"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "feature",
+                          "status",
+                          "requiredVersion",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "os": {
                       "type": "object",
                       "properties": {
@@ -6691,6 +7868,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "instanceError": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "lastSeenAt": {
                       "nullable": true,
                       "type": "string"
@@ -6722,6 +7903,7 @@
                     "magicDnsZone",
                     "magicDnsEnabled",
                     "easytierVersion",
+                    "capabilities",
                     "os",
                     "sourceIp",
                     "virtualIpv4",
@@ -6759,6 +7941,7 @@
                     "appliedAt",
                     "lastPushAt",
                     "lastPushError",
+                    "instanceError",
                     "lastSeenAt",
                     "approvedAt",
                     "blockedAt",
@@ -6857,6 +8040,55 @@
                     "easytierVersion": {
                       "type": "string"
                     },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "feature": {
+                            "type": "string",
+                            "enum": [
+                              "relayData",
+                              "compression",
+                              "portForwards",
+                              "socks5",
+                              "dnsDomain",
+                              "portForwardComments",
+                              "instanceErrors",
+                              "derp"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "supported",
+                              "unsupported",
+                              "unknown"
+                            ]
+                          },
+                          "requiredVersion": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "version_too_old",
+                              "version_unknown",
+                              "capability_missing",
+                              "capability_unknown"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "feature",
+                          "status",
+                          "requiredVersion",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "os": {
                       "type": "object",
                       "properties": {
@@ -7133,6 +8365,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "instanceError": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "lastSeenAt": {
                       "nullable": true,
                       "type": "string"
@@ -7164,6 +8400,7 @@
                     "magicDnsZone",
                     "magicDnsEnabled",
                     "easytierVersion",
+                    "capabilities",
                     "os",
                     "sourceIp",
                     "virtualIpv4",
@@ -7201,6 +8438,7 @@
                     "appliedAt",
                     "lastPushAt",
                     "lastPushError",
+                    "instanceError",
                     "lastSeenAt",
                     "approvedAt",
                     "blockedAt",
@@ -7299,6 +8537,55 @@
                     "easytierVersion": {
                       "type": "string"
                     },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "feature": {
+                            "type": "string",
+                            "enum": [
+                              "relayData",
+                              "compression",
+                              "portForwards",
+                              "socks5",
+                              "dnsDomain",
+                              "portForwardComments",
+                              "instanceErrors",
+                              "derp"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "supported",
+                              "unsupported",
+                              "unknown"
+                            ]
+                          },
+                          "requiredVersion": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "version_too_old",
+                              "version_unknown",
+                              "capability_missing",
+                              "capability_unknown"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "feature",
+                          "status",
+                          "requiredVersion",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "os": {
                       "type": "object",
                       "properties": {
@@ -7575,6 +8862,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "instanceError": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "lastSeenAt": {
                       "nullable": true,
                       "type": "string"
@@ -7606,6 +8897,7 @@
                     "magicDnsZone",
                     "magicDnsEnabled",
                     "easytierVersion",
+                    "capabilities",
                     "os",
                     "sourceIp",
                     "virtualIpv4",
@@ -7643,6 +8935,7 @@
                     "appliedAt",
                     "lastPushAt",
                     "lastPushError",
+                    "instanceError",
                     "lastSeenAt",
                     "approvedAt",
                     "blockedAt",
@@ -7769,6 +9062,55 @@
                         },
                         "easytierVersion": {
                           "type": "string"
+                        },
+                        "capabilities": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "feature": {
+                                "type": "string",
+                                "enum": [
+                                  "relayData",
+                                  "compression",
+                                  "portForwards",
+                                  "socks5",
+                                  "dnsDomain",
+                                  "portForwardComments",
+                                  "instanceErrors",
+                                  "derp"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "supported",
+                                  "unsupported",
+                                  "unknown"
+                                ]
+                              },
+                              "requiredVersion": {
+                                "type": "string"
+                              },
+                              "reason": {
+                                "nullable": true,
+                                "type": "string",
+                                "enum": [
+                                  "version_too_old",
+                                  "version_unknown",
+                                  "capability_missing",
+                                  "capability_unknown"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "feature",
+                              "status",
+                              "requiredVersion",
+                              "reason"
+                            ],
+                            "additionalProperties": false
+                          }
                         },
                         "os": {
                           "type": "object",
@@ -8046,6 +9388,10 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "instanceError": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "lastSeenAt": {
                           "nullable": true,
                           "type": "string"
@@ -8077,6 +9423,7 @@
                         "magicDnsZone",
                         "magicDnsEnabled",
                         "easytierVersion",
+                        "capabilities",
                         "os",
                         "sourceIp",
                         "virtualIpv4",
@@ -8114,6 +9461,7 @@
                         "appliedAt",
                         "lastPushAt",
                         "lastPushError",
+                        "instanceError",
                         "lastSeenAt",
                         "approvedAt",
                         "blockedAt",
@@ -8296,6 +9644,55 @@
                     "easytierVersion": {
                       "type": "string"
                     },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "feature": {
+                            "type": "string",
+                            "enum": [
+                              "relayData",
+                              "compression",
+                              "portForwards",
+                              "socks5",
+                              "dnsDomain",
+                              "portForwardComments",
+                              "instanceErrors",
+                              "derp"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "supported",
+                              "unsupported",
+                              "unknown"
+                            ]
+                          },
+                          "requiredVersion": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "version_too_old",
+                              "version_unknown",
+                              "capability_missing",
+                              "capability_unknown"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "feature",
+                          "status",
+                          "requiredVersion",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "os": {
                       "type": "object",
                       "properties": {
@@ -8572,6 +9969,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "instanceError": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "lastSeenAt": {
                       "nullable": true,
                       "type": "string"
@@ -8603,6 +10004,7 @@
                     "magicDnsZone",
                     "magicDnsEnabled",
                     "easytierVersion",
+                    "capabilities",
                     "os",
                     "sourceIp",
                     "virtualIpv4",
@@ -8640,6 +10042,7 @@
                     "appliedAt",
                     "lastPushAt",
                     "lastPushError",
+                    "instanceError",
                     "lastSeenAt",
                     "approvedAt",
                     "blockedAt",
@@ -8759,6 +10162,55 @@
                     "easytierVersion": {
                       "type": "string"
                     },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "feature": {
+                            "type": "string",
+                            "enum": [
+                              "relayData",
+                              "compression",
+                              "portForwards",
+                              "socks5",
+                              "dnsDomain",
+                              "portForwardComments",
+                              "instanceErrors",
+                              "derp"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "supported",
+                              "unsupported",
+                              "unknown"
+                            ]
+                          },
+                          "requiredVersion": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "version_too_old",
+                              "version_unknown",
+                              "capability_missing",
+                              "capability_unknown"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "feature",
+                          "status",
+                          "requiredVersion",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "os": {
                       "type": "object",
                       "properties": {
@@ -9035,6 +10487,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "instanceError": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "lastSeenAt": {
                       "nullable": true,
                       "type": "string"
@@ -9066,6 +10522,7 @@
                     "magicDnsZone",
                     "magicDnsEnabled",
                     "easytierVersion",
+                    "capabilities",
                     "os",
                     "sourceIp",
                     "virtualIpv4",
@@ -9103,6 +10560,7 @@
                     "appliedAt",
                     "lastPushAt",
                     "lastPushError",
+                    "instanceError",
                     "lastSeenAt",
                     "approvedAt",
                     "blockedAt",
@@ -9241,6 +10699,55 @@
                     "easytierVersion": {
                       "type": "string"
                     },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "feature": {
+                            "type": "string",
+                            "enum": [
+                              "relayData",
+                              "compression",
+                              "portForwards",
+                              "socks5",
+                              "dnsDomain",
+                              "portForwardComments",
+                              "instanceErrors",
+                              "derp"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "supported",
+                              "unsupported",
+                              "unknown"
+                            ]
+                          },
+                          "requiredVersion": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "version_too_old",
+                              "version_unknown",
+                              "capability_missing",
+                              "capability_unknown"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "feature",
+                          "status",
+                          "requiredVersion",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "os": {
                       "type": "object",
                       "properties": {
@@ -9517,6 +11024,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "instanceError": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "lastSeenAt": {
                       "nullable": true,
                       "type": "string"
@@ -9548,6 +11059,7 @@
                     "magicDnsZone",
                     "magicDnsEnabled",
                     "easytierVersion",
+                    "capabilities",
                     "os",
                     "sourceIp",
                     "virtualIpv4",
@@ -9585,6 +11097,7 @@
                     "appliedAt",
                     "lastPushAt",
                     "lastPushError",
+                    "instanceError",
                     "lastSeenAt",
                     "approvedAt",
                     "blockedAt",
@@ -9796,6 +11309,55 @@
                     "easytierVersion": {
                       "type": "string"
                     },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "feature": {
+                            "type": "string",
+                            "enum": [
+                              "relayData",
+                              "compression",
+                              "portForwards",
+                              "socks5",
+                              "dnsDomain",
+                              "portForwardComments",
+                              "instanceErrors",
+                              "derp"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "supported",
+                              "unsupported",
+                              "unknown"
+                            ]
+                          },
+                          "requiredVersion": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "version_too_old",
+                              "version_unknown",
+                              "capability_missing",
+                              "capability_unknown"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "feature",
+                          "status",
+                          "requiredVersion",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "os": {
                       "type": "object",
                       "properties": {
@@ -10072,6 +11634,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "instanceError": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "lastSeenAt": {
                       "nullable": true,
                       "type": "string"
@@ -10103,6 +11669,7 @@
                     "magicDnsZone",
                     "magicDnsEnabled",
                     "easytierVersion",
+                    "capabilities",
                     "os",
                     "sourceIp",
                     "virtualIpv4",
@@ -10140,6 +11707,7 @@
                     "appliedAt",
                     "lastPushAt",
                     "lastPushError",
+                    "instanceError",
                     "lastSeenAt",
                     "approvedAt",
                     "blockedAt",
@@ -10404,6 +11972,55 @@
                     "easytierVersion": {
                       "type": "string"
                     },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "feature": {
+                            "type": "string",
+                            "enum": [
+                              "relayData",
+                              "compression",
+                              "portForwards",
+                              "socks5",
+                              "dnsDomain",
+                              "portForwardComments",
+                              "instanceErrors",
+                              "derp"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "supported",
+                              "unsupported",
+                              "unknown"
+                            ]
+                          },
+                          "requiredVersion": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "version_too_old",
+                              "version_unknown",
+                              "capability_missing",
+                              "capability_unknown"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "feature",
+                          "status",
+                          "requiredVersion",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "os": {
                       "type": "object",
                       "properties": {
@@ -10680,6 +12297,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "instanceError": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "lastSeenAt": {
                       "nullable": true,
                       "type": "string"
@@ -10711,6 +12332,7 @@
                     "magicDnsZone",
                     "magicDnsEnabled",
                     "easytierVersion",
+                    "capabilities",
                     "os",
                     "sourceIp",
                     "virtualIpv4",
@@ -10748,6 +12370,7 @@
                     "appliedAt",
                     "lastPushAt",
                     "lastPushError",
+                    "instanceError",
                     "lastSeenAt",
                     "approvedAt",
                     "blockedAt",
@@ -11000,13 +12623,29 @@
                         },
                         "socks5": {
                           "type": "boolean"
+                        },
+                        "dnsDomain": {
+                          "type": "boolean"
+                        },
+                        "portForwardComments": {
+                          "type": "boolean"
+                        },
+                        "instanceErrors": {
+                          "type": "boolean"
+                        },
+                        "derp": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
                         "relayData",
                         "compression",
                         "portForwards",
-                        "socks5"
+                        "socks5",
+                        "dnsDomain",
+                        "portForwardComments",
+                        "instanceErrors",
+                        "derp"
                       ],
                       "additionalProperties": false
                     },
@@ -11361,6 +13000,55 @@
                         "easytierVersion": {
                           "type": "string"
                         },
+                        "capabilities": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "feature": {
+                                "type": "string",
+                                "enum": [
+                                  "relayData",
+                                  "compression",
+                                  "portForwards",
+                                  "socks5",
+                                  "dnsDomain",
+                                  "portForwardComments",
+                                  "instanceErrors",
+                                  "derp"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "supported",
+                                  "unsupported",
+                                  "unknown"
+                                ]
+                              },
+                              "requiredVersion": {
+                                "type": "string"
+                              },
+                              "reason": {
+                                "nullable": true,
+                                "type": "string",
+                                "enum": [
+                                  "version_too_old",
+                                  "version_unknown",
+                                  "capability_missing",
+                                  "capability_unknown"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "feature",
+                              "status",
+                              "requiredVersion",
+                              "reason"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "os": {
                           "type": "object",
                           "properties": {
@@ -11637,6 +13325,10 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "instanceError": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "lastSeenAt": {
                           "nullable": true,
                           "type": "string"
@@ -11668,6 +13360,7 @@
                         "magicDnsZone",
                         "magicDnsEnabled",
                         "easytierVersion",
+                        "capabilities",
                         "os",
                         "sourceIp",
                         "virtualIpv4",
@@ -11705,6 +13398,7 @@
                         "appliedAt",
                         "lastPushAt",
                         "lastPushError",
+                        "instanceError",
                         "lastSeenAt",
                         "approvedAt",
                         "blockedAt",
@@ -12021,6 +13715,55 @@
                         "easytierVersion": {
                           "type": "string"
                         },
+                        "capabilities": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "feature": {
+                                "type": "string",
+                                "enum": [
+                                  "relayData",
+                                  "compression",
+                                  "portForwards",
+                                  "socks5",
+                                  "dnsDomain",
+                                  "portForwardComments",
+                                  "instanceErrors",
+                                  "derp"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "supported",
+                                  "unsupported",
+                                  "unknown"
+                                ]
+                              },
+                              "requiredVersion": {
+                                "type": "string"
+                              },
+                              "reason": {
+                                "nullable": true,
+                                "type": "string",
+                                "enum": [
+                                  "version_too_old",
+                                  "version_unknown",
+                                  "capability_missing",
+                                  "capability_unknown"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "feature",
+                              "status",
+                              "requiredVersion",
+                              "reason"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "os": {
                           "type": "object",
                           "properties": {
@@ -12297,6 +14040,10 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "instanceError": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "lastSeenAt": {
                           "nullable": true,
                           "type": "string"
@@ -12328,6 +14075,7 @@
                         "magicDnsZone",
                         "magicDnsEnabled",
                         "easytierVersion",
+                        "capabilities",
                         "os",
                         "sourceIp",
                         "virtualIpv4",
@@ -12365,6 +14113,7 @@
                         "appliedAt",
                         "lastPushAt",
                         "lastPushError",
+                        "instanceError",
                         "lastSeenAt",
                         "approvedAt",
                         "blockedAt",
@@ -12561,6 +14310,55 @@
                         "easytierVersion": {
                           "type": "string"
                         },
+                        "capabilities": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "feature": {
+                                "type": "string",
+                                "enum": [
+                                  "relayData",
+                                  "compression",
+                                  "portForwards",
+                                  "socks5",
+                                  "dnsDomain",
+                                  "portForwardComments",
+                                  "instanceErrors",
+                                  "derp"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "supported",
+                                  "unsupported",
+                                  "unknown"
+                                ]
+                              },
+                              "requiredVersion": {
+                                "type": "string"
+                              },
+                              "reason": {
+                                "nullable": true,
+                                "type": "string",
+                                "enum": [
+                                  "version_too_old",
+                                  "version_unknown",
+                                  "capability_missing",
+                                  "capability_unknown"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "feature",
+                              "status",
+                              "requiredVersion",
+                              "reason"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "os": {
                           "type": "object",
                           "properties": {
@@ -12837,6 +14635,10 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "instanceError": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "lastSeenAt": {
                           "nullable": true,
                           "type": "string"
@@ -12868,6 +14670,7 @@
                         "magicDnsZone",
                         "magicDnsEnabled",
                         "easytierVersion",
+                        "capabilities",
                         "os",
                         "sourceIp",
                         "virtualIpv4",
@@ -12905,6 +14708,7 @@
                         "appliedAt",
                         "lastPushAt",
                         "lastPushError",
+                        "instanceError",
                         "lastSeenAt",
                         "approvedAt",
                         "blockedAt",
@@ -16653,6 +18457,55 @@
                     "easytierVersion": {
                       "type": "string"
                     },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "feature": {
+                            "type": "string",
+                            "enum": [
+                              "relayData",
+                              "compression",
+                              "portForwards",
+                              "socks5",
+                              "dnsDomain",
+                              "portForwardComments",
+                              "instanceErrors",
+                              "derp"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "supported",
+                              "unsupported",
+                              "unknown"
+                            ]
+                          },
+                          "requiredVersion": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "version_too_old",
+                              "version_unknown",
+                              "capability_missing",
+                              "capability_unknown"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "feature",
+                          "status",
+                          "requiredVersion",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "os": {
                       "type": "object",
                       "properties": {
@@ -16929,6 +18782,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "instanceError": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "lastSeenAt": {
                       "nullable": true,
                       "type": "string"
@@ -16960,6 +18817,7 @@
                     "magicDnsZone",
                     "magicDnsEnabled",
                     "easytierVersion",
+                    "capabilities",
                     "os",
                     "sourceIp",
                     "virtualIpv4",
@@ -16997,6 +18855,7 @@
                     "appliedAt",
                     "lastPushAt",
                     "lastPushError",
+                    "instanceError",
                     "lastSeenAt",
                     "approvedAt",
                     "blockedAt",
@@ -17120,6 +18979,55 @@
                     "easytierVersion": {
                       "type": "string"
                     },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "feature": {
+                            "type": "string",
+                            "enum": [
+                              "relayData",
+                              "compression",
+                              "portForwards",
+                              "socks5",
+                              "dnsDomain",
+                              "portForwardComments",
+                              "instanceErrors",
+                              "derp"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "supported",
+                              "unsupported",
+                              "unknown"
+                            ]
+                          },
+                          "requiredVersion": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "version_too_old",
+                              "version_unknown",
+                              "capability_missing",
+                              "capability_unknown"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "feature",
+                          "status",
+                          "requiredVersion",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "os": {
                       "type": "object",
                       "properties": {
@@ -17396,6 +19304,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "instanceError": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "lastSeenAt": {
                       "nullable": true,
                       "type": "string"
@@ -17427,6 +19339,7 @@
                     "magicDnsZone",
                     "magicDnsEnabled",
                     "easytierVersion",
+                    "capabilities",
                     "os",
                     "sourceIp",
                     "virtualIpv4",
@@ -17464,6 +19377,7 @@
                     "appliedAt",
                     "lastPushAt",
                     "lastPushError",
+                    "instanceError",
                     "lastSeenAt",
                     "approvedAt",
                     "blockedAt",
@@ -17584,6 +19498,55 @@
                     "easytierVersion": {
                       "type": "string"
                     },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "feature": {
+                            "type": "string",
+                            "enum": [
+                              "relayData",
+                              "compression",
+                              "portForwards",
+                              "socks5",
+                              "dnsDomain",
+                              "portForwardComments",
+                              "instanceErrors",
+                              "derp"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "supported",
+                              "unsupported",
+                              "unknown"
+                            ]
+                          },
+                          "requiredVersion": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "version_too_old",
+                              "version_unknown",
+                              "capability_missing",
+                              "capability_unknown"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "feature",
+                          "status",
+                          "requiredVersion",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "os": {
                       "type": "object",
                       "properties": {
@@ -17860,6 +19823,10 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "instanceError": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "lastSeenAt": {
                       "nullable": true,
                       "type": "string"
@@ -17891,6 +19858,7 @@
                     "magicDnsZone",
                     "magicDnsEnabled",
                     "easytierVersion",
+                    "capabilities",
                     "os",
                     "sourceIp",
                     "virtualIpv4",
@@ -17928,6 +19896,7 @@
                     "appliedAt",
                     "lastPushAt",
                     "lastPushError",
+                    "instanceError",
                     "lastSeenAt",
                     "approvedAt",
                     "blockedAt",

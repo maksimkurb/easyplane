@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.3.0-M3
  */
 import type { SetDeviceTags200AccessMode } from './setDeviceTags200AccessMode';
+import type { SetDeviceTags200CapabilitiesItem } from './setDeviceTags200CapabilitiesItem';
 import type { SetDeviceTags200Credential } from './setDeviceTags200Credential';
 import type { SetDeviceTags200EffectiveRole } from './setDeviceTags200EffectiveRole';
 import type { SetDeviceTags200ExitNode } from './setDeviceTags200ExitNode';
@@ -35,6 +36,7 @@ export type SetDeviceTags200 = {
   magicDnsZone: string;
   magicDnsEnabled: boolean;
   easytierVersion: string;
+  capabilities: SetDeviceTags200CapabilitiesItem[];
   os: SetDeviceTags200Os;
   sourceIp: string;
   /** @nullable */
@@ -124,6 +126,8 @@ export type SetDeviceTags200 = {
   lastPushAt: string | null;
   /** @nullable */
   lastPushError: string | null;
+  /** @nullable */
+  instanceError: string | null;
   /** @nullable */
   lastSeenAt: string | null;
   /** @nullable */

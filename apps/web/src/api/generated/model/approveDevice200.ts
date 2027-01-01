@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.3.0-M3
  */
 import type { ApproveDevice200AccessMode } from './approveDevice200AccessMode';
+import type { ApproveDevice200CapabilitiesItem } from './approveDevice200CapabilitiesItem';
 import type { ApproveDevice200Credential } from './approveDevice200Credential';
 import type { ApproveDevice200EffectiveRole } from './approveDevice200EffectiveRole';
 import type { ApproveDevice200ExitNode } from './approveDevice200ExitNode';
@@ -35,6 +36,7 @@ export type ApproveDevice200 = {
   magicDnsZone: string;
   magicDnsEnabled: boolean;
   easytierVersion: string;
+  capabilities: ApproveDevice200CapabilitiesItem[];
   os: ApproveDevice200Os;
   sourceIp: string;
   /** @nullable */
@@ -124,6 +126,8 @@ export type ApproveDevice200 = {
   lastPushAt: string | null;
   /** @nullable */
   lastPushError: string | null;
+  /** @nullable */
+  instanceError: string | null;
   /** @nullable */
   lastSeenAt: string | null;
   /** @nullable */

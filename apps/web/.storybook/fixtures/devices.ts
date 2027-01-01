@@ -44,6 +44,8 @@ function storyDevice(input: StoryDeviceInput): DeviceFixture {
     magicDnsZone: "home.easytier.",
     magicDnsEnabled: true,
     easytierVersion: "2.4.1",
+    capabilities: [],
+    instanceError: null,
     os: {
       type: "linux",
       version: "12",

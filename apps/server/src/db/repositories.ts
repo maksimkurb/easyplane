@@ -340,6 +340,9 @@ export async function updateNetwork(
       | "policyVersion"
       | "policyMode"
       | "useRendezvous"
+      | "derpEnabled"
+      | "derpUrls"
+      | "secureMode"
       | "p2pOnly"
       | "accessMode"
     >

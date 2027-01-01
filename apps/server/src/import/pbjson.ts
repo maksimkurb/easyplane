@@ -1,4 +1,4 @@
-import { acl, common, manage } from "@easyplane/proto";
+import { acl, common, coreConfig, manage } from "@easyplane/proto";
 
 /**
  * Conversion between the JSON shape EasyTier's `pbjson` build produces for
@@ -262,10 +262,45 @@ const MESSAGES: Record<string, FieldSpec[]> = {
       repeated: true,
       message: "ManagedCredentialConfig",
     },
+    { protoName: "prefer_peer_relay", name: "preferPeerRelay", kind: "bool", number: 72 },
+    { protoName: "tld_dns_zone", name: "tldDnsZone", kind: "string", number: 73 },
+    { protoName: "dhcp_ipv4_cidr", name: "dhcpIpv4Cidr", kind: "string", number: 74 },
+    { protoName: "dhcpv6", name: "dhcpv6", kind: "bool", number: 75 },
+    { protoName: "dhcp_ipv6_cidr", name: "dhcpIpv6Cidr", kind: "string", number: 76 },
+    { protoName: "dns", name: "dns", kind: "message", number: 77, message: "DnsConfigRaw" },
+    { protoName: "enable_udp_fec", name: "enableUdpFec", kind: "bool", number: 78 },
+    { protoName: "enable_udp_fec_kcp", name: "enableUdpFecKcp", kind: "bool", number: 79 },
+    { protoName: "enable_udp_fec_quic", name: "enableUdpFecQuic", kind: "bool", number: 80 },
   ],
   NetworkPeerConfig: [
     { protoName: "uri", name: "uri", kind: "string" },
     { protoName: "peer_public_key", name: "peerPublicKey", kind: "string" },
+  ],
+  DnsConfigRaw: [
+    { protoName: "zone", name: "zone", kind: "message", message: "RepeatedDnsZoneConfigRaw" },
+    { protoName: "domain", name: "domain", kind: "string" },
+  ],
+  RepeatedDnsZoneConfigRaw: [
+    { protoName: "items", name: "items", kind: "message", repeated: true, message: "DnsZoneConfigRaw" },
+  ],
+  DnsZoneConfigRaw: [
+    { protoName: "origin", name: "origin", kind: "string" },
+    { protoName: "ttl", name: "ttl", kind: "uint32" },
+    { protoName: "records", name: "records", kind: "message", message: "RepeatedDnsRecordRaw" },
+  ],
+  RepeatedDnsRecordRaw: [
+    { protoName: "items", name: "items", kind: "message", repeated: true, message: "DnsRecordRaw" },
+  ],
+  DnsRecordRaw: [
+    { protoName: "name", name: "name", kind: "string" },
+    {
+      protoName: "type",
+      name: "type",
+      kind: "enum",
+      enumObject: enumObject(coreConfig.DnsRecordType),
+    },
+    { protoName: "ttl", name: "ttl", kind: "uint32" },
+    { protoName: "value", name: "value", kind: "string" },
   ],
   PortForwardConfig: [
     { protoName: "bind_ip", name: "bindIp", kind: "string" },
@@ -273,6 +308,7 @@ const MESSAGES: Record<string, FieldSpec[]> = {
     { protoName: "dst_ip", name: "dstIp", kind: "string" },
     { protoName: "dst_port", name: "dstPort", kind: "uint32" },
     { protoName: "proto", name: "proto", kind: "string" },
+    { protoName: "comment", name: "comment", kind: "string" },
   ],
   VpnPortalConfig: [
     { protoName: "wireguard_listen", name: "wireguardListen", kind: "string" },
@@ -288,6 +324,7 @@ const MESSAGES: Record<string, FieldSpec[]> = {
       repeated: true,
       message: "VpnPortalClientConfig",
     },
+    { protoName: "enabled", name: "enabled", kind: "bool" },
   ],
   VpnPortalClientConfig: [
     { protoName: "name", name: "name", kind: "string" },

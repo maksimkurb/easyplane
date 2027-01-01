@@ -7,7 +7,8 @@
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Acl } from "./acl.js";
 import { PeerInfo, PeerRoutePair, Route } from "./api_instance.js";
-import { CompressionAlgoPb, Ipv4Inet, SecureModeConfig, StunInfo, Url, UUID } from "./common.js";
+import { CompressionAlgoPb, Ipv4Inet, Ipv6Inet, SecureModeConfig, StunInfo, Url, UUID } from "./common.js";
+import { DnsConfigRaw } from "./core_config.js";
 import { GetIpListResponse, RouteForeignNetworkSummary } from "./peer_rpc.js";
 
 export const protobufPackage = "api.manage";
@@ -60,7 +61,11 @@ export interface NetworkConfig {
   latencyFirst?: boolean | undefined;
   devName?: string | undefined;
   useSmoltcp?: boolean | undefined;
-  disableIpv6?: boolean | undefined;
+  disableIpv6?:
+    | boolean
+    | undefined;
+  /** @deprecated */
+  tldDnsZone?: string | undefined;
   enableKcpProxy?: boolean | undefined;
   disableKcpInput?: boolean | undefined;
   disableP2p?: boolean | undefined;
@@ -111,6 +116,17 @@ export interface NetworkConfig {
   peers: NetworkPeerConfig[];
   vpnPortalConfig?: VpnPortalConfig | undefined;
   managedCredentials: ManagedCredentialConfig[];
+  preferPeerRelay?:
+    | boolean
+    | undefined;
+  /** Bootstrap subnet used when DHCP has not learned a subnet from peers. */
+  dhcpIpv4Cidr?: string | undefined;
+  dhcpv6?: boolean | undefined;
+  dhcpIpv6Cidr?: string | undefined;
+  dns?: DnsConfigRaw | undefined;
+  enableUdpFec?: boolean | undefined;
+  enableUdpFecKcp?: boolean | undefined;
+  enableUdpFecQuic?: boolean | undefined;
 }
 
 export interface ManagedCredentialConfig {
@@ -137,6 +153,8 @@ export interface VpnPortalConfig {
   wireguardListen: string;
   wireguardPrivateKey?: string | undefined;
   clients: VpnPortalClientConfig[];
+  /** Omitted in existing configurations, where the portal is enabled. */
+  enabled?: boolean | undefined;
 }
 
 export interface NetworkPeerConfig {
@@ -150,6 +168,7 @@ export interface PortForwardConfig {
   dstIp: string;
   dstPort: number;
   proto: string;
+  comment?: string | undefined;
 }
 
 export interface MyNodeInfo {
@@ -162,6 +181,7 @@ export interface MyNodeInfo {
   /** @deprecated */
   vpnPortalCfg?: string | undefined;
   peerId: number;
+  virtualIpv6?: Ipv6Inet | undefined;
 }
 
 export interface NetworkInstanceRunningInfo {
@@ -283,6 +303,7 @@ function createBaseNetworkConfig(): NetworkConfig {
     devName: undefined,
     useSmoltcp: undefined,
     disableIpv6: undefined,
+    tldDnsZone: undefined,
     enableKcpProxy: undefined,
     disableKcpInput: undefined,
     disableP2p: undefined,
@@ -330,6 +351,14 @@ function createBaseNetworkConfig(): NetworkConfig {
     peers: [],
     vpnPortalConfig: undefined,
     managedCredentials: [],
+    preferPeerRelay: undefined,
+    dhcpIpv4Cidr: undefined,
+    dhcpv6: undefined,
+    dhcpIpv6Cidr: undefined,
+    dns: undefined,
+    enableUdpFec: undefined,
+    enableUdpFecKcp: undefined,
+    enableUdpFecQuic: undefined,
   };
 }
 
@@ -397,6 +426,9 @@ export const NetworkConfig: MessageFns<NetworkConfig> = {
     }
     if (message.disableIpv6 !== undefined) {
       writer.uint32(376).bool(message.disableIpv6);
+    }
+    if (message.tldDnsZone !== undefined) {
+      writer.uint32(586).string(message.tldDnsZone);
     }
     if (message.enableKcpProxy !== undefined) {
       writer.uint32(176).bool(message.enableKcpProxy);
@@ -541,6 +573,30 @@ export const NetworkConfig: MessageFns<NetworkConfig> = {
     }
     for (const v of message.managedCredentials) {
       ManagedCredentialConfig.encode(v!, writer.uint32(570).fork()).join();
+    }
+    if (message.preferPeerRelay !== undefined) {
+      writer.uint32(576).bool(message.preferPeerRelay);
+    }
+    if (message.dhcpIpv4Cidr !== undefined) {
+      writer.uint32(594).string(message.dhcpIpv4Cidr);
+    }
+    if (message.dhcpv6 !== undefined) {
+      writer.uint32(600).bool(message.dhcpv6);
+    }
+    if (message.dhcpIpv6Cidr !== undefined) {
+      writer.uint32(610).string(message.dhcpIpv6Cidr);
+    }
+    if (message.dns !== undefined) {
+      DnsConfigRaw.encode(message.dns, writer.uint32(618).fork()).join();
+    }
+    if (message.enableUdpFec !== undefined) {
+      writer.uint32(624).bool(message.enableUdpFec);
+    }
+    if (message.enableUdpFecKcp !== undefined) {
+      writer.uint32(632).bool(message.enableUdpFecKcp);
+    }
+    if (message.enableUdpFecQuic !== undefined) {
+      writer.uint32(640).bool(message.enableUdpFecQuic);
     }
     return writer;
   },
@@ -724,6 +780,14 @@ export const NetworkConfig: MessageFns<NetworkConfig> = {
             }
 
             message.disableIpv6 = reader.bool();
+            continue;
+          }
+          case 73: {
+            if (tag !== 586) {
+              break;
+            }
+
+            message.tldDnsZone = reader.string();
             continue;
           }
           case 22: {
@@ -1102,6 +1166,70 @@ export const NetworkConfig: MessageFns<NetworkConfig> = {
             message.managedCredentials.push(ManagedCredentialConfig.decode(reader, reader.uint32()));
             continue;
           }
+          case 72: {
+            if (tag !== 576) {
+              break;
+            }
+
+            message.preferPeerRelay = reader.bool();
+            continue;
+          }
+          case 74: {
+            if (tag !== 594) {
+              break;
+            }
+
+            message.dhcpIpv4Cidr = reader.string();
+            continue;
+          }
+          case 75: {
+            if (tag !== 600) {
+              break;
+            }
+
+            message.dhcpv6 = reader.bool();
+            continue;
+          }
+          case 76: {
+            if (tag !== 610) {
+              break;
+            }
+
+            message.dhcpIpv6Cidr = reader.string();
+            continue;
+          }
+          case 77: {
+            if (tag !== 618) {
+              break;
+            }
+
+            message.dns = DnsConfigRaw.decode(reader, reader.uint32());
+            continue;
+          }
+          case 78: {
+            if (tag !== 624) {
+              break;
+            }
+
+            message.enableUdpFec = reader.bool();
+            continue;
+          }
+          case 79: {
+            if (tag !== 632) {
+              break;
+            }
+
+            message.enableUdpFecKcp = reader.bool();
+            continue;
+          }
+          case 80: {
+            if (tag !== 640) {
+              break;
+            }
+
+            message.enableUdpFecQuic = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1353,7 +1481,7 @@ export const VpnPortalClientConfig: MessageFns<VpnPortalClientConfig> = {
 };
 
 function createBaseVpnPortalConfig(): VpnPortalConfig {
-  return { wireguardListen: "", wireguardPrivateKey: undefined, clients: [] };
+  return { wireguardListen: "", wireguardPrivateKey: undefined, clients: [], enabled: undefined };
 }
 
 export const VpnPortalConfig: MessageFns<VpnPortalConfig> = {
@@ -1366,6 +1494,9 @@ export const VpnPortalConfig: MessageFns<VpnPortalConfig> = {
     }
     for (const v of message.clients) {
       VpnPortalClientConfig.encode(v!, writer.uint32(26).fork()).join();
+    }
+    if (message.enabled !== undefined) {
+      writer.uint32(32).bool(message.enabled);
     }
     return writer;
   },
@@ -1405,6 +1536,14 @@ export const VpnPortalConfig: MessageFns<VpnPortalConfig> = {
             }
 
             message.clients.push(VpnPortalClientConfig.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.enabled = reader.bool();
             continue;
           }
         }
@@ -1478,7 +1617,7 @@ export const NetworkPeerConfig: MessageFns<NetworkPeerConfig> = {
 };
 
 function createBasePortForwardConfig(): PortForwardConfig {
-  return { bindIp: "", bindPort: 0, dstIp: "", dstPort: 0, proto: "" };
+  return { bindIp: "", bindPort: 0, dstIp: "", dstPort: 0, proto: "", comment: undefined };
 }
 
 export const PortForwardConfig: MessageFns<PortForwardConfig> = {
@@ -1497,6 +1636,9 @@ export const PortForwardConfig: MessageFns<PortForwardConfig> = {
     }
     if (message.proto !== "") {
       writer.uint32(42).string(message.proto);
+    }
+    if (message.comment !== undefined) {
+      writer.uint32(50).string(message.comment);
     }
     return writer;
   },
@@ -1554,6 +1696,14 @@ export const PortForwardConfig: MessageFns<PortForwardConfig> = {
             message.proto = reader.string();
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.comment = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -1577,6 +1727,7 @@ function createBaseMyNodeInfo(): MyNodeInfo {
     listeners: [],
     vpnPortalCfg: undefined,
     peerId: 0,
+    virtualIpv6: undefined,
   };
 }
 
@@ -1605,6 +1756,9 @@ export const MyNodeInfo: MessageFns<MyNodeInfo> = {
     }
     if (message.peerId !== 0) {
       writer.uint32(64).uint32(message.peerId);
+    }
+    if (message.virtualIpv6 !== undefined) {
+      Ipv6Inet.encode(message.virtualIpv6, writer.uint32(74).fork()).join();
     }
     return writer;
   },
@@ -1684,6 +1838,14 @@ export const MyNodeInfo: MessageFns<MyNodeInfo> = {
             }
 
             message.peerId = reader.uint32();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.virtualIpv6 = Ipv6Inet.decode(reader, reader.uint32());
             continue;
           }
         }

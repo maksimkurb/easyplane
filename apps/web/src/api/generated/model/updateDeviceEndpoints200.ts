@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.3.0-M3
  */
 import type { UpdateDeviceEndpoints200AccessMode } from './updateDeviceEndpoints200AccessMode';
+import type { UpdateDeviceEndpoints200CapabilitiesItem } from './updateDeviceEndpoints200CapabilitiesItem';
 import type { UpdateDeviceEndpoints200Credential } from './updateDeviceEndpoints200Credential';
 import type { UpdateDeviceEndpoints200EffectiveRole } from './updateDeviceEndpoints200EffectiveRole';
 import type { UpdateDeviceEndpoints200ExitNode } from './updateDeviceEndpoints200ExitNode';
@@ -35,6 +36,7 @@ export type UpdateDeviceEndpoints200 = {
   magicDnsZone: string;
   magicDnsEnabled: boolean;
   easytierVersion: string;
+  capabilities: UpdateDeviceEndpoints200CapabilitiesItem[];
   os: UpdateDeviceEndpoints200Os;
   sourceIp: string;
   /** @nullable */
@@ -124,6 +126,8 @@ export type UpdateDeviceEndpoints200 = {
   lastPushAt: string | null;
   /** @nullable */
   lastPushError: string | null;
+  /** @nullable */
+  instanceError: string | null;
   /** @nullable */
   lastSeenAt: string | null;
   /** @nullable */

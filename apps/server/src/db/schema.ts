@@ -12,6 +12,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import type { ClientCapabilities } from "../domain/client-features.js";
+
 /** Roles are global to an organisation in M1 (one organisation per deployment). */
 export const userRoleEnum = pgEnum("user_role", ["admin", "member", "viewer"]);
 
@@ -204,9 +206,8 @@ export const networks = pgTable(
     /** Per-network MagicDNS switch (pushed as `enable_magic_dns`). */
     magicDnsEnabled: boolean("magic_dns_enabled").notNull().default(false),
     /**
-     * DNS zone used for generated names. EasyTier keeps the zone in its local
-     * flags (`--tld-dns-zone`), not in NetworkConfig, so the value is also
-     * shown to operators as a client-side requirement.
+     * DNS zone used for generated names, pushed as `dns.domain`. Clients older
+     * than 2.7.1 cannot receive it and answer in `et.net.`.
      */
     magicDnsZone: text("magic_dns_zone").notNull().default("et.net."),
     /** Latest policy document version (0 = no policy, traffic unrestricted). */
@@ -225,6 +226,15 @@ export const networks = pgTable(
      * (required for the node's private-mode shared-secret proof).
      */
     useRendezvous: boolean("use_rendezvous").notNull().default(false),
+    /** Devices also dial `derpUrls` (every device must be >= 2.7.2). */
+    derpEnabled: boolean("derp_enabled").notNull().default(false),
+    /** `derp://host[:port]` servers; kept while DERP is off. */
+    derpUrls: text("derp_urls").array().notNull().default(sql`'{}'::text[]`),
+    /**
+     * Push secure mode to every device. Set when DERP is enabled and kept
+     * afterwards: peers with different secure modes refuse each other.
+     */
+    secureMode: boolean("secure_mode").notNull().default(false),
     /**
      * Push `p2p_only` to every device in this network. Advanced: devices then
      * only talk to peers they have a direct connection with, so NAT
@@ -296,6 +306,11 @@ export const devices = pgTable(
     machineId: text("machine_id").notNull(),
     hostname: text("hostname").notNull().default(""),
     easytierVersion: text("easytier_version").notNull().default(""),
+    /**
+     * Capability bits of the last heartbeat; null until the first one after
+     * the column was added (see `domain/client-features.ts`).
+     */
+    clientCapabilities: jsonb("client_capabilities").$type<ClientCapabilities>(),
     osType: text("os_type").notNull().default(""),
     osVersion: text("os_version").notNull().default(""),
     osDistribution: text("os_distribution").notNull().default(""),
@@ -429,6 +444,8 @@ export const devices = pgTable(
       .$type<Record<string, unknown>>(),
     /** Last push failure, cleared on a successful push. */
     lastPushError: text("last_push_error"),
+    /** Why the client's own network instance stopped; null while it runs. */
+    instanceError: text("instance_error"),
     lastPushAt: timestamp("last_push_at", { withTimezone: true }),
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
     approvedAt: timestamp("approved_at", { withTimezone: true }),

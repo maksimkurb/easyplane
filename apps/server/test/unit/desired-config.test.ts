@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ALL_FEATURES_SUPPORTED,
   UnknownTokenRateLimiter,
   buildNetworkConfig,
   configMatchesDesired,
@@ -164,7 +165,7 @@ describe("config comparison", () => {
     };
     expect(
       configMatchesDesired(remote, wanted, {
-        relayData: true,
+        ...ALL_FEATURES_SUPPORTED,
         compression: false,
         portForwards: false,
         socks5: false,

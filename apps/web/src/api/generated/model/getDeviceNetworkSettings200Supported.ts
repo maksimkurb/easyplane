@@ -11,4 +11,8 @@ export type GetDeviceNetworkSettings200Supported = {
   compression: boolean;
   portForwards: boolean;
   socks5: boolean;
+  dnsDomain: boolean;
+  portForwardComments: boolean;
+  instanceErrors: boolean;
+  derp: boolean;
 };

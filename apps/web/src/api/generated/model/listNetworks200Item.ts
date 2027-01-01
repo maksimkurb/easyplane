@@ -6,7 +6,9 @@
  * OpenAPI spec version: 0.3.0-M3
  */
 import type { ListNetworks200ItemAccess } from './listNetworks200ItemAccess';
+import type { ListNetworks200ItemCapabilitiesItem } from './listNetworks200ItemCapabilitiesItem';
 import type { ListNetworks200ItemDefaultConfig } from './listNetworks200ItemDefaultConfig';
+import type { ListNetworks200ItemDerp } from './listNetworks200ItemDerp';
 import type { ListNetworks200ItemDeviceCounts } from './listNetworks200ItemDeviceCounts';
 import type { ListNetworks200ItemNetworkSettings } from './listNetworks200ItemNetworkSettings';
 import type { ListNetworks200ItemPeerPlan } from './listNetworks200ItemPeerPlan';
@@ -29,6 +31,8 @@ export type ListNetworks200Item = {
   policyMode: ListNetworks200ItemPolicyMode;
   useRendezvous: boolean;
   p2pOnly: boolean;
+  capabilities: ListNetworks200ItemCapabilitiesItem[];
+  derp: ListNetworks200ItemDerp;
   networkSettings: ListNetworks200ItemNetworkSettings;
   access: ListNetworks200ItemAccess;
   rendezvous: ListNetworks200ItemRendezvous;

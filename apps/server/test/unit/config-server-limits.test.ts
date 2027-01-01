@@ -72,6 +72,7 @@ async function heartbeat(session: RpcSession): Promise<void> {
       methodIndex: WebServerMethod.Heartbeat,
     },
     payload: web.HeartbeatRequest.encode({
+      ...web.HeartbeatRequest.decode(new Uint8Array()),
       machineId: uuidToProto("11111111-1111-4111-8111-111111111111"),
       instId: uuidToProto("22222222-2222-4222-8222-222222222222"),
       userToken: "token-test",

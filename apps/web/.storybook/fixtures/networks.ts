@@ -52,6 +52,8 @@ export const networks: NetworkFixture[] = [
     policyMode: "rules",
     useRendezvous: true,
     p2pOnly: false,
+    capabilities: [],
+    derp: { enabled: false, urls: [], suggestedUrls: [], blockers: [] },
     networkSettings: {
       mtu: 1380,
       latencyFirst: false,
@@ -105,6 +107,8 @@ export const networks: NetworkFixture[] = [
     policyMode: "open",
     useRendezvous: false,
     p2pOnly: true,
+    capabilities: [],
+    derp: { enabled: false, urls: [], suggestedUrls: [], blockers: [] },
     networkSettings: {
       mtu: 1380,
       latencyFirst: true,

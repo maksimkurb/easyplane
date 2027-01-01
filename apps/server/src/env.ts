@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { normalizeDerpUrls } from "./domain/derp.js";
 import { peerUrlKey, validatePeerUrl } from "./domain/peers.js";
 
 const oidcProviderSchema = z.object({
@@ -68,6 +69,16 @@ function parseRendezvousEndpoints(raw: string): string[] {
     urls.push(url);
   }
   return urls;
+}
+
+function parseDerpUrls(raw: string): string[] {
+  try {
+    return normalizeDerpUrls(raw.split(",").map((entry) => entry.trim()).filter(Boolean));
+  } catch (error) {
+    throw new Error(
+      `EASYPLANE_DERP_URLS: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
 }
 
 export function readRendezvousConfig(
@@ -140,7 +151,8 @@ const envSchema = z.object({
   EASYPLANE_ORG_SLUG: z.string().default("default"),
   EASYPLANE_SESSION_IDLE_MINUTES: z.coerce.number().int().positive().default(720),
   EASYPLANE_SESSION_ABSOLUTE_HOURS: z.coerce.number().int().positive().default(168),
-  EASYPLANE_DEVICE_ONLINE_TIMEOUT_MS: z.coerce.number().int().positive().default(5000),
+  /** EasyTier >= 2.7.0 sends a heartbeat every 3.5 s, older clients every 1 s. */
+  EASYPLANE_DEVICE_ONLINE_TIMEOUT_MS: z.coerce.number().int().positive().default(15_000),
   EASYPLANE_RECONCILE_INTERVAL_MS: z.coerce.number().int().positive().default(15_000),
   /** How often a heartbeat persists last_seen/identity (default 2 s). */
   EASYPLANE_HEARTBEAT_PERSIST_INTERVAL_MS: z.coerce
@@ -265,6 +277,8 @@ const envSchema = z.object({
    * the feature in the panel.
    */
   EASYPLANE_RENDEZVOUS_ENDPOINTS: z.string().default(""),
+  /** DERP servers offered when an admin switches DERP on (comma-separated). */
+  EASYPLANE_DERP_URLS: z.string().default(""),
   /** Display only: whether the bundled node relays data (CGNAT users need it). */
   EASYPLANE_RENDEZVOUS_RELAY_DATA: booleanish,
   /** Display only: whether the bundled node is in private (shared-secret) mode. */
@@ -303,6 +317,8 @@ export interface AppEnv {
   orgSlug: string;
   sessionIdleMs: number;
   sessionAbsoluteMs: number;
+  /** Validated `derp://` servers run by this deployment. */
+  derpUrls: string[];
   deviceOnlineTimeoutMs: number;
   reconcileIntervalMs: number;
   heartbeatPersistIntervalMs: number;
@@ -408,6 +424,7 @@ export function readEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     orgSlug: parsed.EASYPLANE_ORG_SLUG,
     sessionIdleMs: parsed.EASYPLANE_SESSION_IDLE_MINUTES * 60_000,
     sessionAbsoluteMs: parsed.EASYPLANE_SESSION_ABSOLUTE_HOURS * 3_600_000,
+    derpUrls: parseDerpUrls(parsed.EASYPLANE_DERP_URLS),
     deviceOnlineTimeoutMs: parsed.EASYPLANE_DEVICE_ONLINE_TIMEOUT_MS,
     reconcileIntervalMs: parsed.EASYPLANE_RECONCILE_INTERVAL_MS,
     heartbeatPersistIntervalMs: parsed.EASYPLANE_HEARTBEAT_PERSIST_INTERVAL_MS,

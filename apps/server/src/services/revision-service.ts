@@ -365,6 +365,7 @@ export class RevisionService {
       rendezvousEndpoints: network.useRendezvous
         ? (this.options.rendezvousEndpoints ?? [])
         : [],
+      derpUrls: network.derpEnabled ? network.derpUrls : [],
     });
     const devices = await listDevicesInNetwork(this.options.db, network.id);
     const exitNodes = resolveExitNodeIps(
@@ -421,6 +422,7 @@ export class RevisionService {
         magicDnsEnabled: network.magicDnsEnabled,
         p2pOnly: network.p2pOnly,
         useRendezvous: network.useRendezvous,
+        secureMode: network.secureMode,
         secretRotatedAt: network.secretRotatedAt,
       },
       device: {

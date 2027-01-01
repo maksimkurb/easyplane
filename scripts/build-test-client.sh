@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build the real, UNMODIFIED easytier-core used by the conformance suite from
-# the pinned upstream commit and place it in docker/easytier-core/.
+# a fixed upstream commit and place it in docker/easytier-core/. The commit is
+# independent of the synced protos: it changes only when the suite was run on it.
 #
 # The upstream tag v2.6.4 does NOT point at the pinned commit (tag 8428a89,
 # 2026-05-12; pin 81487c36, 2026-08-24), so the conformance client is built from
@@ -8,23 +9,19 @@
 #
 # Usage: scripts/build-test-client.sh
 # Env:
-#   EASYTIER_TEST_REF   override the ref to build (default: proto/easytier/UPSTREAM_REF commit)
+#   EASYTIER_TEST_REF   override the ref to build (default: the tested commit below)
 #   EASYTIER_REF_REPO   existing checkout to build from (default: <scratch>/easytier-ref)
 #   EASYTIER_SCRATCH    scratch directory (default: /tmp/easyplane-easytier-ref)
 #   EASYTIER_CARGO_TARGET_DIR  cargo target dir to reuse (default: <scratch>/target)
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-UPSTREAM_REF_FILE="$ROOT_DIR/proto/easytier/UPSTREAM_REF"
+TESTED_COMMIT=81487c363a56779e745eae927e130a813535c71e
 GIT_URL="${EASYTIER_GIT_URL:-https://github.com/EasyTier/EasyTier.git}"
 SCRATCH_DIR="${EASYTIER_SCRATCH:-/tmp/easyplane-easytier-ref}"
 OUT_DIR="$ROOT_DIR/docker/easytier-core"
 
-REF="${EASYTIER_TEST_REF:-$(sed -n 's/^commit=//p' "$UPSTREAM_REF_FILE")}"
-if [[ -z "$REF" ]]; then
-  echo "error: cannot determine upstream ref; pass EASYTIER_TEST_REF" >&2
-  exit 1
-fi
+REF="${EASYTIER_TEST_REF:-$TESTED_COMMIT}"
 
 if ! command -v cargo >/dev/null 2>&1; then
   echo "error: cargo is required to build the conformance client" >&2

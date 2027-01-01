@@ -428,6 +428,7 @@ export class SimulatedClient {
           methodIndex: WebServerMethod.Heartbeat,
         },
         payload: web.HeartbeatRequest.encode({
+          ...web.HeartbeatRequest.decode(new Uint8Array()),
           machineId: uuidToProto(this.options.machineId),
           instId: uuidToProto(this.options.machineId),
           userToken: this.options.token,

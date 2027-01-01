@@ -1,0 +1,54 @@
+# Optional DERP server: lets devices without any public address find each other
+# and relays their encrypted traffic (docs/DEPLOY.md §4e-2). Off by default:
+# nothing starts without the profile. Meant for a host with free ports 80/443.
+#
+#   DERP_HOSTNAME=derp.example.com \
+#     docker compose -f docker-compose.derp.yml --profile derp up -d --build
+#
+# Then on the panel: EASYPLANE_DERP_URLS=derp://derp.example.com
+#
+# It is an open relay: derper cannot authenticate EasyTier clients.
+
+name: easyplane-derp
+
+services:
+  derp:
+    profiles: ["derp"]
+    build:
+      # Tailscale publishes no derper image; this is the official source.
+      context: .
+      dockerfile_inline: |
+        FROM golang:1-alpine AS build
+        ARG DERPER_VERSION
+        ENV GOTOOLCHAIN=auto CGO_ENABLED=0
+        RUN go install tailscale.com/cmd/derper@$${DERPER_VERSION}
+        FROM alpine:3
+        RUN apk add --no-cache ca-certificates
+        COPY --from=build /go/bin/derper /usr/local/bin/derper
+      args:
+        DERPER_VERSION: ${DERPER_VERSION:-v1.106.8}
+    restart: unless-stopped
+    entrypoint: ["/usr/local/bin/derper"]
+    command:
+      - -hostname=${DERP_HOSTNAME:?set DERP_HOSTNAME}
+      - -certdir=/var/lib/derper/certs
+      - -c=/var/lib/derper/derper.key
+      # EasyTier uses its own STUN servers.
+      - -stun=false
+      - -home=blank
+      - -accept-connection-limit=${DERP_ACCEPT_LIMIT:-20}
+      - -accept-connection-burst=${DERP_ACCEPT_BURST:-100}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - derp:/var/lib/derper
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  derp:

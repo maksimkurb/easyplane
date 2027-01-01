@@ -6,7 +6,9 @@
  * OpenAPI spec version: 0.3.0-M3
  */
 import type { GetNetwork200Access } from './getNetwork200Access';
+import type { GetNetwork200CapabilitiesItem } from './getNetwork200CapabilitiesItem';
 import type { GetNetwork200DefaultConfig } from './getNetwork200DefaultConfig';
+import type { GetNetwork200Derp } from './getNetwork200Derp';
 import type { GetNetwork200DeviceCounts } from './getNetwork200DeviceCounts';
 import type { GetNetwork200NetworkSettings } from './getNetwork200NetworkSettings';
 import type { GetNetwork200PeerPlan } from './getNetwork200PeerPlan';
@@ -29,6 +31,8 @@ export type GetNetwork200 = {
   policyMode: GetNetwork200PolicyMode;
   useRendezvous: boolean;
   p2pOnly: boolean;
+  capabilities: GetNetwork200CapabilitiesItem[];
+  derp: GetNetwork200Derp;
   networkSettings: GetNetwork200NetworkSettings;
   access: GetNetwork200Access;
   rendezvous: GetNetwork200Rendezvous;

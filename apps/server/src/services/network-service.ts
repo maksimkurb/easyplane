@@ -15,6 +15,7 @@ import {
   listNetworkPeerRecords,
   listDeviceTags,
   listNetworks,
+  listRevisions,
   networkDeviceCounts,
   nextNetworkPeerPosition,
   updateDevice,
@@ -39,6 +40,8 @@ import {
   validatePeerUrl,
 } from "../domain/peers.js";
 import { effectiveHubEndpoints } from "../domain/hub.js";
+import { networkFeatures, type NetworkFeature } from "../domain/client-features.js";
+import { derpBlockers, normalizeDerpUrls, type DerpBlocker } from "../domain/derp.js";
 import {
   networkDefaults,
   sanitizeNetworkDefaults,
@@ -86,6 +89,9 @@ export interface NetworkDto {
   useRendezvous: boolean;
   /** Every device is pushed `p2p_only` (advanced; no relay fallback). */
   p2pOnly: boolean;
+  /** Features every approved device supports, or the devices blocking them. */
+  capabilities: NetworkFeature[];
+  derp: NetworkDerpDto;
   /** Effective defaults for the inheritable EasyTier settings. */
   networkSettings: NetworkSettings;
   /** Read-only credential/anchor state for the access-mode card. */
@@ -97,6 +103,15 @@ export interface NetworkDto {
   createdAt: string;
   updatedAt: string;
   deviceCounts: NetworkCounts;
+}
+
+export interface NetworkDerpDto {
+  enabled: boolean;
+  urls: string[];
+  /** Servers of this deployment (`EASYPLANE_DERP_URLS`), used when none is set. */
+  suggestedUrls: string[];
+  /** Why DERP cannot be switched on now; empty means it can. */
+  blockers: DerpBlocker[];
 }
 
 export interface NetworkRendezvousDto {
@@ -184,6 +199,8 @@ function toDto(
   rendezvous: NetworkRendezvousDto,
   peerPlan: NetworkPeerPlanDto,
   access: NetworkAccessDto,
+  capabilities: NetworkDto["capabilities"],
+  derp: NetworkDerpDto,
 ): NetworkDto {
   return {
     id: network.id,
@@ -197,6 +214,8 @@ function toDto(
     policyMode: network.policyMode,
     useRendezvous: network.useRendezvous,
     p2pOnly: network.p2pOnly,
+    capabilities,
+    derp,
     networkSettings: networkDefaults(network),
     access,
     rendezvous,
@@ -249,6 +268,8 @@ export class NetworkService {
     /** Online check for anchor warnings; defaults to "unknown/offline". */
     private readonly isDeviceOnline: (deviceId: string) => boolean = () => false,
     private readonly logger?: Logger,
+    /** DERP servers of this deployment (`EASYPLANE_DERP_URLS`). */
+    private readonly derpUrls: readonly string[] = [],
   ) {}
 
   /** Read-only bundled rendezvous state, safe for every authenticated role. */
@@ -344,7 +365,69 @@ export class NetworkService {
       this.peerPlanFor(network),
       this.accessFor(network),
     ]);
-    return toDto(network, counts, this.rendezvousFor(network), peerPlan, access);
+    const devices = await listDevicesInNetwork(this.db, network.id);
+    return toDto(
+      network,
+      counts,
+      this.rendezvousFor(network),
+      peerPlan,
+      access,
+      networkFeatures(devices.filter((device) => device.state === "approved")),
+      {
+        enabled: network.derpEnabled,
+        urls: network.derpUrls,
+        suggestedUrls: [...this.derpUrls],
+        blockers: await this.derpBlockersFor(network, devices),
+      },
+    );
+  }
+
+  private async derpBlockersFor(
+    network: Network,
+    devices: readonly Device[],
+  ): Promise<DerpBlocker[]> {
+    const peers = await listNetworkPeerRecords(this.db, network.id);
+    return derpBlockers({
+      network,
+      secret: this.secretBox.decrypt(network.secretCiphertext),
+      devices,
+      externalPeers: peers.flatMap(({ peer }) =>
+        peer.url !== null && peer.deviceId === null ? [peer.url] : [],
+      ),
+      isOnline: this.isDeviceOnline,
+    });
+  }
+
+  /** Refuses to enable DERP while anything blocks it; lists every reason. */
+  private async assertDerpAllowed(network: Network): Promise<void> {
+    const devices = await listDevicesInNetwork(this.db, network.id);
+    const blockers = await this.derpBlockersFor(network, devices);
+    // A raw revision can put one device into public-server mode, which ignores
+    // the peer list; too rare to query for every network DTO.
+    for (const device of devices) {
+      if (device.state !== "approved") continue;
+      const [latest] = await listRevisions(this.db, device.id);
+      if (latest?.config.networkingMethod === "publicServer") {
+        blockers.push({
+          code: "public_server",
+          deviceId: device.id,
+          subject: device.dnsName ?? device.hostname,
+          version: null,
+        });
+      }
+    }
+    if (blockers.length === 0) return;
+    throw new AppError(
+      409,
+      `DERP cannot be enabled: ${blockers
+        .map(({ code, subject, version }) =>
+          [code, subject, version === null ? null : `(${version || "no version"})`]
+            .filter(Boolean)
+            .join(" "),
+        )
+        .join("; ")}`,
+      "derp_blocked",
+    );
   }
 
   async create(input: {
@@ -531,7 +614,13 @@ export class NetworkService {
     networkId: string,
     input: { deviceId?: string; url?: string; linkedDeviceId?: string },
   ): Promise<NetworkPeerDto> {
-    await this.requireNetwork(orgId, networkId);
+    const network = await this.requireNetwork(orgId, networkId);
+    if (network.derpEnabled && input.url !== undefined && !input.linkedDeviceId) {
+      conflict(
+        "this network uses DERP, which needs EasyTier 2.7.2 on every node; " +
+          "the version of an external peer is unknown. Switch DERP off first",
+      );
+    }
     if ((input.url === undefined) === (input.deviceId === undefined)) {
       invalid("provide exactly one of deviceId (device-backed) or url (external)");
     }
@@ -809,6 +898,7 @@ export class NetworkService {
       magicDnsEnabled?: boolean;
       magicDnsZone?: string;
       useRendezvous?: boolean;
+      derp?: { enabled?: boolean; urls?: string[] };
       p2pOnly?: boolean;
       networkSettings?: Partial<Record<keyof NetworkSettings, number | boolean | string | null>>;
     },
@@ -833,6 +923,34 @@ export class NetworkService {
           "align the secret first or run a node with this network's secret",
       );
     }
+    const derp = {
+      enabled: values.derp?.enabled ?? network.derpEnabled,
+      urls: network.derpUrls,
+    };
+    if (values.derp?.urls) {
+      try {
+        derp.urls = normalizeDerpUrls(values.derp.urls);
+      } catch (error) {
+        invalid(error instanceof Error ? error.message : "invalid DERP server");
+      }
+    }
+    if (values.derp?.enabled && derp.urls.length === 0) derp.urls = [...this.derpUrls];
+    if (derp.enabled && derp.urls.length === 0) {
+      invalid("DERP needs at least one server, e.g. derp://derp.example.com");
+    }
+    if (derp.enabled && !network.derpEnabled) {
+      await this.assertDerpAllowed({
+        ...network,
+        // Leaving the rendezvous node in the same request keeps secure mode on.
+        secureMode: network.secureMode || network.useRendezvous,
+        useRendezvous: values.useRendezvous ?? network.useRendezvous,
+      });
+    } else if (derp.enabled && values.useRendezvous) {
+      conflict("DERP and the bundled rendezvous node cannot be used together");
+    }
+    const derpChanged =
+      derp.enabled !== network.derpEnabled ||
+      JSON.stringify(derp.urls) !== JSON.stringify(network.derpUrls);
     if (values.ipv4Cidr !== undefined && values.ipv4Cidr !== network.ipv4Cidr) {
       const used = await usedVirtualIps(this.db, id);
       const cidr = parseCidr(values.ipv4Cidr);
@@ -898,19 +1016,28 @@ export class NetworkService {
       ...(values.useRendezvous !== undefined
         ? { useRendezvous: values.useRendezvous }
         : {}),
+      ...(derpChanged
+        ? {
+            derpEnabled: derp.enabled,
+            derpUrls: derp.urls,
+            secureMode: network.secureMode || derp.enabled,
+          }
+        : {}),
       ...(requestedP2p !== undefined ? { p2pOnly: requestedP2p } : {}),
       ...(networkSettingsChanged ? { defaultConfig } : {}),
     });
     if (!updated) notFound("network not found");
     const action = networkSettingsChanged
       ? "network.network_settings_updated"
-      : rendezvousChanged
-        ? "network.rendezvous_updated"
-        : p2pChanged
-          ? "network.p2p_updated"
-          : dnsChanged
-            ? "network.magicdns_updated"
-            : "network.updated";
+      : derpChanged
+        ? "network.derp_updated"
+        : rendezvousChanged
+          ? "network.rendezvous_updated"
+          : p2pChanged
+            ? "network.p2p_updated"
+            : dnsChanged
+              ? "network.magicdns_updated"
+              : "network.updated";
     await this.audit.record({
       orgId,
       actorUserId: userId,
@@ -933,6 +1060,9 @@ export class NetworkService {
                 : [],
             }
           : {}),
+        ...(derpChanged
+          ? { derpEnabled: updated.derpEnabled, derpUrls: updated.derpUrls }
+          : {}),
         ...(p2pChanged ? { p2pOnly: updated.p2pOnly } : {}),
         ...(networkSettingsChanged
           ? {
@@ -950,11 +1080,13 @@ export class NetworkService {
         networkId: id,
         reason: networkSettingsChanged
           ? "network-settings-updated"
-          : rendezvousChanged
-            ? "rendezvous-updated"
-            : p2pChanged
-              ? "p2p-updated"
-              : "updated",
+          : derpChanged
+            ? "derp-updated"
+            : rendezvousChanged
+              ? "rendezvous-updated"
+              : p2pChanged
+                ? "p2p-updated"
+                : "updated",
       },
     });
     return this.dto(updated, await networkDeviceCounts(this.db, id));
@@ -972,6 +1104,9 @@ export class NetworkService {
     id: string,
   ): Promise<NetworkDto> {
     const network = await this.requireNetwork(orgId, id);
+    if (network.derpEnabled) {
+      conflict("DERP and the bundled rendezvous node cannot be used together");
+    }
     if (this.rendezvous.secret === null) {
       conflict(
         "EASYPLANE_RENDEZVOUS_SECRET is not set, so the panel cannot align the secret",
@@ -1042,6 +1177,9 @@ export class NetworkService {
     const network = await this.requireNetwork(input.orgId, input.networkId);
     if (!this.credentials) {
       conflict("credential support is not available in this deployment");
+    }
+    if (network.derpEnabled && input.targetMode === "credentials") {
+      conflict("DERP does not work with device credentials; switch DERP off first");
     }
     if (network.accessMode === input.targetMode) {
       // Re-running the switch is the documented repair path: a previous run

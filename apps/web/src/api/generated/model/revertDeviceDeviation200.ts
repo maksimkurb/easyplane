@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.3.0-M3
  */
 import type { RevertDeviceDeviation200AccessMode } from './revertDeviceDeviation200AccessMode';
+import type { RevertDeviceDeviation200CapabilitiesItem } from './revertDeviceDeviation200CapabilitiesItem';
 import type { RevertDeviceDeviation200Credential } from './revertDeviceDeviation200Credential';
 import type { RevertDeviceDeviation200EffectiveRole } from './revertDeviceDeviation200EffectiveRole';
 import type { RevertDeviceDeviation200ExitNode } from './revertDeviceDeviation200ExitNode';
@@ -35,6 +36,7 @@ export type RevertDeviceDeviation200 = {
   magicDnsZone: string;
   magicDnsEnabled: boolean;
   easytierVersion: string;
+  capabilities: RevertDeviceDeviation200CapabilitiesItem[];
   os: RevertDeviceDeviation200Os;
   sourceIp: string;
   /** @nullable */
@@ -124,6 +126,8 @@ export type RevertDeviceDeviation200 = {
   lastPushAt: string | null;
   /** @nullable */
   lastPushError: string | null;
+  /** @nullable */
+  instanceError: string | null;
   /** @nullable */
   lastSeenAt: string | null;
   /** @nullable */

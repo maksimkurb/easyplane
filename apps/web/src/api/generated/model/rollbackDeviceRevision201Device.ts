@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.3.0-M3
  */
 import type { RollbackDeviceRevision201DeviceAccessMode } from './rollbackDeviceRevision201DeviceAccessMode';
+import type { RollbackDeviceRevision201DeviceCapabilitiesItem } from './rollbackDeviceRevision201DeviceCapabilitiesItem';
 import type { RollbackDeviceRevision201DeviceCredential } from './rollbackDeviceRevision201DeviceCredential';
 import type { RollbackDeviceRevision201DeviceEffectiveRole } from './rollbackDeviceRevision201DeviceEffectiveRole';
 import type { RollbackDeviceRevision201DeviceExitNode } from './rollbackDeviceRevision201DeviceExitNode';
@@ -35,6 +36,7 @@ export type RollbackDeviceRevision201Device = {
   magicDnsZone: string;
   magicDnsEnabled: boolean;
   easytierVersion: string;
+  capabilities: RollbackDeviceRevision201DeviceCapabilitiesItem[];
   os: RollbackDeviceRevision201DeviceOs;
   sourceIp: string;
   /** @nullable */
@@ -124,6 +126,8 @@ export type RollbackDeviceRevision201Device = {
   lastPushAt: string | null;
   /** @nullable */
   lastPushError: string | null;
+  /** @nullable */
+  instanceError: string | null;
   /** @nullable */
   lastSeenAt: string | null;
   /** @nullable */

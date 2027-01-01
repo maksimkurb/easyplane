@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.3.0-M3
  */
 import type { UpdateDeviceExitNode200AccessMode } from './updateDeviceExitNode200AccessMode';
+import type { UpdateDeviceExitNode200CapabilitiesItem } from './updateDeviceExitNode200CapabilitiesItem';
 import type { UpdateDeviceExitNode200Credential } from './updateDeviceExitNode200Credential';
 import type { UpdateDeviceExitNode200EffectiveRole } from './updateDeviceExitNode200EffectiveRole';
 import type { UpdateDeviceExitNode200ExitNode } from './updateDeviceExitNode200ExitNode';
@@ -35,6 +36,7 @@ export type UpdateDeviceExitNode200 = {
   magicDnsZone: string;
   magicDnsEnabled: boolean;
   easytierVersion: string;
+  capabilities: UpdateDeviceExitNode200CapabilitiesItem[];
   os: UpdateDeviceExitNode200Os;
   sourceIp: string;
   /** @nullable */
@@ -124,6 +126,8 @@ export type UpdateDeviceExitNode200 = {
   lastPushAt: string | null;
   /** @nullable */
   lastPushError: string | null;
+  /** @nullable */
+  instanceError: string | null;
   /** @nullable */
   lastSeenAt: string | null;
   /** @nullable */

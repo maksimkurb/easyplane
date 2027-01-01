@@ -15,6 +15,8 @@ export interface WebServerServiceOptions {
    * `--secure-mode` refuse to talk to a server that answers `false`.
    */
   supportEncryption: boolean;
+  /** Requested from clients that let the server choose their heartbeat period. */
+  heartbeatIntervalMs?: number;
   onHeartbeat: (request: web.HeartbeatRequest, session: RpcSession) => void | Promise<void>;
 }
 
@@ -22,7 +24,11 @@ export function registerWebServerService(session: RpcSession, options: WebServer
   session.register(WEB_SERVER_SERVICE, WebServerMethod.Heartbeat, async (body) => {
     const request = web.HeartbeatRequest.decode(body);
     await options.onHeartbeat(request, session);
-    return web.HeartbeatResponse.encode({}).finish();
+    return web.HeartbeatResponse.encode(
+      request.supportHeartbeatPolicy && options.heartbeatIntervalMs !== undefined
+        ? { heartbeatIntervalMs: options.heartbeatIntervalMs }
+        : {},
+    ).finish();
   });
 
   session.register(WEB_SERVER_SERVICE, WebServerMethod.GetFeature, async () => {

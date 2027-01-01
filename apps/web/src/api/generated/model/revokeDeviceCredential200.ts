@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.3.0-M3
  */
 import type { RevokeDeviceCredential200AccessMode } from './revokeDeviceCredential200AccessMode';
+import type { RevokeDeviceCredential200CapabilitiesItem } from './revokeDeviceCredential200CapabilitiesItem';
 import type { RevokeDeviceCredential200Credential } from './revokeDeviceCredential200Credential';
 import type { RevokeDeviceCredential200EffectiveRole } from './revokeDeviceCredential200EffectiveRole';
 import type { RevokeDeviceCredential200ExitNode } from './revokeDeviceCredential200ExitNode';
@@ -35,6 +36,7 @@ export type RevokeDeviceCredential200 = {
   magicDnsZone: string;
   magicDnsEnabled: boolean;
   easytierVersion: string;
+  capabilities: RevokeDeviceCredential200CapabilitiesItem[];
   os: RevokeDeviceCredential200Os;
   sourceIp: string;
   /** @nullable */
@@ -124,6 +126,8 @@ export type RevokeDeviceCredential200 = {
   lastPushAt: string | null;
   /** @nullable */
   lastPushError: string | null;
+  /** @nullable */
+  instanceError: string | null;
   /** @nullable */
   lastSeenAt: string | null;
   /** @nullable */
