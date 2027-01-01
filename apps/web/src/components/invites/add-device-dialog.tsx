@@ -51,6 +51,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Segmented } from "@/components/ui/segmented"
+import { shortVersion } from "@/lib/client-version"
 import { deviceOsSummary } from "@/lib/device-presentation"
 import { deviceDisplayName } from "@/lib/device-status"
 import { errorText } from "@/lib/error-text"
@@ -866,7 +867,7 @@ function JoinedDevice({
         </SettingLine>
         <SettingLine title="EasyTier">
           <span className="flex-none text-[13px] text-fg-2">
-            {device.easytierVersion || t("networkUi.home.versionUnknown")}
+            {shortVersion(device.easytierVersion) || t("networkUi.home.versionUnknown")}
           </span>
         </SettingLine>
       </div>

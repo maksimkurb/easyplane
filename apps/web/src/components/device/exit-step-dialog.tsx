@@ -106,6 +106,10 @@ export function ExitStepDialog({
                 <p className="text-[13px] text-pretty text-warn">
                   {t("devicePage.exit.noAddress", names)}
                 </p>
+              ) : command.state === "noPanel" ? (
+                <p className="text-[13px] text-pretty text-warn">
+                  {t("devicePage.exit.noPanelAddress")}
+                </p>
               ) : (
                 <>
                   <p className="text-[13px] text-pretty text-fg-3">
@@ -126,7 +130,7 @@ export function ExitStepDialog({
                     ) : null}
                   </div>
                   <p className="text-[13px] text-pretty text-fg-3">
-                    {t("devicePage.exit.stepLifetime")}
+                    {t("devicePage.exit.stepLifetime", names)}
                   </p>
                   <p className="text-[13px] text-pretty text-fg-3">
                     {t("devicePage.exit.stepSsh")}
@@ -141,7 +145,8 @@ export function ExitStepDialog({
           </p>
         )}
 
-        {step === "openwrt" || command.state === "unknown" ? null : (
+        {step === "openwrt" || command.state === "unknown" ||
+        command.state === "noPanel" ? null : (
           <Step
             number={step === "linux" ? 2 : 1}
             title={t("devicePage.exit.checkStep", names)}
@@ -207,7 +212,7 @@ function useExitCommand(
   exit: ListDevices200Item,
   sharing: NetworkSharing,
   enabled: boolean
-): { state: "loading" | "unknown" | "ready"; text: string } {
+): { state: "loading" | "unknown" | "noPanel" | "ready"; text: string } {
   const { config } = useAuth()
   const network = useGetNetwork(device.networkId, { query: { enabled } })
   const peers = useListNetworkPeers(device.networkId, { query: { enabled } })
@@ -230,14 +235,14 @@ function useExitCommand(
     ...(topology.data.data.nodes.find((node) => node.deviceId === exit.id)
       ?.publicIps ?? []),
   ].filter(isPublicIpv4)
-  if (exitIps.length === 0 || !device.virtualIpv4) return unknown
-
   const panel = endpointHost(
     normalizeConfigServerBase(
       config.publicConfigServerUrl ?? window.location.origin
     )
   )
-  if (!panel) return unknown
+  // Waiting for the devices would never help here.
+  if (!panel) return { state: "noPanel", text: "" }
+  if (exitIps.length === 0 || !device.virtualIpv4) return unknown
   const urls = [
     ...peers.data.data.peers.flatMap((peer) => [
       ...(peer.url ? [peer.url] : []),

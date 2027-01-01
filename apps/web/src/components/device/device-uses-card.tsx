@@ -2,7 +2,10 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "wouter"
 
-import { useGetDeviceNetworkSettings } from "@/api/generated/easyplane"
+import {
+  useGetDeviceNetworkSettings,
+  useGetLanAccess,
+} from "@/api/generated/easyplane"
 import type {
   GetDevice200,
   ListDeviceRevisions200Item,
@@ -21,6 +24,7 @@ import { Button } from "@/components/ui/button"
 import { useNetworkSharing } from "@/hooks/use-network-sharing"
 import { deviceDisplayName } from "@/lib/device-status"
 import { formatDateTimeShort } from "@/lib/format"
+import { rangeLabel } from "@/lib/home-network"
 import {
   exitPhase,
   manualStep,
@@ -82,6 +86,11 @@ export function DeviceUsesCard({
       (route) => route.state === "approved" && route.deviceId !== device.id
     )
 
+  // Home networks with this device's own addresses; the server keeps them away.
+  const lan = useGetLanAccess(device.networkId).data?.data.devices?.find(
+    (entry) => entry.deviceId === device.id && entry.receives
+  )
+
   const remember = (checked: boolean) => {
     if (!exit) return
     const next = {
@@ -106,7 +115,13 @@ export function DeviceUsesCard({
         />
       ) : (
         <InsetSetting
-          hint={fixed ? t("devicePage.exit.sharerHint") : undefined}
+          hint={
+            fixed
+              ? t("devicePage.exit.sharerHint")
+              : isAdmin
+                ? undefined
+                : t("devicePage.exit.adminChanges")
+          }
           label={t(exit ? "devicePage.exit.labelVia" : "devicePage.exit.label")}
         >
           <span className="text-[13.5px] text-fg-2">
@@ -173,6 +188,20 @@ export function DeviceUsesCard({
           </Link>
         </InsetSetting>
       ) : null}
+
+      {(lan?.withheld ?? []).map((cidr) => {
+        const from = sharing.subnets.find((route) => route.cidr === cidr)
+        const router = from ? sharing.byId.get(from.deviceId) : undefined
+        return (
+          <InsetSetting
+            hint={t("devicePage.lan.withheldHint")}
+            key={cidr}
+            label={t("devicePage.lan.withheld", {
+              device: router ? deviceDisplayName(router) : rangeLabel(cidr),
+            })}
+          />
+        )
+      })}
 
       <ExitUseDialog
         device={device}

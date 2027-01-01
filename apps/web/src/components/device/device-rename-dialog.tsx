@@ -20,6 +20,9 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 
+/** EasyTier cuts a device name here. */
+const NAME_MAX = 32
+
 /**
  * Renames the device's DNS name (the EasyTier hostname). The name is pushed as
  * part of the next revision, so the invalidation covers both the device and
@@ -43,6 +46,8 @@ export function DeviceRenameDialog({
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [value, setValue] = useState(currentName)
+  // An older, longer name may stay, but not be changed into another long one.
+  const tooLong = value.trim().length > NAME_MAX && value.trim() !== currentName
 
   const rename = useRenameDevice({
     mutation: {
@@ -85,17 +90,21 @@ export function DeviceRenameDialog({
               autoFocus
               className="font-mono"
               id={`rename-${deviceId}`}
+              maxLength={Math.max(NAME_MAX, currentName.length)}
               onChange={(event) => setValue(event.target.value)}
               required
               value={value}
             />
             <p className="text-xs text-fg-3">{`${value || currentName}.${zone}`}</p>
+            <p className={tooLong ? "text-[13px] text-err" : "text-[13px] text-fg-3"}>
+              {t("magicDns.nameHint", { count: NAME_MAX })}
+            </p>
           </div>
           <DialogFooter>
             <Button onClick={() => onOpenChange(false)} type="button" variant="outline">
               {t("common.cancel")}
             </Button>
-            <Button disabled={rename.isPending || value.trim() === ""} type="submit">
+            <Button disabled={rename.isPending || value.trim() === "" || tooLong} type="submit">
               {t("common.save")}
             </Button>
           </DialogFooter>

@@ -87,9 +87,24 @@ export function AddHomeNetworkDialog({
   }
   const submit = async () => {
     if (!cidr || clash) return
+    const wasOpen = sharing.subnets.some(
+      (route) =>
+        route.deviceId === device.id &&
+        route.cidr === cidr &&
+        route.state === "approved"
+    )
+    let created: { id: string } | undefined
     const ok = await run(
-      () => requestDeviceRoute(device.id, { kind: "subnet", cidr }),
-      isAdmin ? t("devicePage.lan.opened") : t("devicePage.sentToAdmin")
+      async () => {
+        created = (await requestDeviceRoute(device.id, { kind: "subnet", cidr })).data
+      },
+      isAdmin ? t("devicePage.lan.opened") : t("devicePage.sentToAdmin"),
+      isAdmin
+        ? async () => {
+            // A range that was open before stays open.
+            if (created && !wasOpen) await declineRoute(created)
+          }
+        : undefined
     )
     if (!ok) return
     close()

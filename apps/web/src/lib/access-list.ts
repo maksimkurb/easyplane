@@ -73,9 +73,21 @@ export function withSetting(
 }
 
 /**
- * The document to validate and save. Tags and people groups are left out: they
- * are edited on their own, and sending a copy back could undo somebody else's
- * change. The automatic "everyone may open everything" rule would make the
+ * The stored document as it may be sent back. Tags and people groups are left
+ * out: they are edited on their own, and a copy could undo somebody else's
+ * change.
+ */
+export function editableDocument(
+  policy: GetNetworkPolicy200
+): Record<string, unknown> {
+  const document: Record<string, unknown> = { version: 2, ...policy.document }
+  delete document.tags
+  delete document.userGroups
+  return document
+}
+
+/**
+ * The document to validate and save. The automatic "everyone may open everything" rule would make the
  * list meaningless, so the list takes its place; the caller says so.
  */
 export function accessPolicyBody(
@@ -83,13 +95,10 @@ export function accessPolicyBody(
   policy: GetNetworkPolicy200,
   access: AccessListSettings
 ): SaveNetworkPolicyBody {
-  const document: Record<string, unknown> = {
-    version: 2,
-    ...policy.document,
-    access,
-  }
-  delete document.tags
-  delete document.userGroups
+  const document = { ...editableDocument(policy), access } as Record<
+    string,
+    unknown
+  >
   if (view.automaticRule) document.rules = []
   return {
     document,

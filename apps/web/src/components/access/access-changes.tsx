@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next"
 import { AlertTriangleIcon } from "lucide-react"
 
 import { apiErrorMessage } from "@/api/client"
-import { joinNames, partyName } from "@/components/access/access-names"
+import { joinNames } from "@/components/access/access-names"
 import { groupChanges, type AccessChange } from "@/lib/access-list"
 
 /** Who loses what, in words. Shown before the button that makes it happen. */
@@ -27,7 +27,11 @@ export function AccessLosses({ losses }: { losses: AccessChange[] }) {
           >
             {t(group.partly ? "accessList.loseSome" : "accessList.lose", {
               targets: joinNames(
-                group.targets.map((target) => partyName(target, t)),
+                group.targets.map((target) =>
+                  target.kind === "lan"
+                    ? t("accessList.toHomeNetwork", { device: target.name })
+                    : target.name
+                ),
                 i18n.language
               ),
             })}{" "}

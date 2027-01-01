@@ -21,6 +21,7 @@ import { OptionSelect } from "@/components/shared/option-select"
 import { Button } from "@/components/ui/button"
 import { DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { shortVersion } from "@/lib/client-version"
 import { deviceDisplayName } from "@/lib/device-status"
 import { errorText } from "@/lib/error-text"
 import { phoneHosts } from "@/lib/network-health"
@@ -163,7 +164,7 @@ export function AddPhonePanel({
                         version: PHONES_SINCE,
                       })
                     : t("networkUi.phone.needsVersion", {
-                        current: closest.easytierVersion,
+                        current: shortVersion(closest.easytierVersion),
                         version: PHONES_SINCE,
                       })
               }

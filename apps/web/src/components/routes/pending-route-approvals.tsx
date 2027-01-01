@@ -66,34 +66,34 @@ export function PendingRouteApprovalRow({
     cidr: route.cidr,
     person: person?.displayName || person?.email || "",
   }
-  const decideWithUndo = (state: "approved" | "rejected") => {
-    const inverse = state === "approved" ? "rejected" : "approved"
-    decide.mutate(
-      { routeId: route.id, data: { state } },
-      {
-        onSuccess: async () => {
-          await invalidate()
-          toast.success(
-            t(
-              state === "approved"
-                ? `networkUi.decisions.${kind}.accepted`
-                : "networkUi.decisions.declined",
-              params
-            ),
-            {
-              action: {
-                label: t("common.undo"),
-                onClick: () =>
-                  decide.mutate(
-                    { routeId: route.id, data: { state: inverse } },
-                    { onSuccess: () => void invalidate() }
-                  ),
-              },
-            }
-          )
-        },
-      }
+  // Awaited: the row may be gone before the answer arrives (see PendingDeviceRow).
+  const answer = async (
+    state: "approved" | "rejected",
+    message: string,
+    undoable = true
+  ) => {
+    try {
+      await decide.mutateAsync({ routeId: route.id, data: { state } })
+    } catch {
+      return // told by `onError`
+    }
+    toast.success(
+      message,
+      undoable
+        ? {
+            action: {
+              label: t("common.undo"),
+              onClick: () =>
+                void answer(
+                  state === "approved" ? "rejected" : "approved",
+                  t("settings.undone"),
+                  false
+                ),
+            },
+          }
+        : undefined
     )
+    await invalidate()
   }
 
   return (
@@ -109,8 +109,12 @@ export function PendingRouteApprovalRow({
         .join(" ")}
       icon={kind === "internet" ? <GlobeIcon /> : <HouseIcon />}
       name={name}
-      onAccept={() => decideWithUndo("approved")}
-      onDecline={() => decideWithUndo("rejected")}
+      onAccept={() =>
+        void answer("approved", t(`networkUi.decisions.${kind}.accepted`, params))
+      }
+      onDecline={() =>
+        void answer("rejected", t("networkUi.decisions.declined", params))
+      }
       pending={decide.isPending}
       title={
         person

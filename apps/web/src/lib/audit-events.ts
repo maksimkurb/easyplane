@@ -68,8 +68,3 @@ export function metadataString(
   if (typeof value === "number") return String(value)
   return null
 }
-
-export function shortId(value: string | null | undefined): string {
-  if (!value) return "—"
-  return value.slice(0, 8)
-}

@@ -222,6 +222,7 @@ export interface PolicyCatalog {
     tags: string[];
     /** `wireguard` clients are policy subjects served by a hub portal. */
     kind?: "device" | "wireguard";
+    os?: { type: string; version: string; distribution: string };
   }>;
   tags: PolicyTagDto[];
   userGroups: PolicyUserGroupDto[];
@@ -2125,6 +2126,7 @@ export class PolicyService {
         state: row.state,
         tags: (tagsByDevice.get(row.id) ?? []).map((tag) => tag.replace(/^tag:/, "")),
         kind: "device" as const,
+        os: { type: row.osType, version: row.osVersion, distribution: row.osDistribution },
       }));
     for (const client of loaded.wireguardRows) {
       devices.push({

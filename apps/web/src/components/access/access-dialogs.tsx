@@ -2,7 +2,6 @@ import { useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import {
   CheckIcon,
-  MonitorIcon,
   TagIcon,
   UserRoundIcon,
   UsersIcon,
@@ -12,6 +11,7 @@ import { toast } from "sonner"
 
 import { AccessError, AccessLosses } from "@/components/access/access-changes"
 import { partyName, refName } from "@/components/access/access-names"
+import { SubjectDeviceIcon } from "@/components/device/subject-device-icon"
 import { LinkButton } from "@/components/shared/link-button"
 import { Button } from "@/components/ui/button"
 import {
@@ -35,6 +35,7 @@ import {
   type NetworkAccess,
 } from "@/lib/access-list"
 import type { AccessSubjects } from "@/lib/access-policy"
+import { errorText } from "@/lib/error-text"
 import { cn } from "@/lib/utils"
 
 type DialogProps = {
@@ -59,6 +60,7 @@ function AccessDraftDialog({
   draft,
   action,
   children,
+  after,
   onClose,
 }: {
   networkId: string
@@ -70,6 +72,8 @@ function AccessDraftDialog({
   draft: AccessListSettings | null
   action: string
   children?: ReactNode
+  /** Less important settings, below what the draft would take away. */
+  after?: ReactNode
   onClose: () => void
 }) {
   const { t } = useTranslation()
@@ -80,8 +84,17 @@ function AccessDraftDialog({
     if (!draft) return
     setError(undefined)
     try {
-      await list.save(draft)
-      toast.success(t("accessList.saved"))
+      const undo = await list.save(draft)
+      toast.success(t("accessList.saved"), {
+        action: {
+          label: t("common.undo"),
+          onClick: () =>
+            void undo().then(
+              () => toast.success(t("settings.undone")),
+              (cause: unknown) => toast.error(errorText(t, cause))
+            ),
+        },
+      })
       onClose()
     } catch (cause) {
       setError(cause)
@@ -117,6 +130,7 @@ function AccessDraftDialog({
           </p>
         ) : null}
         <AccessError error={error ?? preview.error} />
+        {after}
         <DialogFooter>
           <Button onClick={onClose} type="button" variant="outline">
             {t("common.cancel")}
@@ -219,7 +233,7 @@ function WhoPicker({
       .filter((device) => device.id !== except)
       .map((device) => ({
         ref: `device:${device.id}`,
-        icon: <MonitorIcon />,
+        icon: <SubjectDeviceIcon device={device} />,
         hint: view.guestDeviceIds.includes(device.id)
           ? t("accessList.guest")
           : undefined,
@@ -336,6 +350,48 @@ export function AccessEditDialog({
             ? t("accessList.action.nobody")
             : t("accessList.action.list")
       }
+      after={
+        mode === "list" && refs.length === 0 ? null : (
+          <div className="flex flex-col gap-2">
+            <h3 className="text-[13px] font-semibold text-fg-2">
+              {t("accessList.allowed")}
+            </h3>
+            <div className="flex flex-wrap gap-1.5">
+              <ServiceChip
+                label={t("accessList.service.all")}
+                on={!services}
+                onClick={() => setServices(undefined)}
+              />
+              {ACCESS_SERVICES.map(({ id }) => (
+                <ServiceChip
+                  key={id}
+                  label={t(`accessList.service.${id}`)}
+                  on={(services ?? []).some((entry) => serviceId(entry) === id)}
+                  onClick={() => setServices(toggleService(services, id))}
+                />
+              ))}
+              {custom.map((service) => (
+                <ServiceChip
+                  key={`${service.protocol}-${service.ports.join()}`}
+                  label={`${service.protocol.toUpperCase()} ${service.ports.join(", ")}`}
+                  on
+                  onClick={() => {
+                    const rest = services!.filter((entry) => entry !== service)
+                    setServices(rest.length > 0 ? rest : undefined)
+                  }}
+                />
+              ))}
+              <LinkButton
+                className="h-9 px-3 text-[13px] max-sm:h-11"
+                href={`/networks/${props.networkId}/access/expert`}
+                variant="outline"
+              >
+                {t("accessList.service.other")}
+              </LinkButton>
+            </div>
+          </div>
+        )
+      }
       draft={changed ? withSetting(view.access, resource.key, setting) : null}
       title={t("accessList.editTitle", { name })}
     >
@@ -367,46 +423,6 @@ export function AccessEditDialog({
           view={view}
         />
       ) : null}
-      {mode === "list" && refs.length === 0 ? null : (
-        <div className="flex flex-col gap-2">
-          <h3 className="text-[13px] font-semibold text-fg-2">
-            {t("accessList.allowed")}
-          </h3>
-          <div className="flex flex-wrap gap-1.5">
-            <ServiceChip
-              label={t("accessList.service.all")}
-              on={!services}
-              onClick={() => setServices(undefined)}
-            />
-            {ACCESS_SERVICES.map(({ id }) => (
-              <ServiceChip
-                key={id}
-                label={t(`accessList.service.${id}`)}
-                on={(services ?? []).some((entry) => serviceId(entry) === id)}
-                onClick={() => setServices(toggleService(services, id))}
-              />
-            ))}
-            {custom.map((service) => (
-              <ServiceChip
-                key={`${service.protocol}-${service.ports.join()}`}
-                label={`${service.protocol.toUpperCase()} ${service.ports.join(", ")}`}
-                on
-                onClick={() => {
-                  const rest = services!.filter((entry) => entry !== service)
-                  setServices(rest.length > 0 ? rest : undefined)
-                }}
-              />
-            ))}
-            <LinkButton
-              className="h-9 px-3 text-[13px] max-sm:h-11"
-              href={`/networks/${props.networkId}/access/expert`}
-              variant="outline"
-            >
-              {t("accessList.service.other")}
-            </LinkButton>
-          </div>
-        </div>
-      )}
       {resource.rules.length > 0 ? (
         <p className="text-[13px] leading-[18px] text-fg-2">
           {t("accessList.rulesStay")}
@@ -481,7 +497,10 @@ export function GuestDialog(props: DialogProps) {
   const options = [
     ...subjects.devices
       .filter((device) => !view.guestDeviceIds.includes(device.id))
-      .map((device) => ({ ref: `device:${device.id}`, icon: <MonitorIcon /> })),
+      .map((device) => ({
+        ref: `device:${device.id}`,
+        icon: <SubjectDeviceIcon device={device} />,
+      })),
     ...subjects.tags.map((tag) => ({
       ref: `tag:${tag.id}`,
       icon: <TagIcon />,
@@ -521,6 +540,26 @@ export function GuestDialog(props: DialogProps) {
         ))}
       </div>
     </AccessDraftDialog>
+  )
+}
+
+/** The same for one known device, from its own page. */
+export function MakeGuestDialog({
+  guest,
+  ...props
+}: DialogProps & { guest: string }) {
+  const { t } = useTranslation()
+  const { view, subjects } = props
+  return (
+    <AccessDraftDialog
+      {...props}
+      action={t("accessList.action.guest")}
+      description={t("accessList.guestHint")}
+      draft={{ ...view.access, guests: [...view.access.guests, guest] }}
+      title={t("accessList.makeGuestTitle", {
+        name: refName(guest, view, subjects, t),
+      })}
+    />
   )
 }
 

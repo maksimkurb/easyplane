@@ -52,6 +52,7 @@ import { DeviceDescriptionSummary } from "@/components/device/device-description
 import { DeviceRenameDialog } from "@/components/device/device-rename-dialog"
 import { DeviceStatusCell } from "@/components/device/device-status-cell"
 import { DeviceTagsDialog } from "@/components/device/device-tags-dialog"
+import { shortVersion } from "@/lib/client-version"
 import { deriveDeviceStatus, tagLabel } from "@/lib/device-status"
 import { deviceName, deviceOsSummary } from "@/lib/device-presentation"
 
@@ -317,7 +318,7 @@ export function DeviceRow({
           }
         >
           {device.easytierVersion
-            ? `EasyTier ${device.easytierVersion}`
+            ? `EasyTier ${shortVersion(device.easytierVersion)}`
             : t("common.none")}
         </div>
       </div>

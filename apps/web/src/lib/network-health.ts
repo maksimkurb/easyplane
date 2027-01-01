@@ -1,4 +1,5 @@
-import { deviceRole } from "@/lib/device-presentation"
+import { deviceGroup } from "@/lib/device-presentation"
+import { deriveDeviceStatus, type DeviceStatusInput } from "@/lib/device-status"
 import type {
   GetNetwork200,
   ListDevices200Item,
@@ -11,10 +12,10 @@ import type {
  */
 export function hasNoMeetingPoint(
   network: Pick<GetNetwork200, "peerPlan" | "rendezvous" | "derp">,
-  devices: readonly Pick<ListDevices200Item, "state" | "online">[]
+  devices: readonly DeviceStatusInput[]
 ): boolean {
   const online = devices.filter(
-    (device) => device.state === "approved" && device.online === "online"
+    (device) => deriveDeviceStatus(device).connected
   ).length
   return (
     online >= 2 &&
@@ -43,7 +44,7 @@ export function phoneHosts(devices: readonly ListDevices200Item[]) {
   const score = (device: ListDevices200Item) =>
     (device.isHub ? 4 : 0) +
     (device.online === "online" ? 2 : 0) +
-    (["router", "server"].includes(deviceRole(device.os)) ? 1 : 0)
+    (deviceGroup(device.os) === "infrastructure" ? 1 : 0)
   return devices
     .filter((device) => device.state === "approved")
     .sort((left, right) => score(right) - score(left))

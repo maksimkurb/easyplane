@@ -585,7 +585,7 @@ export class WireguardService {
       action: "wireguard_client.tags_updated",
       targetType: "wireguard_client",
       targetId: client.id,
-      metadata: { networkId: network.id, tags: normalized },
+      metadata: { networkId: network.id, name: client.name, tags: normalized },
     });
     await this.recordHubRevision(
       actor,

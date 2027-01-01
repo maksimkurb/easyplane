@@ -66,6 +66,8 @@ function storyDevice(input: StoryDeviceInput): DeviceFixture {
     virtualIpv4: "10.42.0.11",
     inviteId: null,
     ownerUserId: null,
+    ownerName: null,
+    keptOut: false,
     description: null,
     advertisedEndpoints: ["tcp://192.168.1.30:11010"],
     listenPort: 11010,

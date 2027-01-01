@@ -6,7 +6,6 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
   GlobeIcon,
-  MonitorIcon,
   NetworkIcon,
   SearchIcon,
   ServerIcon,
@@ -15,10 +14,15 @@ import {
   UsersIcon,
 } from "lucide-react"
 
-import type { AccessSubjects, SubjectKind } from "@/lib/access-policy"
+import type {
+  AccessDevice,
+  AccessSubjects,
+  SubjectKind,
+} from "@/lib/access-policy"
 import { checkAddress } from "@/lib/access-policy"
 import { TagInput } from "@/components/access/tag-input"
 import { SubjectChips } from "@/components/access/access-chips"
+import { SubjectDeviceIcon } from "@/components/device/subject-device-icon"
 import { WireguardBadge } from "@/components/device/wireguard-badge"
 import {
   prettySubnetName,
@@ -33,6 +37,7 @@ type PickerItem = {
   kind: SubjectKind | "custom" | "any"
   /** The subject is an ordinary WireGuard client served by a hub portal. */
   wireguard?: boolean
+  device?: AccessDevice
 }
 
 type PickerSection = {
@@ -41,7 +46,7 @@ type PickerSection = {
   items: PickerItem[]
 }
 
-function sectionIcon(kind: PickerItem["kind"]) {
+function itemIcon({ kind, device }: PickerItem) {
   switch (kind) {
     case "tag":
       return <TagIcon aria-hidden="true" className="size-4" />
@@ -57,7 +62,7 @@ function sectionIcon(kind: PickerItem["kind"]) {
       return <GlobeIcon aria-hidden="true" className="size-4" />
     case "device":
     default:
-      return <MonitorIcon aria-hidden="true" className="size-4" />
+      return <SubjectDeviceIcon className="size-4" device={device} />
   }
 }
 
@@ -116,6 +121,7 @@ function buildSections(
         label: device.name,
         ...(device.virtualIpv4 ? { detail: device.virtualIpv4 } : {}),
         kind: "device" as const,
+        device,
         ...(device.kind === "wireguard" ? { wireguard: true } : {}),
       })),
     },
@@ -328,7 +334,7 @@ export function SubjectPickerList({
                   role="option"
                   type="button"
                 >
-                  <span className="flex-none">{sectionIcon(item.kind)}</span>
+                  <span className="flex-none">{itemIcon(item)}</span>
                   <span className="min-w-0 flex-1">
                     <span className="flex min-w-0 flex-wrap items-center gap-1.5 font-medium [overflow-wrap:anywhere]">
                       {item.label}

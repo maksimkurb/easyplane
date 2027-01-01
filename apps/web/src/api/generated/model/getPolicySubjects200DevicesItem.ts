@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.3.0-M3
  */
 import type { GetPolicySubjects200DevicesItemKind } from './getPolicySubjects200DevicesItemKind';
+import type { GetPolicySubjects200DevicesItemOs } from './getPolicySubjects200DevicesItemOs';
 
 export type GetPolicySubjects200DevicesItem = {
   id: string;
@@ -16,4 +17,5 @@ export type GetPolicySubjects200DevicesItem = {
   state: string;
   tags: string[];
   kind?: GetPolicySubjects200DevicesItemKind;
+  os?: GetPolicySubjects200DevicesItemOs;
 };

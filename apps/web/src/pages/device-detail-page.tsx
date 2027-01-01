@@ -38,6 +38,7 @@ import { useAuth } from "@/auth/auth-context"
 import { PageContainer } from "@/components/layout/page-container"
 import { LoadError } from "@/components/shared/load-error"
 import { NotFound } from "@/components/shared/not-found"
+import { DeviceAccessCard } from "@/components/device/device-access"
 import { DeviceAboutCard } from "@/components/device/device-about-card"
 import { DeviceChangesCard } from "@/components/device/device-changes-card"
 import { DeviceDeviationBanner } from "@/components/device/device-deviation-banner"
@@ -49,7 +50,6 @@ import { DeviceTagsDialog } from "@/components/device/device-tags-dialog"
 import { DeviceStatusDot } from "@/components/device-status"
 import { DeviceUsesCard } from "@/components/device/device-uses-card"
 import { DeviceVersionCard } from "@/components/device/device-version-card"
-import { InsetSection } from "@/components/device/device-inset"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -423,22 +423,7 @@ export function DeviceDetailPage() {
                 className={internetFirst ? undefined : "order-1"}
                 device={device}
               />
-              <InsetSection
-                className="order-3"
-                title={t("devicePage.sections.access")}
-              >
-                <LinkRow
-                  href={`/networks/${device.networkId}/access`}
-                  label={t("devicePage.canConnect")}
-                  value={
-                    network
-                      ? network.policyMode === "rules"
-                        ? t("devicePage.byRules")
-                        : t("devicePage.everyone")
-                      : ""
-                  }
-                />
-              </InsetSection>
+              <DeviceAccessCard className="order-3" device={device} />
             </div>
 
             <aside className="flex min-w-0 flex-col gap-6 xl:w-[350px] xl:flex-none">
@@ -527,31 +512,6 @@ export function DeviceDetailPage() {
   )
 }
 
-function LinkRow({
-  href,
-  label,
-  value,
-}: {
-  href: string
-  label: string
-  value: string
-}) {
-  return (
-    <Link
-      className="flex min-h-12 items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-2/60 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none sm:px-5"
-      href={href}
-    >
-      <span className="text-[13.5px] font-medium">{label}</span>
-      <span className="min-w-0 flex-1 truncate text-right text-[13.5px] text-fg-2">
-        {value}
-      </span>
-      <span aria-hidden="true" className="flex-none text-lg text-fg-3">
-        ›
-      </span>
-    </Link>
-  )
-}
-
 /** What went wrong, in words first; the device's own text is a detail. */
 function DeviceProblem({
   device,
@@ -564,8 +524,13 @@ function DeviceProblem({
 }) {
   const { t } = useTranslation()
   if (device.state !== "approved") return null
-  const reason = device.instanceError ?? device.lastPushError
-  const kind = device.instanceError
+  const reason = device.keptOut
+    ? null
+    : (device.instanceError ?? device.lastPushError)
+  const canResend = (kind: string) => kind !== "local" && kind !== "keptOut"
+  const kind = device.keptOut
+    ? "keptOut"
+    : device.instanceError
     ? "instance"
     : device.lastPushError
       ? "push"
@@ -585,7 +550,7 @@ function DeviceProblem({
         <p className="mt-0.5 text-[13px] text-pretty text-fg-2">
           {t(`devicePage.problem.${kind}.text`)}
         </p>
-        {reason && kind !== "local" ? (
+        {reason && canResend(kind) ? (
           <details className="mt-1 text-[13px] text-fg-2">
             <summary className="cursor-pointer">
               {t("devicePage.problem.details")}
@@ -594,7 +559,7 @@ function DeviceProblem({
           </details>
         ) : null}
       </div>
-      {onResend && kind !== "local" ? (
+      {onResend && canResend(kind) ? (
         <Button
           className="max-sm:h-11"
           disabled={pending || device.online !== "online"}

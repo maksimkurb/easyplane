@@ -376,7 +376,7 @@ export function DevicesPage() {
               (device) => device.state === "approved"
             )
             const online = approved.filter(
-              (device) => device.online === "online"
+              (device) => deriveDeviceStatus(device).connected
             ).length
             const waiting = group.devices.filter(
               (device) => device.state === "pending"

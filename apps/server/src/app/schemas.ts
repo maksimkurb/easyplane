@@ -870,6 +870,10 @@ export const policyCatalogSchema = z.object({
       state: z.string(),
       tags: z.array(z.string()),
       kind: z.enum(["device", "wireguard"]).optional(),
+      /** For the icon; absent for a portal client. */
+      os: z
+        .object({ type: z.string(), version: z.string(), distribution: z.string() })
+        .optional(),
     }),
   ),
   tags: z.array(policyTagSchema),

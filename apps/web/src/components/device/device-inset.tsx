@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import { ChevronRightIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
@@ -51,6 +52,19 @@ export function InsetRow({
   )
 }
 
+/** The one arrow of every row that opens something. */
+export function RowArrow({ expanded = false }: { expanded?: boolean }) {
+  return (
+    <ChevronRightIcon
+      aria-hidden="true"
+      className={cn(
+        "size-4 flex-none text-fg-3 transition-transform",
+        expanded && "rotate-90"
+      )}
+    />
+  )
+}
+
 /** A whole row that opens something; the chevron is the only affordance. */
 export function InsetButtonRow({
   children,
@@ -77,9 +91,7 @@ export function InsetButtonRow({
       type="button"
     >
       {children}
-      <span aria-hidden="true" className="flex-none text-lg text-fg-3">
-        {expanded ? "⌄" : "›"}
-      </span>
+      <RowArrow expanded={expanded} />
     </button>
   )
 }

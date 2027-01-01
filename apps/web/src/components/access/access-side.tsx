@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { MonitorIcon, PlusIcon, UsersIcon } from "lucide-react"
+import { PlusIcon, UsersIcon } from "lucide-react"
 
 import { joinNames, partyName, refName } from "@/components/access/access-names"
 import {
@@ -8,6 +8,7 @@ import {
   InsetRow,
   InsetSection,
 } from "@/components/device/device-inset"
+import { SubjectDeviceIcon } from "@/components/device/subject-device-icon"
 import { OptionSelect } from "@/components/shared/option-select"
 import { Button } from "@/components/ui/button"
 import {
@@ -73,9 +74,9 @@ export function GuestSection({
       ))}
       {view.guestDeviceIds.map((id) => (
         <InsetRow key={id}>
-          <MonitorIcon
-            aria-hidden="true"
+          <SubjectDeviceIcon
             className="size-[18px] flex-none text-fg-2"
+            device={subjects.devices.find((device) => device.id === id)}
           />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="text-sm font-medium [overflow-wrap:anywhere]">

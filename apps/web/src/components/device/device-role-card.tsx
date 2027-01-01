@@ -17,7 +17,7 @@ import type {
 } from "@/api/generated/model"
 import { useAuth } from "@/auth/auth-context"
 import { DeviceHubSettings } from "@/components/device/device-hub-card"
-import { InsetRow, InsetSection } from "@/components/device/device-inset"
+import { InsetRow, InsetSection, RowArrow } from "@/components/device/device-inset"
 import {
   WireguardClientListSkeleton,
   WireguardConfigDialogHost,
@@ -129,12 +129,7 @@ export function DeviceRoleCard({
           </span>
         </button>
         {device.isHub ? (
-          <span
-            aria-hidden="true"
-            className="flex-none text-lg text-fg-3"
-          >
-            {portsOpen ? "⌄" : "›"}
-          </span>
+          <RowArrow expanded={portsOpen} />
         ) : null}
         <Switch
           aria-label={t("redesign.device.accepts")}
@@ -176,9 +171,7 @@ export function DeviceRoleCard({
                   : t("redesign.device.wireguardOff")}
               </span>
             </button>
-            <span aria-hidden="true" className="flex-none text-lg text-fg-3">
-              {portalOpen ? "⌄" : "›"}
-            </span>
+            <RowArrow expanded={portalOpen} />
             <Switch
               aria-label={t("redesign.device.wireguard")}
               checked={portalOn}

@@ -105,16 +105,18 @@ export function deviceRawOs(os: {
     .join(" · ")
 }
 
-export type PresentationRole = "router" | "server" | "phone" | "computer" | "device"
+export type PresentationRole = "router" | "phone" | "computer"
 
-/** The role word a person uses, from the same OS hint as the icon. */
+/**
+ * The role word a person uses, from the same OS hint as the icon. Linux does not
+ * say whether it runs on a laptop or a server, so it is just a computer.
+ */
 export function deviceRole(os: {
   type?: string | null
   distribution?: string | null
 }): PresentationRole {
   const kind = deviceKind(os)
   if (kind === "router") return "router"
-  if (kind === "server" || kind === "terminal") return "server"
   if (kind === "phone") return "phone"
   return "computer"
 }

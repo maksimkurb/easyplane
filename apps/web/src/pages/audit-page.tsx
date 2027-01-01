@@ -33,7 +33,6 @@ import {
   humanizeAuditAction,
   isGroupableAuditEntry,
   metadataString,
-  shortId,
   type AuditCategory,
   type AuditFilter,
 } from "@/lib/audit-events"
@@ -147,7 +146,8 @@ export function AuditPage() {
           text =
             (device ? deviceName(device) : null) ??
             metadataString(entry, "hostname") ??
-            shortId(entry.targetId)
+            metadataString(entry, "dnsName") ??
+            t("audit.target.device")
           if (device) href = `/devices/${device.id}`
           break
         }
@@ -156,7 +156,7 @@ export function AuditPage() {
           text =
             (network ? network.name : null) ??
             metadataString(entry, "name") ??
-            shortId(entry.targetId)
+            t("audit.target.network")
           if (network) href = `/networks/${network.id}`
           break
         }
@@ -164,19 +164,20 @@ export function AuditPage() {
           const label = metadataString(entry, "label")
           text = label
             ? t("audit.target.inviteLabel", { label })
-            : t("audit.target.inviteId", { id: shortId(entry.targetId) })
+            : t("audit.target.invite")
           const networkId = metadataString(entry, "networkId")
           if (networkId) href = `/networks/${networkId}/settings/security`
           break
         }
         case "tag":
-          text = metadataString(entry, "name") ?? shortId(entry.targetId)
-          break
         case "user_group":
-          text = metadataString(entry, "name") ?? shortId(entry.targetId)
+          text = metadataString(entry, "name") ?? t("audit.target.group")
+          break
+        case "wireguard_client":
+          text = metadataString(entry, "name") ?? t("audit.target.phone")
           break
         default:
-          text = entry.targetId ? shortId(entry.targetId) : ""
+          text = metadataString(entry, "name") ?? ""
       }
       return { text, href }
     }
@@ -192,11 +193,12 @@ export function AuditPage() {
           ? t("audit.actor.system")
           : entry.actorType === "device"
             ? target.text || t("audit.actor.device")
-            : user?.displayName || user?.email || shortId(entry.actorUserId)
+            : user?.displayName || user?.email || t("audit.target.user")
 
       const networkId = metadataString(entry, "networkId")
       const network = networkId ? networksById.get(networkId) : undefined
-      const networkText = network?.name ?? (networkId ? shortId(networkId) : "")
+      const networkText =
+        network?.name ?? (networkId ? t("audit.target.network") : "")
       const revision =
         metadataString(entry, "revision") ?? metadataString(entry, "rollbackOf")
       const version = metadataString(entry, "version")

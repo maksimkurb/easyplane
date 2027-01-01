@@ -25,7 +25,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
-import { deviceNeedsAttention } from "@/lib/device-status"
+import { deriveDeviceStatus, deviceNeedsAttention } from "@/lib/device-status"
 import { pendingDecisionCount } from "@/lib/pending"
 
 export function NetworksPage() {
@@ -54,7 +54,7 @@ export function NetworksPage() {
       }
       if (device.state === "approved") {
         entry.total += 1
-        if (device.online === "online") entry.online += 1
+        if (deriveDeviceStatus(device).connected) entry.online += 1
       }
       // Same rule as the network's own "Needs attention" filter.
       if (device.state !== "pending" && deviceNeedsAttention(device)) {
@@ -117,7 +117,7 @@ export function NetworksPage() {
                 <NetworkIcon />
               </EmptyMedia>
               <EmptyTitle>{t("networks.emptyTitle")}</EmptyTitle>
-              <EmptyDescription>{t("networks.empty")}</EmptyDescription>
+              <EmptyDescription>{t(isAdmin ? "networks.empty" : "networks.emptyMember")}</EmptyDescription>
             </EmptyHeader>
             {isAdmin ? (
               <EmptyContent>

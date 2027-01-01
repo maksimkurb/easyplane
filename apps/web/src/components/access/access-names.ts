@@ -45,6 +45,36 @@ export function refName(
   return group ? t("accessList.groupName", { name: group.name }) : gone
 }
 
+/** Who may open a resource, as one phrase. */
+export function openToText(
+  resource: AccessResource,
+  view: NetworkAccess,
+  subjects: AccessSubjects,
+  t: TFunction,
+  language: string
+): string {
+  const { who } = resource.setting
+  if (view.mode === "open" || view.automaticRule) return t("accessList.who.all")
+  if (who === "members" || who === "everyone") {
+    return t(
+      view.access.guests.length === 0
+        ? "accessList.who.all"
+        : `accessList.who.${who}`
+    )
+  }
+  if (who.length === 0) {
+    return t(
+      resource.explicit || view.configured
+        ? "accessList.who.nobody"
+        : "accessList.who.byRules"
+    )
+  }
+  return joinNames(
+    who.map((ref) => refName(ref, view, subjects, t)),
+    language
+  )
+}
+
 export function servicesText(
   services: AccessSetting["services"],
   t: TFunction

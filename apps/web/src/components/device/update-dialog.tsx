@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { versionSummary } from "@/lib/client-version"
+import { shortVersion, versionSummary } from "@/lib/client-version"
 import { deviceKind } from "@/lib/device-presentation"
 import { deviceDisplayName } from "@/lib/device-status"
 import { manualStep } from "@/lib/internet-exit"
@@ -60,7 +60,7 @@ export function UpdateDialog({
             {summary.state === "unknown"
               ? t("devicePage.update.unknown", { needed })
               : t("devicePage.update.text", {
-                  current: device.easytierVersion,
+                  current: shortVersion(device.easytierVersion),
                   needed,
                 })}
           </DialogDescription>

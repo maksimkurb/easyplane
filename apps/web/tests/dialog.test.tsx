@@ -35,6 +35,12 @@ function popup() {
 }
 
 describe("Dialog", () => {
+  it("has an opaque footer, so scrolled text never shows through", () => {
+    renderDialog()
+    const footer = document.querySelector('[data-slot="dialog-footer"]')
+    expect(footer).toHaveClass("bg-surface-2")
+  })
+
   it("is capped to the viewport and scrolls its body instead of overflowing", () => {
     renderDialog()
 
