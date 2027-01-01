@@ -111,6 +111,14 @@ function subjectParts(
       })
       return
     }
+    if (stripSubjectKind(subject).kind === "members") {
+      const text = t("accessList.who.members")
+      parts.push({
+        type: "text",
+        text: index === 0 ? text : text[0]!.toLowerCase() + text.slice(1),
+      })
+      return
+    }
     parts.push({
       type: "subject",
       subject,
@@ -147,7 +155,9 @@ export function buildRuleSentence(
   const fromCount = rule.from.length
   const noOne =
     rule.action === "deny" && fromCount === 1 && isAny(rule.from[0]!)
-  const fromPlural = fromCount > 1 || rule.from.some(isAny)
+  const fromPlural = fromCount > 1 || rule.from.some((subject) =>
+    ["any", "members"].includes(stripSubjectKind(subject).kind)
+  )
   const verb = noOne
     ? t("accessRedesign.sentence.noOneVerb")
     : rule.action === "allow"

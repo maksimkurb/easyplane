@@ -1,5 +1,6 @@
 import type {
   GetCompiledAcl200,
+  GetNetworkAccess200,
   GetNetworkPolicy200,
   GetPolicySubjects200,
   ListNetworkPolicyVersions200Item,
@@ -487,3 +488,144 @@ export const accessRules: AccessRule[] = [
 ]
 
 export const accessSubjects: AccessSubjects = policySubjects
+
+/* -------------------------------------------------------------- access list */
+
+const devicesOf = (names: string[]) =>
+  policySubjects.devices.filter((device) => names.includes(device.name))
+const guest = policySubjects.devices.at(-1)!
+const nas = policySubjects.devices.find((device) => device.name.includes("nas"))!
+const router = policySubjects.devices.find((device) =>
+  device.name.includes("router")
+)!
+const [first, second] = policySubjects.devices.filter(
+  (device) => ![guest.id, nas.id, router.id].includes(device.id)
+)
+const lanKey = `lan:${router.id}:192.168.50.0/24`
+const nasKey = `device:${nas.id}`
+
+export const networkAccess: GetNetworkAccess200 = {
+  version: policy.version,
+  mode: "rules",
+  enforced: true,
+  configured: true,
+  automaticRule: false,
+  access: {
+    guests: [`device:${guest.id}`],
+    default: "members",
+    resources: {
+      [nasKey]: { who: [`device:${first!.id}`, `device:${second!.id}`] },
+      [lanKey]: { who: [`device:${guest.id}`, "members"] },
+    },
+  },
+  guestDeviceIds: [guest.id],
+  resources: [
+    ...policySubjects.devices
+      .filter((device) => device.kind !== "wireguard")
+      .map((device) => ({
+        key: `device:${device.id}`,
+        kind: "device" as const,
+        deviceId: device.id,
+        name: device.name,
+        cidr: null,
+        setting:
+          device.id === nas.id
+            ? { who: [`device:${first!.id}`, `device:${second!.id}`] }
+            : { who: "members" as const },
+        explicit: device.id === nas.id,
+        rules:
+          device.id === nas.id
+            ? [{ index: 1, name: "SMB", action: "allow" as const }]
+            : [],
+      })),
+    {
+      key: lanKey,
+      kind: "lan",
+      deviceId: router.id,
+      name: router.name,
+      cidr: "192.168.50.0/24",
+      setting: { who: [`device:${guest.id}`, "members"] },
+      explicit: true,
+      rules: [],
+    },
+  ],
+  reach: policySubjects.devices.map((device) => ({
+    deviceId: device.id,
+    full:
+      device.id === guest.id
+        ? [lanKey]
+        : [
+            ...policySubjects.devices
+              .filter((other) => ![device.id, nas.id].includes(other.id))
+              .map((other) => `device:${other.id}`),
+            ...(device.id === router.id ? [] : [lanKey]),
+            ...([first!.id, second!.id].includes(device.id) ? [nasKey] : []),
+          ],
+    partly: [],
+  })),
+  rules: [
+    {
+      name: `access-${nas.name}`,
+      enabled: true,
+      action: "allow",
+      from: [`device:${first!.id}`, `device:${second!.id}`],
+      to: [nasKey],
+      protocol: "any",
+      ports: [],
+      sourcePorts: [],
+      stateful: true,
+    },
+    {
+      name: `access-lan-${router.name}`,
+      enabled: true,
+      action: "allow",
+      from: [`device:${guest.id}`, "autogroup:members"],
+      to: [lanKey],
+      protocol: "any",
+      ports: [],
+      sourcePorts: [],
+      stateful: true,
+    },
+  ],
+  people: [
+    { id: "user-1", name: "Анна" },
+    { id: "user-2", name: "Лев" },
+  ],
+  groupUses: [
+    {
+      ref: `tag:${policySubjects.tags[0]!.id}`,
+      places: [
+        {
+          networkId: "net-home-lab",
+          networkName: "Home lab",
+          kind: "resource",
+          target: nasKey,
+        },
+      ],
+    },
+  ],
+}
+
+/** A preview in which two devices lose the NAS and one keeps part of it. */
+export const accessChanges = devicesOf([
+  router.name,
+  guest.name,
+]).map((device) => ({
+  source: {
+    key: `device:${device.id}`,
+    kind: "device" as const,
+    deviceId: device.id,
+    name: device.name,
+    cidr: null,
+  },
+  target: {
+    key: nasKey,
+    kind: "device" as const,
+    deviceId: nas.id,
+    name: nas.name,
+    cidr: null,
+  },
+  before: "full" as const,
+  after: "none" as const,
+  lost: true,
+}))

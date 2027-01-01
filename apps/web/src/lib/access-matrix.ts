@@ -74,8 +74,17 @@ type CompiledRule = {
   to: Set<string>
 }
 
-function subjectDeviceIds(subject: string, subjects: AccessSubjects): string[] {
+function subjectDeviceIds(
+  subject: string,
+  subjects: AccessSubjects,
+  guestIds: readonly string[]
+): string[] {
   const { kind, name } = stripSubjectKind(subject)
+  if (kind === "members") {
+    return subjects.devices
+      .map((device) => device.id)
+      .filter((id) => !guestIds.includes(id))
+  }
   if (kind === "any") return subjects.devices.map((device) => device.id)
   if (kind === "device") {
     const device = findDevice(subjects, name)
@@ -163,7 +172,8 @@ function flowMatchesRule(rule: CompiledRule, flow: Flow): boolean {
 
 function compileRules(
   rules: readonly AccessRule[],
-  subjects: AccessSubjects
+  subjects: AccessSubjects,
+  guestIds: readonly string[]
 ): CompiledRule[] {
   const compiled: CompiledRule[] = []
   rules.forEach((rule, index) => {
@@ -179,10 +189,14 @@ function compileRules(
               .map(parsePortRange)
               .filter((range): range is PortRange => range !== null),
       from: new Set(
-        rule.from.flatMap((subject) => subjectDeviceIds(subject, subjects))
+        rule.from.flatMap((subject) =>
+          subjectDeviceIds(subject, subjects, guestIds)
+        )
       ),
       to: new Set(
-        rule.to.flatMap((subject) => subjectDeviceIds(subject, subjects))
+        rule.to.flatMap((subject) =>
+          subjectDeviceIds(subject, subjects, guestIds)
+        )
       ),
     })
   })
@@ -351,7 +365,9 @@ function evaluatePair(
 export function computeAccessMatrix(
   subjects: AccessSubjects,
   rules: AccessRule[],
-  chains: Record<AccessChainName, AccessChain>
+  chains: Record<AccessChainName, AccessChain>,
+  /** Devices `autogroup:members` leaves out. */
+  guestIds: readonly string[] = []
 ): AccessMatrix {
   const entities: MatrixEntity[] = [
     ...subjects.tags.map((tag) => ({
@@ -369,7 +385,7 @@ export function computeAccessMatrix(
       deviceIds: new Set(group.devices.map((device) => device.id)),
     })),
   ]
-  const compiled = compileRules(rules, subjects)
+  const compiled = compileRules(rules, subjects, guestIds)
   const wireguardIds = new Set(
     subjects.devices
       .filter((device) => device.kind === "wireguard")

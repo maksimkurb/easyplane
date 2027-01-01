@@ -125,7 +125,7 @@ import type { RealtimeHub } from "../realtime/hub.js";
 import { sha256Hex } from "../security/crypto.js";
 import type { AuditService } from "./audit.js";
 import type { DeviceSessionRegistry } from "./device-sessions.js";
-import { AppError, conflict, invalid, notFound } from "./errors.js";
+import { AppError, conflict, forbidden, invalid, notFound } from "./errors.js";
 import {
   credentialToDto,
   type CredentialService,
@@ -137,7 +137,7 @@ import {
   pushNetworkDevices,
   type PushService,
 } from "./push-service.js";
-import { propagateTagChange } from "./tag-propagation.js";
+import { assertTagChangeAllowed, propagateTagChange } from "./tag-propagation.js";
 import type { DeviationService } from "./deviation-service.js";
 import type { RevisionService } from "./revision-service.js";
 import { exitDeviceIdFromConfig } from "./revision-service.js";
@@ -1901,6 +1901,11 @@ export class DeviceService {
       config.virtualIpv4 !== device.virtualIpv4;
 
     if (exitChanged) {
+      // The selection is what admits a device on the exit (POLICY.md §3.3), so
+      // it needs the same role here as in PUT /exit-node.
+      if (actor.role !== "admin") {
+        forbidden("only an admin can change which device is used as the internet exit");
+      }
       await this.options.deviations?.clearForAdminChange(
         actor.orgId,
         deviceId,
@@ -2003,6 +2008,11 @@ export class DeviceService {
       config.virtualIpv4 !== device.virtualIpv4;
 
     if (exitChanged) {
+      // The selection is what admits a device on the exit (POLICY.md §3.3), so
+      // it needs the same role here as in PUT /exit-node.
+      if (actor.role !== "admin") {
+        forbidden("only an admin can change which device is used as the internet exit");
+      }
       await this.options.deviations?.clearForAdminChange(
         actor.orgId,
         deviceId,
@@ -2137,6 +2147,13 @@ export class DeviceService {
       ...new Set(requested.map((tag) => byBare.get(bare(tag)) as string)),
     ];
     const previousTags = (await this.tagsByDevice(actor.orgId, deviceId)).get(deviceId) ?? [];
+    await assertTagChangeAllowed(
+      this.options.db,
+      actor,
+      [...new Set([...previousTags, ...normalized])].filter(
+        (tag) => previousTags.includes(tag) !== normalized.includes(tag),
+      ),
+    );
     await setDeviceTags(this.options.db, deviceId, normalized);
     const updated = await getDevice(this.options.db, actor.orgId, deviceId);
     if (!updated) notFound("device not found");

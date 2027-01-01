@@ -5,6 +5,7 @@
  * Control plane for EasyTier. Session-cookie authenticated; state-changing requests require the X-CSRF-Token header.
  * OpenAPI spec version: 0.3.0-M3
  */
+import type { ValidateNetworkPolicy200AccessChangesItem } from './validateNetworkPolicy200AccessChangesItem';
 import type { ValidateNetworkPolicy200DevicesItem } from './validateNetworkPolicy200DevicesItem';
 import type { ValidateNetworkPolicy200Summary } from './validateNetworkPolicy200Summary';
 
@@ -14,4 +15,5 @@ export type ValidateNetworkPolicy200 = {
   /** @nullable */
   summary: ValidateNetworkPolicy200Summary;
   upgradedFromV1: boolean;
+  accessChanges: ValidateNetworkPolicy200AccessChangesItem[];
 };

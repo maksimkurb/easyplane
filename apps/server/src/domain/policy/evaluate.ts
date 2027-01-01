@@ -42,9 +42,11 @@ const PROTOCOL_NUMBER = {
   icmpv6: acl.Protocol.ICMPv6,
 } as const;
 
-function ipMatches(ranges: readonly string[], ip: string): boolean {
+export function ipMatches(ranges: readonly string[], ip: string): boolean {
   const host = ipv4ToHostCidr(ip);
   return ranges.some((range) => {
+    // Most entries are single devices; skip the CIDR arithmetic for them.
+    if (range.endsWith("/32")) return range === host;
     try {
       return cidrContains(range, host);
     } catch {

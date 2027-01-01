@@ -15,7 +15,9 @@ import {
 } from "../fixtures/networks"
 import { deviceById, deviceRoutes, devices } from "../fixtures/devices"
 import {
+  accessChanges,
   compiledAcl,
+  networkAccess,
   policy,
   policySubjects,
   policyVersions,
@@ -197,6 +199,25 @@ export const handlers = [
       isHome(String(params.networkId)) ? policy : emptyPolicy(String(params.networkId))
     )
   ),
+  http.get("/api/networks/:networkId/policy/access", ({ params }) =>
+    HttpResponse.json(
+      isHome(String(params.networkId))
+        ? networkAccess
+        : {
+            ...networkAccess,
+            version: 0,
+            mode: "open",
+            enforced: false,
+            configured: false,
+            access: { guests: [], default: "members", resources: {} },
+            guestDeviceIds: [],
+            resources: [],
+            reach: [],
+            rules: [],
+            groupUses: [],
+          }
+    )
+  ),
   http.get("/api/networks/:networkId/policy/subjects", ({ params }) =>
     HttpResponse.json(
       isHome(String(params.networkId))
@@ -300,7 +321,7 @@ export const handlers = [
     request.json().then((body) => HttpResponse.json({ ...policy, mode: (body as { mode?: string }).mode ?? "rules" }))
   ),
   http.post("/api/networks/:networkId/policy/validate", () =>
-    HttpResponse.json({ valid: true, warnings: [] })
+    HttpResponse.json({ warnings: [], devices: [], accessChanges })
   ),
   http.post("/api/networks/:networkId/policy/test", () =>
     HttpResponse.json({ reachability: { allowed: true, decidedBy: "default" }, devices: [] })

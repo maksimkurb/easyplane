@@ -2,12 +2,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 
 import {
   AllowDenyPill,
-  GroupChip,
-  PlainDeviceChip,
   SubjectChipView,
   SubjectChips,
   SubjectTokenList,
-  TagChip,
 } from "@/components/access/access-chips"
 import type { SubjectChip } from "@/lib/access-policy"
 import { accessSubjects } from "../../../.storybook/fixtures/access"
@@ -46,26 +43,6 @@ export const AllowDeny: Story = {
     <div className="flex items-center gap-2">
       <AllowDenyPill action="allow" />
       <AllowDenyPill action="deny" />
-    </div>
-  ),
-}
-
-export const TagAndGroup: Story = {
-  render: () => (
-    <div className="flex flex-wrap items-center gap-2">
-      <TagChip name="tag:storage" />
-      <GroupChip name="group:design" />
-      <PlainDeviceChip name="nas-01" />
-    </div>
-  ),
-}
-
-export const LongNames: Story = {
-  render: () => (
-    <div className="max-w-sm space-y-2">
-      <TagChip name="tag:an-extremely-long-tag-name-that-would-overflow-a-row" />
-      <GroupChip name="group:a-whole-department-with-a-long-name" />
-      <PlainDeviceChip name="a-very-long-hostname-that-keeps-going-beyond-any-reasonable-cell-width-01" />
     </div>
   ),
 }

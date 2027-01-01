@@ -1,4 +1,5 @@
 import type {
+  GetNetworkAccess200,
   GetNetworkPolicy200,
   GetPolicySubjects200,
   ListNetworkPolicyVersions200Item,
@@ -189,3 +190,105 @@ export const VERSIONS: ListNetworkPolicyVersions200Item[] = [
     },
   },
 ]
+
+const LAN = "lan:d-router:192.168.55.0/24"
+
+/** nas-01 is open to vps-fra only; vps-fra is a guest. */
+export const ACCESS: GetNetworkAccess200 = {
+  version: 3,
+  mode: "rules",
+  enforced: true,
+  configured: true,
+  automaticRule: false,
+  access: {
+    guests: ["device:d-vps"],
+    default: "members",
+    resources: { "device:d-nas": { who: ["device:d-vps"] } },
+  },
+  guestDeviceIds: ["d-vps"],
+  resources: [
+    {
+      key: "device:d-nas",
+      kind: "device",
+      deviceId: "d-nas",
+      name: "nas-01",
+      cidr: null,
+      setting: { who: ["device:d-vps"] },
+      explicit: true,
+      rules: [],
+    },
+    {
+      key: "device:d-vps",
+      kind: "device",
+      deviceId: "d-vps",
+      name: "vps-fra",
+      cidr: null,
+      setting: { who: "members" },
+      explicit: false,
+      rules: [],
+    },
+    {
+      key: "device:d-router",
+      kind: "device",
+      deviceId: "d-router",
+      name: "router-01",
+      cidr: null,
+      setting: { who: "members" },
+      explicit: false,
+      rules: [],
+    },
+    {
+      key: LAN,
+      kind: "lan",
+      deviceId: "d-router",
+      name: "router-01",
+      cidr: "192.168.55.0/24",
+      setting: { who: "members" },
+      explicit: false,
+      rules: [],
+    },
+  ],
+  reach: [
+    { deviceId: "d-nas", full: ["device:d-vps", "device:d-router", LAN], partly: [] },
+    { deviceId: "d-vps", full: ["device:d-nas"], partly: [] },
+    { deviceId: "d-router", full: ["device:d-vps"], partly: [] },
+  ],
+  rules: [
+    {
+      name: "access-nas-01",
+      enabled: true,
+      action: "allow",
+      from: ["device:d-vps"],
+      to: ["device:d-nas"],
+      protocol: "any",
+      ports: [],
+      sourcePorts: [],
+      stateful: true,
+    },
+  ],
+  people: [{ id: "u1", name: "Maxim" }],
+  groupUses: [
+    {
+      ref: "tag:t-home",
+      places: [
+        {
+          networkId: NETWORK_ID,
+          networkName: "Home",
+          kind: "resource",
+          target: LAN,
+        },
+      ],
+    },
+    {
+      ref: "tag:t-eu",
+      places: [
+        {
+          networkId: NETWORK_ID,
+          networkName: "Home",
+          kind: "rule",
+          target: "LAN to VPS",
+        },
+      ],
+    },
+  ],
+}

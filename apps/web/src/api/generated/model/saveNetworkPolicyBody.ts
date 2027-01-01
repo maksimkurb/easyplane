@@ -18,4 +18,9 @@ export type SaveNetworkPolicyBody = {
   /** @maxLength 500 */
   note?: string;
   mode?: SaveNetworkPolicyBodyMode;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  expectedVersion?: number;
 };

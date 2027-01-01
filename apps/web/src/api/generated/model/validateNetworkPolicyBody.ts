@@ -18,4 +18,9 @@ export type ValidateNetworkPolicyBody = {
   /** @maxLength 500 */
   note?: string;
   mode?: ValidateNetworkPolicyBodyMode;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  expectedVersion?: number;
 };

@@ -37,7 +37,8 @@ policy document v2 (per network, append-only versions)
    -> revision (policy_version) -> push -> client AclFilter
 ```
 
-The document has three modes (`mode`):
+The document has three modes (`mode`). The network's mode decides; the one
+stored in an older document version does not:
 
 | mode | effect |
 | --- | --- |
@@ -140,14 +141,75 @@ Deliberately **not** in the document: `description` (derived), `priority`
 | `*`, `anyone`, `anywhere`, `autogroup:all` | in `from`: every approved device. In `to`: every approved device **and every approved subnet route**. Never the internet (see §3.3) |
 | `tag:<name>` | devices carrying that label |
 | `group:<name>` | devices owned by the people in that user group |
+| `autogroup:members` | every approved device that is not a guest (§2.1). In `to`: devices only, no LANs |
+| `lan:<router id>:<cidr>` | one router's approved LAN, or a part of it, by id instead of by alias |
 | `subnet:<alias>` | the CIDR of `subnets[alias]` (an approved route); covers hosts behind the router, e.g. `192.168.55.16` |
-| `device:<dns-name>` / bare `<dns-name>` | one device by its unique DNS name |
+| `device:<dns-name>` / bare `<dns-name>` | one device by its unique DNS name. `device:<id>` works too, and the id wins over a name that looks like one |
 | `host:<alias>` | `hosts[alias]` (IPv4/IPv6 address or CIDR), not a device |
 | `cidr:<IPv4/IPv6 CIDR>` | a raw CIDR (destinations and forward sources; IPv6 passes through). `cidr:0.0.0.0/0` is every address, the overlay included; what it does on an internet exit is in §3.3 |
 
 Tags and user groups are **distinct concepts**: tags label devices, user groups
 contain people. They are separate collections, separate subject kinds and
 compile to differently namespaced EasyTier groups (`tag:` / `group:`).
+
+### 2.1 The access list (`access`)
+
+The access page does not edit rules. It edits an optional list of who may open
+what:
+
+```jsonc
+"access": {
+  // Devices, tags or people groups that open nothing unless a resource names
+  // them (or is open to "everyone").
+  "guests": ["device:<id>", "tag:<id>", "group:<id>"],
+  // For resources without an entry: "members" = every device except guests,
+  // "none" = nobody, only the explicit rules decide.
+  "default": "members",
+  "resources": {
+    "device:<id>": { "who": ["device:<id>", "user:<id>", "tag:<id>", "group:<id>"],
+                     "services": [{ "protocol": "tcp", "ports": ["22"] }] },
+    "lan:<router id>:192.168.50.0/24": { "who": ["device:<guest id>", "members"] }
+  }
+}
+```
+
+- `who` is `"members"`, `"everyone"` or a list; an empty list is nobody. Without
+  `services` everything is allowed. A group from sign-in is `group:oidc:<name>`.
+- Everything is keyed by id, so a rename changes nothing. An id that no longer
+  exists matches nobody. A LAN is keyed by router and range, so sharing the same
+  LAN again finds its old setting.
+- `expandAccess` (`domain/policy/access.ts`) turns the list into ordinary
+  **allow** rules named `access-…` and appends them after `rules`. It runs inside
+  `resolvePolicy`, so the compiler, the previews and the page share one model.
+  Explicit rules keep their place and win. The list writes no deny rules: what it
+  does not allow falls to the chain defaults, so with an allow-by-default inbound
+  or forward chain it restricts nothing (`enforced: false`).
+- A new device or LAN is open to members and closed to guests. A LAN inside a
+  wider LAN keeps its own setting; the wider one leaves it out.
+- The internet exit is not a resource: the exit selection (§3.3) is that list.
+- Access **to** a WireGuard client cannot be restricted (no filter runs on it);
+  saving such an entry fails with `access_not_enforceable`. A client can be a
+  guest and can be listed.
+- Hosts of a home LAN are not members. In an `open` network they can open
+  devices through their router; the first save of the list ends that, and the
+  preview reports it. An explicit rule from `lan:`/`subnet:` allows it again.
+
+API:
+
+| call | purpose |
+| --- | --- |
+| `GET /policy/access` | settings, resources, explicit rules that change them, what each device can open now, generated rules, where groups are used |
+| `POST /policy/validate` | also returns `accessChanges`: `{ source, target, before, after, lost }`, losses first; levels are `full`, `partly` (some ports or addresses) and `none`. Compared with what is enforced now |
+| `PUT /policy` | optional `expectedVersion`; a newer stored version gives 409 `policy_conflict` |
+
+Existing networks: a document without `access` compiles exactly as before. An
+`open` network stays open until the first save. If the only rule is the
+automatic `* -> *`, the page offers to replace it. In a network with other rules
+the list starts with `default: "none"`, so its first edit opens nothing else.
+
+Who may change it: only an admin. A tag the list uses can no longer be assigned
+by members, and a group that marks guests cannot be deleted (409
+`group_marks_guests`), because its guests would become members.
 
 ### Validation
 
@@ -259,7 +321,8 @@ EasyTier classifies a packet for the internet as **Forward** on the exit
 - with a default-block outbound chain the user also gets `internet-exit-out`,
   and the exit gets `internet-exit-proxy-out` for its TCP proxy's answers.
 
-Selecting, clearing or rolling back an exit re-pushes the exits the device left
+Only an admin may change the selection, also through `POST /revisions` and
+`/rollback`. Selecting, clearing or rolling back an exit re-pushes the exits the device left
 and entered as well as the device. With the forward chain disabled or
 default-allow nothing is filtered on the exit, as the document says. [source;
 unit tests in `policy-exit-order.test.ts`, not yet exercised on real clients]

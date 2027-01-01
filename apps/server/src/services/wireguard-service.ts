@@ -61,7 +61,7 @@ import type { DeviceSessionRegistry } from "./device-sessions.js";
 import { AppError, conflict, invalid, notFound } from "./errors.js";
 import type { RequestActor } from "./device-service.js";
 import { instanceIdFor, type PushService } from "./push-service.js";
-import { propagateTagChange } from "./tag-propagation.js";
+import { assertTagChangeAllowed, propagateTagChange } from "./tag-propagation.js";
 import type { RevisionService } from "./revision-service.js";
 
 export interface WireguardClientDto {
@@ -439,6 +439,7 @@ export class WireguardService {
     const name = this.validateName(input.name);
     const tags = this.normalizeTags(input.tags);
     await this.assertTagsKnown(actor.orgId, tags);
+    await assertTagChangeAllowed(this.options.db, actor, tags);
     if (input.ownerUserId) {
       const user = await findUserById(this.options.db, input.ownerUserId);
       if (!user || user.orgId !== actor.orgId) notFound("user not found");
@@ -558,6 +559,13 @@ export class WireguardService {
     const normalized = this.normalizeTags(tags);
     await this.assertTagsKnown(actor.orgId, normalized);
     const previousTags = [...client.tags];
+    await assertTagChangeAllowed(
+      this.options.db,
+      actor,
+      [...new Set([...previousTags, ...normalized])].filter(
+        (tag) => previousTags.includes(tag) !== normalized.includes(tag),
+      ),
+    );
     const updated = await updateWireguardClient(this.options.db, client.id, {
       tags: normalized,
     });

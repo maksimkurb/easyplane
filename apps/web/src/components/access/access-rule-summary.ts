@@ -174,10 +174,11 @@ function phrase(
       ? t("accessA.preview.anyone")
       : t("accessA.preview.anywhere")
   }
+  if (kind === "members") return t("accessList.who.members")
   if (kind === "tag") return t("accessA.preview.tag", { name })
   if (kind === "group") return t("accessA.preview.group", { name })
   if (kind === "subnet") {
-    const subnet = subjects.subnets.find((entry) => entry.name === name)
+    const subnet = findSubnet(subjects, name)
     const pretty = prettySubnetName(
       subnet?.name ?? name,
       subnet?.cidr,
@@ -263,10 +264,9 @@ export function subjectDisplayLabel(
       ? t("accessA.picker.anyFrom")
       : t("accessA.picker.anyTo")
   }
+  if (chip.kind === "members") return t("accessList.who.members")
   if (chip.kind !== "subnet") return chip.label
-  const subnet = subjects.subnets.find(
-    (entry) => entry.name === stripSubjectKind(subject).name
-  )
+  const subnet = findSubnet(subjects, stripSubjectKind(subject).name)
   const pretty = prettySubnetName(chip.label, subnet?.cidr, subnet?.viaHostname)
   if (!pretty.auto) return pretty.label
   return pretty.via
@@ -293,6 +293,7 @@ export function subjectVisibleText(
       ? t("accessA.picker.anyFrom")
       : t("accessA.picker.anyTo")
   }
+  if (chip.kind === "members") return t("accessList.who.members")
   if (chip.kind === "subnet") {
     const subnet = findSubnet(subjects, stripSubjectKind(subject).name)
     const pretty = prettySubnetName(
@@ -382,10 +383,17 @@ export function ruleIndexForCompiledName(
   compiledName: string | null | undefined
 ): number | null {
   if (!compiledName) return null
+  let best: { index: number; length: number } | null = null
   for (let index = 0; index < rules.length; index += 1) {
     const rule = rules[index]!
     const name = rule.name?.trim() ? rule.name.trim() : `rule-${index + 1}`
-    if (compiledName.startsWith(`${name}-`)) return index
+    // `nas` must not win over `nas-2` for `nas-2-in`.
+    if (
+      compiledName.startsWith(`${name}-`) &&
+      name.length > (best?.length ?? 0)
+    ) {
+      best = { index, length: name.length }
+    }
   }
-  return null
+  return best?.index ?? null
 }

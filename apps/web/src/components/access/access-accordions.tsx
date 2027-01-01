@@ -4,19 +4,12 @@ import type { TFunction } from "i18next"
 import {
   BracesIcon,
   CheckCircle2Icon,
-  ChevronRightIcon,
   HistoryIcon,
-  LockIcon,
   MoreHorizontalIcon,
   NetworkIcon,
-  PlusIcon,
   RotateCcwIcon,
   SquareTerminalIcon,
-  TagIcon,
-  Trash2Icon,
-  UsersIcon,
   XCircleIcon,
-  XIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -26,14 +19,7 @@ import type {
   ListUsers200Item,
 } from "@/api/generated/model"
 import {
-  useAddUserGroupMember,
-  useAssignTagDevices,
-  useCreateTag,
-  useCreateUserGroup,
-  useDeleteTag,
-  useDeleteUserGroup,
   useGetCompiledAcl,
-  useRemoveUserGroupMember,
   useSaveNetworkPolicy,
   useTestNetworkReachability,
 } from "@/api/generated/easyplane"
@@ -42,11 +28,10 @@ import type {
   AccessDocument,
   AccessRule,
   AccessSubjects,
-  AccessUserGroup,
 } from "@/lib/access-policy"
-import { normalizeAccessDocument, stripSubjectKind } from "@/lib/access-policy"
+import { normalizeAccessDocument } from "@/lib/access-policy"
+import { apiErrorMessage } from "@/api/client"
 import { formatRelativeTime } from "@/lib/format"
-import { initials } from "@/lib/initials"
 import { Button } from "@/components/ui/button"
 import { OptionSelect } from "@/components/shared/option-select"
 import {
@@ -63,11 +48,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import {
-  GroupChip,
-  PlainDeviceChip,
-  TagChip,
-} from "@/components/access/access-chips"
 import {
   friendlyChainName,
   isGeneratedRuleName,
@@ -148,672 +128,6 @@ export function AccessSubnets({ subjects }: { subjects: AccessSubjects }) {
   )
 }
 
-/* --------------------------------------------------------------------- tags */
-
-function TagsBody({
-  subjects,
-  canEdit,
-  refresh,
-}: {
-  subjects: AccessSubjects
-  canEdit: boolean
-  refresh: () => Promise<void>
-}) {
-  const { t } = useTranslation()
-  const [assignOpen, setAssignOpen] = useState<string | null>(null)
-  const [newTagOpen, setNewTagOpen] = useState(false)
-  const [tagName, setTagName] = useState("")
-  const [error, setError] = useState<string>()
-  const createTag = useCreateTag()
-  const deleteTag = useDeleteTag()
-  const assign = useAssignTagDevices()
-  const devices = subjects.devices.filter(
-    (device) => device.state === "approved"
-  )
-
-  const fail = (cause: unknown) =>
-    setError(cause instanceof Error ? cause.message : t("common.error"))
-
-  return (
-    <div className="flex flex-col gap-2.5">
-      <InlineError message={error} />
-      {subjects.tags.length === 0 ? (
-        <p className="text-[13px] text-fg-2">{t("accessA.accordion.noTags")}</p>
-      ) : null}
-      <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-        {subjects.tags.map((tag) => {
-          const open = assignOpen === tag.id
-          return (
-            <div
-              className="flex min-w-0 flex-col gap-2 rounded-[10px] bg-surface-2 p-2.5 shadow-[inset_0_0_0_1px_var(--line)]"
-              key={tag.id}
-            >
-              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                <TagChip name={tag.name} />
-                <span className="text-[12.5px] leading-[18px] text-fg-2">
-                  {t("accessA.accordion.devices", { count: tag.deviceCount })}
-                </span>
-                {canEdit ? (
-                  <button
-                    aria-label={t("accessA.accordion.deleteTag", {
-                      name: tag.name,
-                    })}
-                    className="ml-auto grid size-7 flex-none place-items-center rounded-md text-fg-2 hover:bg-err-soft hover:text-err focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none max-sm:size-11"
-                    disabled={deleteTag.isPending}
-                    onClick={() => {
-                      setError(undefined)
-                      deleteTag.mutate(
-                        { tagId: tag.id },
-                        { onSuccess: () => void refresh(), onError: fail }
-                      )
-                    }}
-                    type="button"
-                  >
-                    <Trash2Icon aria-hidden="true" className="size-4" />
-                  </button>
-                ) : null}
-              </div>
-              <div className="flex min-w-0 flex-wrap gap-1.5">
-                {tag.devices.map((device) => (
-                  <PlainDeviceChip
-                    key={device.id}
-                    name={device.name}
-                    wireguard={device.kind === "wireguard"}
-                  />
-                ))}
-                {canEdit ? (
-                  <button
-                    aria-expanded={open}
-                    className="inline-flex min-h-6 items-center gap-1 rounded-[7px] bg-card px-2 text-[13px] text-fg-2 shadow-[inset_0_0_0_1px_var(--line)] hover:bg-surface-3 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none max-sm:min-h-11"
-                    onClick={() => setAssignOpen(open ? null : tag.id)}
-                    type="button"
-                  >
-                    <PlusIcon aria-hidden="true" className="size-3.5" />
-                    {t("accessA.accordion.assign")}
-                  </button>
-                ) : null}
-              </div>
-              {open ? (
-                <div className="grid gap-0.5 border-t border-line pt-1.5 sm:grid-cols-2">
-                  {devices.map((device) => {
-                    const checked = tag.devices.some(
-                      (entry) => entry.id === device.id
-                    )
-                    return (
-                      <label
-                        className="flex min-h-9 cursor-pointer items-center gap-2.5 text-sm"
-                        key={device.id}
-                      >
-                        <input
-                          checked={checked}
-                          className="size-[18px] accent-[var(--brand)]"
-                          disabled={assign.isPending}
-                          onChange={() => {
-                            const ids = checked
-                              ? tag.devices
-                                  .filter((entry) => entry.id !== device.id)
-                                  .map((entry) => entry.id)
-                              : [
-                                  ...tag.devices.map((entry) => entry.id),
-                                  device.id,
-                                ]
-                            setError(undefined)
-                            assign.mutate(
-                              { tagId: tag.id, data: { deviceIds: ids } },
-                              { onSuccess: () => void refresh(), onError: fail }
-                            )
-                          }}
-                          type="checkbox"
-                        />
-                        <span className="min-w-0 [overflow-wrap:anywhere]">
-                          {device.name}
-                        </span>
-                      </label>
-                    )
-                  })}
-                </div>
-              ) : null}
-            </div>
-          )
-        })}
-      </div>
-
-      {canEdit ? (
-        newTagOpen ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              aria-label={t("accessA.accordion.tagName")}
-              className="h-9 min-w-0 flex-1 rounded-lg border-0 bg-card px-2.5 text-sm shadow-[inset_0_0_0_1px_var(--line-2)] outline-0 focus:shadow-[inset_0_0_0_1.5px_var(--brand),0_0_0_3px_var(--brand-soft)] sm:max-w-60"
-              onChange={(event) => setTagName(event.target.value)}
-              placeholder={t("accessA.accordion.tagName")}
-              value={tagName}
-            />
-            <Button
-              disabled={createTag.isPending || tagName.trim() === ""}
-              onClick={() => {
-                setError(undefined)
-                createTag.mutate(
-                  { data: { name: tagName.trim() } },
-                  {
-                    onSuccess: () => {
-                      setTagName("")
-                      setNewTagOpen(false)
-                      void refresh()
-                    },
-                    onError: fail,
-                  }
-                )
-              }}
-              size="sm"
-              type="button"
-            >
-              {t("accessA.accordion.create")}
-            </Button>
-            <Button
-              onClick={() => {
-                setNewTagOpen(false)
-                setTagName("")
-              }}
-              size="sm"
-              type="button"
-              variant="ghost"
-            >
-              {t("common.cancel")}
-            </Button>
-          </div>
-        ) : (
-          <Button
-            className="w-fit"
-            onClick={() => setNewTagOpen(true)}
-            size="sm"
-            type="button"
-            variant="outline"
-          >
-            <PlusIcon aria-hidden="true" className="size-4" />
-            {t("accessA.accordion.newTag")}
-          </Button>
-        )
-      ) : null}
-    </div>
-  )
-}
-
-/* -------------------------------------------------------------- user groups */
-
-function avatarName(member: {
-  email: string
-  displayName: string | null
-}): string {
-  return member.displayName?.trim() || member.email
-}
-
-function UserGroupCard({
-  group,
-  canEdit,
-  email,
-  setEmail,
-  openMemberFor,
-  setOpenMemberFor,
-  setError,
-  error,
-  refresh,
-  addMember,
-  removeMember,
-  deleteGroup,
-}: {
-  group: AccessUserGroup
-  canEdit: boolean
-  email: string
-  setEmail: (value: string) => void
-  openMemberFor: string | null
-  setOpenMemberFor: (value: string | null) => void
-  setError: (value?: string) => void
-  error: (cause: unknown) => void
-  refresh: () => Promise<void>
-  addMember: ReturnType<typeof useAddUserGroupMember>
-  removeMember: ReturnType<typeof useRemoveUserGroupMember>
-  deleteGroup: ReturnType<typeof useDeleteUserGroup>
-}) {
-  const { t } = useTranslation()
-  const manual = group.source === "manual" && !group.readOnly
-  const open = openMemberFor === group.id
-
-  return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-[10px] bg-surface-2 p-2.5 shadow-[inset_0_0_0_1px_var(--line)]">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        <GroupChip name={group.name} />
-        <span className="inline-flex h-5 items-center rounded-[5px] bg-surface-3 px-1.5 text-[12px] font-semibold text-fg-2">
-          {group.source === "oidc"
-            ? t("accessA.accordion.sourceOidc")
-            : t("accessA.accordion.sourceManual")}
-        </span>
-        <span className="text-[12.5px] leading-[18px] text-fg-2">
-          {t("accessA.accordion.people", { count: group.peopleCount })}
-          {" · "}
-          {t("accessA.accordion.devices", { count: group.deviceCount })}
-        </span>
-        {canEdit && manual ? (
-          <button
-            aria-label={t("accessA.accordion.deleteGroup", {
-              name: group.name,
-            })}
-            className="ml-auto grid size-7 flex-none place-items-center rounded-md text-fg-2 hover:bg-err-soft hover:text-err focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none max-sm:size-11"
-            disabled={deleteGroup.isPending}
-            onClick={() => {
-              setError(undefined)
-              deleteGroup.mutate(
-                { groupId: group.id },
-                { onSuccess: () => void refresh(), onError: error }
-              )
-            }}
-            type="button"
-          >
-            <Trash2Icon aria-hidden="true" className="size-4" />
-          </button>
-        ) : null}
-      </div>
-
-      <div className="flex min-w-0 flex-col gap-0.5">
-        {group.members.map((member) => (
-          <div
-            className="flex min-h-7 min-w-0 items-center gap-2 text-[12.5px] leading-[18px]"
-            key={member.email}
-          >
-            <span
-              aria-hidden="true"
-              className="grid size-[22px] flex-none place-items-center rounded-full bg-surface-3 text-[9px] font-semibold text-fg-2"
-            >
-              {initials(avatarName(member), member.email)}
-            </span>
-            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-              {member.email}
-            </span>
-            {group.readOnly ? (
-              <LockIcon
-                aria-label={t("accessA.accordion.readOnly")}
-                className="size-3.5 flex-none text-fg-3"
-                role="img"
-              />
-            ) : null}
-            {canEdit && manual ? (
-              <button
-                aria-label={t("accessA.accordion.removeMember", {
-                  email: member.email,
-                })}
-                className="grid size-6 flex-none place-items-center rounded-md text-fg-2 hover:bg-err-soft hover:text-err focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none max-sm:size-11"
-                disabled={removeMember.isPending}
-                onClick={() => {
-                  setError(undefined)
-                  removeMember.mutate(
-                    { groupId: group.id, email: member.email },
-                    { onSuccess: () => void refresh(), onError: error }
-                  )
-                }}
-                type="button"
-              >
-                <XIcon aria-hidden="true" className="size-3.5" />
-              </button>
-            ) : null}
-          </div>
-        ))}
-      </div>
-
-      {canEdit && manual ? (
-        open ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              aria-label={t("accessA.accordion.memberEmail")}
-              className="h-9 min-w-0 flex-1 rounded-lg border-0 bg-card px-2.5 text-sm shadow-[inset_0_0_0_1px_var(--line-2)] outline-0 focus:shadow-[inset_0_0_0_1.5px_var(--brand),0_0_0_3px_var(--brand-soft)]"
-              inputMode="email"
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder={t("accessA.accordion.memberEmail")}
-              type="email"
-              value={email}
-            />
-            <Button
-              disabled={addMember.isPending || email.trim() === ""}
-              onClick={() => {
-                setError(undefined)
-                addMember.mutate(
-                  { groupId: group.id, data: { email: email.trim() } },
-                  {
-                    onSuccess: () => {
-                      setEmail("")
-                      setOpenMemberFor(null)
-                      void refresh()
-                    },
-                    onError: error,
-                  }
-                )
-              }}
-              size="sm"
-              type="button"
-            >
-              {t("common.add")}
-            </Button>
-          </div>
-        ) : (
-          <Button
-            className="w-fit"
-            onClick={() => setOpenMemberFor(group.id)}
-            size="sm"
-            type="button"
-            variant="secondary"
-          >
-            <PlusIcon aria-hidden="true" className="size-4" />
-            {t("accessA.accordion.addMember")}
-          </Button>
-        )
-      ) : null}
-    </div>
-  )
-}
-
-function UserGroupsBody({
-  subjects,
-  canEdit,
-  refresh,
-}: {
-  subjects: AccessSubjects
-  canEdit: boolean
-  refresh: () => Promise<void>
-}) {
-  const { t } = useTranslation()
-  const [openMemberFor, setOpenMemberFor] = useState<string | null>(null)
-  const [email, setEmail] = useState("")
-  const [groupName, setGroupName] = useState("")
-  const [newGroupOpen, setNewGroupOpen] = useState(false)
-  const [error, setError] = useState<string>()
-  const createGroup = useCreateUserGroup()
-  const deleteGroup = useDeleteUserGroup()
-  const addMember = useAddUserGroupMember()
-  const removeMember = useRemoveUserGroupMember()
-
-  const fail = (cause: unknown) =>
-    setError(cause instanceof Error ? cause.message : t("common.error"))
-
-  return (
-    <div className="flex flex-col gap-2.5">
-      <InlineError message={error} />
-      {subjects.userGroups.length === 0 ? (
-        <p className="text-[13px] text-fg-2">
-          {t("accessA.accordion.noGroups")}
-        </p>
-      ) : null}
-      <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-        {subjects.userGroups.map((group) => (
-          <UserGroupCard
-            addMember={addMember}
-            canEdit={canEdit}
-            deleteGroup={deleteGroup}
-            email={email}
-            error={fail}
-            group={group}
-            key={group.id}
-            openMemberFor={openMemberFor}
-            refresh={refresh}
-            removeMember={removeMember}
-            setEmail={setEmail}
-            setError={setError}
-            setOpenMemberFor={setOpenMemberFor}
-          />
-        ))}
-      </div>
-
-      {canEdit ? (
-        newGroupOpen ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              aria-label={t("accessA.accordion.groupName")}
-              className="h-9 min-w-0 flex-1 rounded-lg border-0 bg-card px-2.5 text-sm shadow-[inset_0_0_0_1px_var(--line-2)] outline-0 focus:shadow-[inset_0_0_0_1.5px_var(--brand),0_0_0_3px_var(--brand-soft)] sm:max-w-60"
-              onChange={(event) => setGroupName(event.target.value)}
-              placeholder={t("accessA.accordion.groupName")}
-              value={groupName}
-            />
-            <Button
-              disabled={createGroup.isPending || groupName.trim() === ""}
-              onClick={() => {
-                setError(undefined)
-                createGroup.mutate(
-                  { data: { name: groupName.trim(), source: "manual" } },
-                  {
-                    onSuccess: () => {
-                      setGroupName("")
-                      setNewGroupOpen(false)
-                      void refresh()
-                    },
-                    onError: fail,
-                  }
-                )
-              }}
-              size="sm"
-              type="button"
-            >
-              {t("accessA.accordion.create")}
-            </Button>
-            <Button
-              onClick={() => {
-                setNewGroupOpen(false)
-                setGroupName("")
-              }}
-              size="sm"
-              type="button"
-              variant="ghost"
-            >
-              {t("common.cancel")}
-            </Button>
-          </div>
-        ) : (
-          <Button
-            className="w-fit"
-            onClick={() => setNewGroupOpen(true)}
-            size="sm"
-            type="button"
-            variant="outline"
-          >
-            <PlusIcon aria-hidden="true" className="size-4" />
-            {t("accessA.accordion.newGroup")}
-          </Button>
-        )
-      ) : null}
-    </div>
-  )
-}
-
-export function AccessTagsGroups({
-  subjects,
-  canEdit,
-  refresh,
-  section = "both",
-}: {
-  subjects: AccessSubjects
-  canEdit: boolean
-  refresh: () => Promise<void>
-  /** Show one management block when opened from its compact row. */
-  section?: "both" | "tags" | "groups"
-}) {
-  const { t } = useTranslation()
-  return (
-    <div
-      className="flex min-w-0 flex-col gap-3"
-      data-testid="access-tags-groups"
-    >
-      {section !== "groups" ? (
-        <section className="min-w-0 rounded-xl bg-card p-3 shadow-sm ring-1 ring-line">
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            <TagIcon
-              aria-hidden="true"
-              className="size-4 text-[var(--tag-fg)]"
-            />
-            <h2 className="text-[15px] leading-5 font-semibold">
-              {t("accessRedesign.subjects.tags")}
-            </h2>
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-surface-2 px-1.5 text-[12px] font-medium text-fg-2 tabular-nums">
-              {subjects.tags.length}
-            </span>
-          </div>
-          <TagsBody canEdit={canEdit} refresh={refresh} subjects={subjects} />
-        </section>
-      ) : null}
-
-      {section !== "tags" ? (
-        <section className="min-w-0 rounded-xl bg-card p-3 shadow-sm ring-1 ring-line">
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            <UsersIcon
-              aria-hidden="true"
-              className="size-4 text-[var(--ug-fg)]"
-            />
-            <h2 className="text-[15px] leading-5 font-semibold">
-              {t("accessRedesign.subjects.groups")}
-            </h2>
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-surface-2 px-1.5 text-[12px] font-medium text-fg-2 tabular-nums">
-              {subjects.userGroups.length}
-            </span>
-          </div>
-          <UserGroupsBody
-            canEdit={canEdit}
-            refresh={refresh}
-            subjects={subjects}
-          />
-        </section>
-      ) : null}
-    </div>
-  )
-}
-
-/* ----------------------------------------------------- tags and groups rows */
-
-/**
- * Two compact rows at the bottom of the tab: the tags by name, and how many
- * sign-in groups the network has and how many rules use. Both open the full
- * management dialog.
- */
-export function AccessSubjectsSummary({
-  subjects,
-  rules,
-  canEdit,
-  refresh,
-}: {
-  subjects: AccessSubjects
-  rules: AccessRule[]
-  canEdit: boolean
-  refresh: () => Promise<void>
-}) {
-  const { t } = useTranslation()
-  const [open, setOpen] = useState<"tags" | "groups" | null>(null)
-  const oidcGroups = subjects.userGroups.filter(
-    (group) => group.source === "oidc"
-  )
-  const usedGroupNames = new Set<string>()
-  for (const rule of rules) {
-    for (const subject of [...rule.from, ...rule.to]) {
-      const { kind, name } = stripSubjectKind(subject)
-      if (kind === "group") usedGroupNames.add(name.toLowerCase())
-    }
-  }
-  const usedOidc = oidcGroups.filter((group) =>
-    usedGroupNames.has(group.name.toLowerCase())
-  ).length
-  const groupState =
-    oidcGroups.length === 0
-      ? t("accessRedesign.subjects.noGroups")
-      : usedOidc === 0
-        ? t("accessRedesign.subjects.unusedGroups")
-        : t("accessRedesign.subjects.usedGroups", {
-            used: usedOidc,
-            total: oidcGroups.length,
-          })
-  const tagNames = subjects.tags.map((tag) => tag.name).join(", ")
-
-  return (
-    <section
-      className="min-w-0 divide-y divide-line overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-line"
-      data-testid="access-subjects-summary"
-    >
-      <button
-        className="flex min-h-14 w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-left hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset"
-        data-testid="access-tags-row"
-        onClick={() => setOpen("tags")}
-        type="button"
-      >
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-sm font-medium">
-            {t("accessRedesign.subjects.tags")}
-          </span>
-          <span className="min-w-0 text-[13px] leading-[18px] text-fg-2 [overflow-wrap:anywhere]">
-            {tagNames || t("accessRedesign.subjects.noTags")}
-          </span>
-        </span>
-        <ChevronRightIcon
-          aria-hidden="true"
-          className="size-4 flex-none text-fg-3"
-        />
-      </button>
-
-      <button
-        className="flex min-h-14 w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-left hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset"
-        data-testid="access-groups-row"
-        onClick={() => setOpen("groups")}
-        type="button"
-      >
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-sm font-medium">
-            {t("accessRedesign.subjects.groups")}
-          </span>
-          <span className="min-w-0 text-[13px] leading-[18px] text-fg-2 [overflow-wrap:anywhere]">
-            {groupState}
-          </span>
-        </span>
-        <span className="flex-none text-[13px] text-fg-2 tabular-nums">
-          {oidcGroups.length}
-        </span>
-        <ChevronRightIcon
-          aria-hidden="true"
-          className="size-4 flex-none text-fg-3"
-        />
-      </button>
-
-      <Dialog
-        onOpenChange={(next) => {
-          if (!next) setOpen(null)
-        }}
-        open={open === "tags"}
-      >
-        <DialogContent size="lg">
-          <DialogHeader>
-            <DialogTitle>{t("accessRedesign.subjects.tags")}</DialogTitle>
-          </DialogHeader>
-          <AccessTagsGroups
-            canEdit={canEdit}
-            refresh={refresh}
-            section="tags"
-            subjects={subjects}
-          />
-        </DialogContent>
-      </Dialog>
-
-      <Dialog
-        onOpenChange={(next) => {
-          if (!next) setOpen(null)
-        }}
-        open={open === "groups"}
-      >
-        <DialogContent size="lg">
-          <DialogHeader>
-            <DialogTitle>{t("accessRedesign.subjects.groups")}</DialogTitle>
-          </DialogHeader>
-          <AccessTagsGroups
-            canEdit={canEdit}
-            refresh={refresh}
-            section="groups"
-            subjects={subjects}
-          />
-        </DialogContent>
-      </Dialog>
-    </section>
-  )
-}
-
 /* --------------------------------------------------------------- test access */
 
 function TestAccessForm({
@@ -888,7 +202,7 @@ function TestAccessForm({
           onResult(ruleIndexForCompiledName(rules, matched))
         },
         onError: (cause) =>
-          setError(cause instanceof Error ? cause.message : t("common.error")),
+          setError(apiErrorMessage(cause, t("common.error"))),
       }
     )
   }
@@ -1205,14 +519,21 @@ function diffDocuments(
   t: TFunction
 ): RuleChange[] {
   const sentence = (rule: AccessRule) => ruleChangeSentence(rule, subjects, t)
+  const list: RuleChange[] =
+    JSON.stringify(older?.access) === JSON.stringify(newer.access)
+      ? []
+      : [{ kind: "changed", after: t("accessList.historyChanged") }]
   if (!older) {
-    return newer.rules.map((rule) => ({
-      kind: "added" as const,
-      ...(humanRuleName(rule) ? { label: humanRuleName(rule)! } : {}),
-      after: sentence(rule),
-    }))
+    return [
+      ...list,
+      ...newer.rules.map((rule) => ({
+        kind: "added" as const,
+        ...(humanRuleName(rule) ? { label: humanRuleName(rule)! } : {}),
+        after: sentence(rule),
+      })),
+    ]
   }
-  const changes: RuleChange[] = []
+  const changes: RuleChange[] = list
   const length = Math.max(older.rules.length, newer.rules.length)
   for (let index = 0; index < length; index += 1) {
     const before = older.rules[index]
@@ -1480,9 +801,7 @@ function HistoryDialog({
                     },
                     onError: (cause) =>
                       setError(
-                        cause instanceof Error
-                          ? cause.message
-                          : t("common.error")
+                        apiErrorMessage(cause, t("common.error"))
                       ),
                   }
                 )

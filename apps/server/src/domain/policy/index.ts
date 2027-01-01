@@ -20,6 +20,9 @@ export {
   splitDestination,
   subjectKind,
   upgradeV1Document,
+  type PolicyAccess,
+  type PolicyAccessResource,
+  type PolicyAccessService,
   type PolicyAction,
   type PolicyChainAction,
   type PolicyChainConfig,
@@ -66,3 +69,31 @@ export {
   type PacketQuery,
   type ReachabilityResult,
 } from "./evaluate.js";
+export {
+  DEFAULT_ACCESS,
+  accessDevices,
+  accessTargets,
+  deviceResourceKey,
+  expandAccess,
+  lanResourceKey,
+  openTo,
+  parseLan,
+  settingFor,
+  type AccessTarget,
+} from "./access.js";
+export {
+  levelOf,
+  reachFlows,
+  type AccessLevel,
+  type AccessSource,
+  type AclSnapshot,
+} from "./reach.js";
+export {
+  accessChanges,
+  buildAccessView,
+  isAutomaticRule,
+  type AccessChange,
+  type AccessParty,
+  type AccessResourceView,
+  type AccessView,
+} from "./access-view.js";

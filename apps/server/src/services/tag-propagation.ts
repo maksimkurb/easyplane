@@ -5,14 +5,18 @@ import {
   getNetworkPolicyVersion,
   listDeviceTags,
   listNetworks,
+  listTags,
+  listUserGroups,
 } from "../db/repositories.js";
 import {
   normalizePolicyDocument,
   tagGroupName,
+  userGroupName,
   type PolicyDocument,
 } from "../domain/policy/index.js";
 import { pushNetworkDevices, type PushService } from "./push-service.js";
 import type { RevisionService } from "./revision-service.js";
+import { forbidden } from "./errors.js";
 
 /**
  * The credential service surface needed to keep EasyTier ACL groups in sync
@@ -121,6 +125,101 @@ export async function propagateTagChange(
   }
 }
 
+/** Where a tag or people group decides something, in every network. */
+export interface GroupUse {
+  /** `tag:<id>`, `group:<id>` or `group:oidc:<name>`. */
+  ref: string;
+  places: Array<{
+    networkId: string;
+    networkName: string;
+    kind: "resource" | "guests" | "rule";
+    /** Resource key, rule name, or empty. */
+    target: string;
+  }>;
+}
+
+export async function accessGroupUses(db: DbExecutor, orgId: string): Promise<GroupUse[]> {
+  const [networks, tags, groups] = await Promise.all([
+    listNetworks(db, orgId),
+    listTags(db, orgId),
+    listUserGroups(db, orgId),
+  ]);
+  // Rules name their groups, the access list references them by id.
+  const refs = new Map<string, string>([
+    ...tags.map((tag) => [tagGroupName(tag.name), `tag:${tag.id}`] as const),
+    ...groups.map((group) => [userGroupName(group.name), `group:${group.id}`] as const),
+  ]);
+  const uses = new Map<string, GroupUse["places"]>();
+  const add = (ref: string, place: GroupUse["places"][number]) => {
+    const places = uses.get(ref) ?? [];
+    places.push(place);
+    uses.set(ref, places);
+  };
+  for (const network of networks) {
+    const document = await activeDocumentOf(db, network);
+    if (!document) continue;
+    const at = { networkId: network.id, networkName: network.name };
+    document.rules.forEach((rule, index) => {
+      const names = new Set(
+        [...rule.from, ...rule.to].filter((subject) => /^(tag|group):/.test(subject)),
+      );
+      for (const subject of names) {
+        const ref =
+          refs.get(subject.toLowerCase()) ??
+          (subject.startsWith("group:") ? `group:oidc:${subject.slice("group:".length)}` : subject);
+        add(ref, { ...at, kind: "rule", target: rule.name ?? String(index + 1) });
+      }
+    });
+    for (const ref of document.access?.guests ?? []) {
+      if (!ref.startsWith("device:")) add(ref, { ...at, kind: "guests", target: "" });
+    }
+    for (const [key, { who }] of Object.entries(document.access?.resources ?? {})) {
+      if (typeof who === "string") continue;
+      for (const ref of who) {
+        if (/^(tag|group):/.test(ref)) add(ref, { ...at, kind: "resource", target: key });
+      }
+    }
+  }
+  return [...uses].map(([ref, places]) => ({ ref, places }));
+}
+
+/**
+ * A tag the access list uses decides who opens what, so only an admin may
+ * change who carries it. Other tags stay editable by members.
+ */
+export async function assertTagChangeAllowed(
+  db: DbExecutor,
+  actor: { orgId: string; role: string },
+  tagNames: readonly string[],
+): Promise<void> {
+  if (actor.role === "admin" || tagNames.length === 0) return;
+  const wanted = new Set(tagNames.map(tagGroupName));
+  const ids = new Set(
+    (await listTags(db, actor.orgId))
+      .filter((tag) => wanted.has(tagGroupName(tag.name)))
+      .map((tag) => `tag:${tag.id}`),
+  );
+  const used = (await accessGroupUses(db, actor.orgId)).some(
+    (use) => ids.has(use.ref) && use.places.some((place) => place.kind !== "rule"),
+  );
+  if (used) forbidden("this group decides who has access; only an admin can change it");
+}
+
+async function activeDocumentOf(
+  db: DbExecutor,
+  network: { id: string; policyVersion: number },
+): Promise<PolicyDocument | null> {
+  if (network.policyVersion <= 0) return null;
+  const row = await getNetworkPolicyVersion(db, network.id, network.policyVersion);
+  if (!row) return null;
+  try {
+    return normalizePolicyDocument(row.document);
+  } catch {
+    // A garbled historical document cannot be compiled either; skip it.
+    return null;
+  }
+}
+
 /** Networks whose active policy document mentions any of these tags. */
 async function networksReferencingTags(
   db: DbExecutor,
@@ -131,20 +230,8 @@ async function networksReferencingTags(
   const wanted = new Set(tagNames.map(tagGroupName));
   const found: string[] = [];
   for (const network of await listNetworks(db, orgId)) {
-    if (network.policyVersion <= 0) continue;
-    const row = await getNetworkPolicyVersion(
-      db,
-      network.id,
-      network.policyVersion,
-    );
-    if (!row) continue;
-    let document: PolicyDocument;
-    try {
-      document = normalizePolicyDocument(row.document);
-    } catch {
-      // A garbled historical document cannot be compiled either; skip it.
-      continue;
-    }
+    const document = await activeDocumentOf(db, network);
+    if (!document) continue;
     const inRules = document.rules.some((rule) =>
       [...rule.from, ...rule.to].some(
         (subject) => subject.startsWith("tag:") && wanted.has(tagGroupName(subject)),
